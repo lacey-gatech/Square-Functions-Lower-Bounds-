@@ -11,6 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The runner's disk is too small to compress the `.lake` cache (Mathlib included) after the
+      # build ("No space left on device"). Remove large preinstalled toolchains we do not use.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
       # Installs elan, downloads the Mathlib cache (`lake exe cache get`) and runs `lake build`.
       - uses: leanprover/lean-action@v1
 
