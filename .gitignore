@@ -1,0 +1,14 @@
+# Lake build output and downloaded dependencies (Mathlib etc.)
+/.lake
+
+# macOS
+.DS_Store
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

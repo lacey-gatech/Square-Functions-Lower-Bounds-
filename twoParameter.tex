@@ -1,0 +1,370 @@
+\section{A two-parameter square function}
+\label{sec:two-parameter}
+
+The one-parameter results above rest on an exact cubic cancellation. For the
+product Haar system the same expansion of $\int\mathbf 1_V^3$ leaves
+interaction terms between three distinct rectangles, which we do not know how
+to control directly (Proposition~\ref{p:paraproduct} below records what
+survives of it). We instead prove the
+two-parameter lower bound by a different route: a telescoping identity for
+\emph{mixed second differences} of the function $x\mapsto x^{5/2}$, combined
+with an elementary pointwise inequality for that mixed difference.
+
+\subsection{Setting and result}
+Let $\mathcal D=\{[k2^m,(k+1)2^m):k,m\in\mathbb Z\}$ be the standard binary
+dyadic grid on $\mathbb R$ and $\mathcal R=\mathcal D\times\mathcal D$. For
+$I\in\mathcal D$ with left and right halves $I_{\mathrm l},I_{\mathrm r}$, let
+$h_I=|I|^{-1/2}(\mathbf1_{I_{\mathrm l}}-\mathbf1_{I_{\mathrm r}})$, as in
+Section~\ref{sec:weighted-dyadic}. For $R=I\times J$ set
+$h_R(x_1,x_2)=h_I(x_1)h_J(x_2)$; these form an orthonormal basis of
+$L^2(\mathbb R^2)$. The product square function is
+\[
+(Sf)^2=\sum_{R\in\mathcal R}
+\frac{|\langle f,h_R\rangle|^2}{|R|}\mathbf1_R .
+\]
+Throughout, $V\subset\mathbb R^2$ is measurable with $0<|V|<\infty$, and
+\[
+a_R=\langle\mathbf 1_V,h_R\rangle,\qquad
+q_R=\frac{|V\cap R|}{|R|},\qquad
+A=\int_V(S\mathbf1_V)^2\,dx=\sum_{R\in\mathcal R}a_R^2\,q_R .
+\]
+By Parseval, $\sum_Ra_R^2=|V|$.
+
+\begin{theorem}\label{t:S}
+Every measurable $V\subset\mathbb R^2$ of finite measure satisfies
+\begin{equation}\label{e:sqrtq}
+\sum_{R\in\mathcal R}a_R^2\sqrt{q_R}\ \geq\ \frac8{45}\,|V| ,
+\end{equation}
+and consequently
+\begin{equation}\label{e:Sbelow}
+\int_V(S\mathbf1_V)^2\,dx\ \geq\ \frac{64}{2025}\,|V| .
+\end{equation}
+\end{theorem}
+
+\noindent
+\eqref{e:Sbelow} follows from \eqref{e:sqrtq} by Cauchy--Schwarz:
+\[
+\frac8{45}|V|\leq\sum_Ra_R^2\sqrt{q_R}
+\leq\Bigl(\sum_Ra_R^2\Bigr)^{1/2}\Bigl(\sum_Ra_R^2q_R\Bigr)^{1/2}
+=|V|^{1/2}A^{1/2}.
+\]
+The constant in \eqref{e:Sbelow} is not sharp: product sets show that it
+cannot exceed $1/9$ (Proposition~\ref{p:products}), and an explicit union of
+two rectangles shows that it cannot exceed $41/384<0.107$
+(Example~\ref{ex:below}). We do not know the sharp constant.
+
+\subsection{Mixed second differences and a telescoping identity}
+Put $\Psi(x)=x^{5/2}$ on $[0,1]$; $\Psi\in C^2[0,1]$ with
+$\Psi''(x)=\tfrac{15}4\sqrt x$ and $\Psi(0)=\Psi'(0)=0$. For integers $m,n$ let
+$\mathcal R_{m,n}$ be the rectangles $I\times J\in\mathcal R$ with
+$|I|=2^m$, $|J|=2^n$; they tile $\mathbb R^2$. Let $E_{m,n}\mathbf 1_V$ be the
+function equal to $q_R$ on each $R\in\mathcal R_{m,n}$, and put
+\[
+\Phi(m,n)=\int_{\mathbb R^2}\bigl(E_{m,n}\mathbf 1_V\bigr)^{5/2}\,dx .
+\]
+
+For $R=I\times J\in\mathcal R_{m,n}$ let $R_{ab}=I_a\times J_b$,
+$a,b\in\{\mathrm l,\mathrm r\}$, be its four children (the first index refers
+to the first coordinate), and let $p_{ab}=q_{R_{ab}}\in[0,1]$ be the
+corresponding densities of $V$. The densities of the two halves in each
+coordinate are
+\[
+r_a=\tfrac12(p_{a\mathrm l}+p_{a\mathrm r})=q_{I_a\times J},\qquad
+c_b=\tfrac12(p_{\mathrm lb}+p_{\mathrm rb})=q_{I\times J_b},
+\]
+and $q=q_R=\frac14\sum_{a,b}p_{ab}$. Define
+\begin{equation}\label{e:mixed-diff}
+\Delta_R=\frac14\sum_{a,b}\Psi(p_{ab})
+-\frac12\sum_a\Psi(r_a)-\frac12\sum_b\Psi(c_b)+\Psi(q),
+\qquad
+t_R=\frac14\bigl(p_{\mathrm{ll}}-p_{\mathrm{lr}}-p_{\mathrm{rl}}+p_{\mathrm{rr}}\bigr).
+\end{equation}
+Since $h_R$ equals $|R|^{-1/2}$ times $+1,-1,-1,+1$ on $R_{\mathrm{ll}},
+R_{\mathrm{lr}},R_{\mathrm{rl}},R_{\mathrm{rr}}$, we have
+\begin{equation}\label{e:coefficient-t}
+a_R=\langle\mathbf 1_V,h_R\rangle=|R|^{1/2}t_R,\qquad
+a_R^2=|R|\,t_R^2 .
+\end{equation}
+
+\begin{lemma}\label{l:telescope}
+For integers $a<b$ and $c<d$,
+\begin{equation}\label{e:telescope}
+\sum_{m=a+1}^{b}\ \sum_{n=c+1}^{d}\ \sum_{R\in\mathcal R_{m,n}}|R|\,\Delta_R
+=\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d),
+\end{equation}
+all series converging absolutely. Moreover
+\begin{enumerate}
+\item[(i)] $0\leq\Phi(m,n)\leq|V|^{5/2}\,2^{-3(m+n)/2}$ for all $m,n$;
+\item[(ii)] $\liminf_{N\to\infty}\Phi(-N,-N)\geq|V|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $R\in\mathcal R_{m,n}$ the four terms in \eqref{e:mixed-diff} are, after
+multiplication by $|R|$, the integrals over $R$ of $\Psi(E_{m-1,n-1}\mathbf
+1_V)$, $\Psi(E_{m-1,n}\mathbf 1_V)$, $\Psi(E_{m,n-1}\mathbf 1_V)$ and
+$\Psi(E_{m,n}\mathbf 1_V)$, with signs $+,-,-,+$. Each of these four functions
+is integrable over $\mathbb R^2$ (it is at most $E\mathbf 1_V$, whose integral
+is $|V|$, because $\Psi(x)\leq x$), so summing over $R\in\mathcal R_{m,n}$ gives
+\[
+\sum_{R\in\mathcal R_{m,n}}|R|\Delta_R=
+\Phi(m-1,n-1)-\Phi(m-1,n)-\Phi(m,n-1)+\Phi(m,n),
+\]
+absolutely convergent. Summing over $a<m\leq b$ and $c<n\leq d$ telescopes
+in each variable and gives \eqref{e:telescope}.
+
+(i) An average of $\mathbf 1_V$ over a rectangle of area $2^{m+n}$ is at most
+$|V|2^{-m-n}$, so $(E_{m,n}\mathbf 1_V)^{5/2}\leq(|V|2^{-m-n})^{3/2}
+E_{m,n}\mathbf 1_V$, and $\int E_{m,n}\mathbf 1_V=|V|$.
+
+(ii) The averaging operator over intervals of length $2^m$ is the orthogonal
+projection of $L^2(\mathbb R)$ onto the closed span of $\{h_I:|I|>2^m\}$.
+Hence $E_{m,n}$ is the orthogonal projection of $L^2(\mathbb R^2)$ onto the
+span of $\{h_R:|I|>2^m,|J|>2^n\}$, and since $\{h_R\}$ is an orthonormal basis,
+$E_{-N,-N}\mathbf 1_V\to\mathbf 1_V$ in $L^2$. As
+$1-x^{5/2}\leq\frac52(1-x)$ on $[0,1]$,
+\[
+\Phi(-N,-N)\geq\int_V(E_{-N,-N}\mathbf 1_V)^{5/2}
+\geq|V|-\tfrac52|V|^{1/2}\|\mathbf 1_V-E_{-N,-N}\mathbf 1_V\|_2\to|V| .
+\qedhere
+\]
+\end{proof}
+
+\subsection{A pointwise inequality}
+
+\begin{lemma}\label{l:local}
+For every $(p_{\mathrm{ll}},p_{\mathrm{lr}},p_{\mathrm{rl}},p_{\mathrm{rr}})
+\in[0,1]^4$, with $q,t,\Delta$ defined by \eqref{e:mixed-diff},
+\begin{equation}\label{e:local}
+\Delta\ \leq\ \frac{45}8\,\sqrt q\;t^2 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $v\in[0,1]^2$ put
+$\Gamma(v)=\frac12\Psi(v_1)+\frac12\Psi(v_2)-\Psi(\frac12(v_1+v_2))$. Let
+$\rho_1=(p_{\mathrm{ll}},p_{\mathrm{lr}})$,
+$\rho_2=(p_{\mathrm{rl}},p_{\mathrm{rr}})$, $\mu=\frac12(\rho_1+\rho_2)=
+(c_{\mathrm l},c_{\mathrm r})$ and $\delta=\rho_1-\rho_2=(\delta_1,\delta_2)$.
+Directly from the definitions,
+\[
+\Delta=\tfrac12\Gamma(\rho_1)+\tfrac12\Gamma(\rho_2)-\Gamma(\mu).
+\]
+Put $\varphi(s)=\Gamma(\mu+s\delta)$ for $|s|\leq\frac12$; the points
+$\mu+s\delta=(\frac12+s)\rho_1+(\frac12-s)\rho_2$ lie in $[0,1]^2$, and
+$\varphi\in C^2$. Since $\rho_{1,2}=\mu\pm\frac12\delta$, Taylor's formula
+gives
+\begin{equation}\label{e:taylor}
+\Delta=\tfrac12\varphi(\tfrac12)+\tfrac12\varphi(-\tfrac12)-\varphi(0)
+=\int_0^{1/2}\bigl(\tfrac12-s\bigr)\,\tfrac12\bigl[\varphi''(s)+\varphi''(-s)\bigr]\,ds .
+\end{equation}
+
+Write $\sigma=\frac14(p_{\mathrm{ll}}+p_{\mathrm{lr}}-p_{\mathrm{rl}}-p_{\mathrm{rr}})$.
+Then $\delta_1+\delta_2=4\sigma$ and $\delta_1-\delta_2=4t$, that is,
+$\delta_1=2(\sigma+t)$, $\delta_2=2(\sigma-t)$. For $v=\mu+s\delta$ put
+$m=\frac12(v_1+v_2)=q+2s\sigma$ and $x=\sqrt{v_1}$, $y=\sqrt{v_2}$, so that
+$m=\frac12(x^2+y^2)$. Differentiating $\Gamma$ twice,
+\begin{align*}
+\varphi''(s)&=\tfrac12\Psi''(v_1)\delta_1^2+\tfrac12\Psi''(v_2)\delta_2^2
+-\tfrac14\Psi''(m)(\delta_1+\delta_2)^2\\
+&=\tfrac{15}2\Bigl[x(\sigma+t)^2+y(\sigma-t)^2-2\sqrt m\,\sigma^2\Bigr].
+\end{align*}
+Expanding, $\varphi''(s)=\frac{15}2\bigl[-\kappa\sigma^2+2(x-y)\sigma t+(x+y)t^2\bigr]$
+with $\kappa=2\sqrt m-x-y\geq0$ (because $\sqrt{\frac12(x^2+y^2)}\geq\frac12(x+y)$).
+If $\kappa=0$ then $x=y=\sqrt m$ and $\varphi''(s)=15\sqrt m\,t^2$. If
+$\kappa>0$, maximizing over $\sigma$ gives
+$-\kappa\sigma^2+2(x-y)\sigma t\leq(x-y)^2t^2/\kappa$, and
+\[
+(x-y)^2=2(x^2+y^2)-(x+y)^2=4m-(x+y)^2=\kappa\,(2\sqrt m+x+y),
+\]
+so $\varphi''(s)\leq\frac{15}2t^2\,[\,2\sqrt m+2(x+y)\,]\leq\frac{15}2t^2\cdot6\sqrt m$,
+using $x+y\leq2\sqrt m$. In both cases
+\[
+\varphi''(s)\leq45\,t^2\sqrt{m(s)},\qquad m(s)=q+2s\sigma\ (\geq0).
+\]
+Since $m(s)+m(-s)=2q$, concavity of the square root gives
+$\sqrt{m(s)}+\sqrt{m(-s)}\leq2\sqrt q$, hence
+$\frac12[\varphi''(s)+\varphi''(-s)]\leq45\,t^2\sqrt q$. Inserting this into
+\eqref{e:taylor} and using $\int_0^{1/2}(\frac12-s)\,ds=\frac18$ gives
+\eqref{e:local}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{t:S}}
+Let $B=\sum_Ra_R^2\sqrt{q_R}\leq|V|$. By Lemma~\ref{l:local} and
+\eqref{e:coefficient-t}, $|R|\Delta_R\leq\frac{45}8|R|t_R^2\sqrt{q_R}
+=\frac{45}8a_R^2\sqrt{q_R}$ for every $R$. Fix integers $a<b$, $c<d$ and sum
+over the rectangles in the box of \eqref{e:telescope}; bounding the sum over
+the box by the sum over all of $\mathcal R$ (all terms are nonnegative),
+\[
+\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d)\leq\frac{45}8B .
+\]
+As $\Phi(b,d)\geq0$ we get $\Phi(a,c)\leq\frac{45}8B+\Phi(a,d)+\Phi(b,c)$. Let
+$b,d\to\infty$ with $a,c$ fixed: by Lemma~\ref{l:telescope}(i), $\Phi(a,d)\to0$
+and $\Phi(b,c)\to0$. Thus $\Phi(a,c)\leq\frac{45}8B$ for all $a,c$. Taking
+$a=c=-N$ and using Lemma~\ref{l:telescope}(ii),
+$|V|\leq\frac{45}8B$, which is \eqref{e:sqrtq}. \qed
+
+\begin{remark}
+The argument uses neither a stopping-time construction nor any maximal
+function; the two-parameter structure enters only through the telescoping in
+the two scale variables. The exponent $5/2$ is not essential. Replacing
+$x^{5/2}$ by $x^{2+\gamma}$, $0<\gamma<1$, the same proof gives
+$\sum_Ra_R^2q_R^{\gamma}\geq c_\gamma|V|$ and hence
+$A\geq c_\gamma^{1/\gamma}|V|$, where $c_\gamma$ is computed from the
+analogue of the supremum over $\sigma$ in the proof of Lemma~\ref{l:local}.
+Numerically the resulting constant is largest, about $0.0331$, near
+$\gamma=0.3$; we have not tried to optimize. For
+$d\geq3$ parameters the analogous argument involves $d$-fold mixed
+differences and a local inequality in $2^d$ variables, which we have not
+examined; see Section~\ref{sub:the_haar_shift_applied_to_indicator_sets}.
+\end{remark}
+
+\subsection{Product sets and an exact identity}
+\label{ss:sharp}
+We now record what can be said about the best constant. The first step is an exact
+trilinear identity; in one dimension it gives a version of
+\eqref{e:difference-identity} on the line. For an interval $I$ write
+$\langle p\rangle_I=|I|^{-1}\int_Ip$ and $b_I(p)=\langle p,h_I\rangle$.
+
+\begin{lemma}\label{l:trilinear}
+Let $p,q,r\in L^1(\mathbb R)\cap L^\infty(\mathbb R)$. Then
+\[
+\int pqr\,dx=\lim_{N,K\to\infty}\ \sum_{k=-N+1}^{K}\ \sum_{|I|=2^k}
+\bigl(b_I(p)b_I(q)\langle r\rangle_I+b_I(p)b_I(r)\langle q\rangle_I
++b_I(q)b_I(r)\langle p\rangle_I\bigr),
+\]
+the limit existing as $N\to\infty$ and $K\to\infty$ separately.
+\end{lemma}
+
+\begin{proof}
+Let $E^{(k)}p$ be the average of $p$ over the dyadic intervals of length $2^k$.
+On such an interval $I$, $E^{(k-1)}p-E^{(k)}p=b_I(p)h_I$. Expand
+$\int\prod E^{(k-1)}=\int\prod(E^{(k)}+d^{(k)})$: the terms linear in the
+differences vanish, since $d^{(k)}$ has mean zero on $I$ while the other
+factors are constant there; the cubic term vanishes since $\int h_I^3=0$; and
+the quadratic terms give $b_I(p)b_I(q)\langle r\rangle_I$ and its two
+permutations, since $\int h_I^2=1$. Summing over $-N<k\leq K$ telescopes to
+$\int\prod E^{(-N)}-\int\prod E^{(K)}$. The first integral tends to
+$\int pqr$ as $N\to\infty$ since $E^{(-N)}p\to p$ in $L^3$, and
+$\|E^{(K)}p\|_\infty\leq2^{-K}\|p\|_1$ gives $\int\prod E^{(K)}\to0$.
+\end{proof}
+
+\begin{corollary}\label{c:oneparam}
+For measurable $E\subset\mathbb R$ of finite measure, let
+$(S_1\mathbf 1_E)^2=\sum_{I}b_I(\mathbf 1_E)^2|I|^{-1}\mathbf 1_I$. Then
+\begin{equation}\label{e1paraS}
+|E|=3\int_E(S_1\mathbf1_E)^2\,dx .
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Apply Lemma~\ref{l:trilinear} with $p=q=r=\mathbf 1_E$. The three terms
+coincide and are nonnegative, so $|E|=3\sum_Ib_I(\mathbf 1_E)^2
+\langle\mathbf 1_E\rangle_I$, and $b_I^2\langle\mathbf 1_E\rangle_I=
+\int_Eb_I^2|I|^{-1}\mathbf 1_I$.
+\end{proof}
+
+\begin{proposition}\label{p:products}
+If $V=E\times F$ with $E,F\subset\mathbb R$ of finite measure, then
+$\int_V(S\mathbf1_V)^2\,dx=\frac19|V|$. In particular the constant in
+\eqref{e:Sbelow} cannot exceed $1/9$.
+\end{proposition}
+
+\begin{proof}
+Here $\langle\mathbf 1_V,h_{I\times J}\rangle=
+\langle\mathbf 1_E,h_I\rangle\langle\mathbf 1_F,h_J\rangle$, so
+$(S\mathbf1_V)^2(x_1,x_2)=(S_1\mathbf1_E)^2(x_1)\,(S_1\mathbf1_F)^2(x_2)$.
+Integrate over $E\times F$ and apply \eqref{e1paraS} in each variable.
+\end{proof}
+
+The exact identity of Lemma~\ref{l:trilinear} also gives an exact formula for
+$A$ in the product setting. For $J\in\mathcal D$ put
+\[
+G_J(x)=\int\mathbf 1_V(x,y)h_J(y)\,dy,\qquad
+m_J(x)=\frac1{|J|}\bigl|\{y\in J:(x,y)\in V\}\bigr| .
+\]
+These lie in $L^1\cap L^\infty(\mathbb R)$, and $b_I(G_J)=a_{I\times J}$.
+
+\begin{proposition}\label{p:paraproduct}
+\begin{enumerate}
+\item[(a)] $\displaystyle\sum_{J\in\mathcal D}\int G_J^2\,m_J\,dx=\tfrac13|V|$,
+and $\displaystyle A=\sum_{J}\sum_{I}a_{I\times J}^2\langle m_J\rangle_I$.
+\item[(b)] For each $J$ the series
+$\kappa_J=\sum_k\sum_{|I|=2^k}a_{I\times J}\,b_I(m_J)\,\langle G_J\rangle_I$
+converges when summed by scale $k$; $\sum_J|\kappa_J|<\infty$; and
+\begin{equation}\label{e:paraproduct}
+\tfrac13|V|-A=2\sum_{J\in\mathcal D}\kappa_J .
+\end{equation}
+\item[(c)] With $\det_R=p_{\mathrm{ll}}p_{\mathrm{rr}}-p_{\mathrm{lr}}p_{\mathrm{rl}}$
+for $R\in\mathcal R$,
+\begin{equation}\label{e:determinant}
+A=\frac19|V|+\frac16\sum_{J}\sum_{I}|I\times J|\;t_{I\times J}\,\det_{I\times J},
+\end{equation}
+the inner sums taken by scale of $I$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) For almost every $x$ the slice $V_x=\{y:(x,y)\in V\}$ has finite measure,
+$G_J(x)=\langle\mathbf 1_{V_x},h_J\rangle$ and $m_J(x)=\langle\mathbf 1_{V_x}
+\rangle_J$. Corollary~\ref{c:oneparam} for $E=V_x$ reads
+$|V_x|=3\sum_JG_J(x)^2m_J(x)$; integrate in $x$. The formula for $A$ holds
+because $q_{I\times J}=\langle m_J\rangle_I$.
+
+(b) Apply Lemma~\ref{l:trilinear} with $p=q=G_J$, $r=m_J$:
+$\int G_J^2m_J=\sum_Ia_{I\times J}^2\langle m_J\rangle_I+2\kappa_J$, the
+first series being absolutely convergent. Sum over $J$ using (a) (both
+nonnegative series are summable in $J$).
+
+(c) For $R=I\times J$, in terms of the child densities,
+$a_R=|R|^{1/2}t_R$, $\ \langle G_J\rangle_I=|J|^{1/2}u_R$ and
+$b_I(m_J)=|I|^{1/2}\sigma_R$, where
+$u_R=\frac14(p_{\mathrm{ll}}-p_{\mathrm{lr}}+p_{\mathrm{rl}}-p_{\mathrm{rr}})$
+and $\sigma_R=\frac14(p_{\mathrm{ll}}+p_{\mathrm{lr}}-p_{\mathrm{rl}}-p_{\mathrm{rr}})$.
+Hence the summand of $\kappa_J$ is $|R|\,t_Ru_R\sigma_R$. A direct expansion
+shows
+\[
+u_R\sigma_R=\tfrac1{16}\bigl[(p_{\mathrm{ll}}-p_{\mathrm{rr}})^2-(p_{\mathrm{rl}}-p_{\mathrm{lr}})^2\bigr]
+=q_Rt_R-\tfrac14\det_R ,
+\]
+so $\kappa_J=\sum_Ia_R^2q_R-\frac14\sum_I|R|t_R\det_R$ (the first sum
+converges absolutely). Insert this in \eqref{e:paraproduct}.
+\end{proof}
+
+For product sets $\det_R=0$ for every $R$, since then $p_{ab}$ is a product of
+a function of $a$ and a function of $b$; \eqref{e:determinant} gives
+$A=\frac19|V|$ again. Thus \eqref{e:determinant} shows exactly how $A$ departs
+from $|V|/9$: through the correlation between the sign of $t_R$ and the
+determinant $\det_R$, which measures the failure of the four child densities
+to factor. The sum in \eqref{e:determinant} has no sign, and $1/9$ is not
+the sharp constant:
+
+\begin{example}\label{ex:below}
+Let $V=\bigl([3,7)\times[0,2)\bigr)\cup\bigl([4,6)\times[3,5)\bigr)$, so that
+$|V|=12$. Then $\int_V(S\mathbf1_V)^2\,dx=\frac{41}{32}$, that is,
+\[
+\int_V(S\mathbf1_V)^2\,dx=\frac{41}{384}\,|V|<\frac19|V| .
+\]
+This is a direct computation: all rectangles with both sides at most $8$ are
+finitely many, and for a rectangle having a side larger than $8$ the dyadic
+rectangles meeting $V$ form, scale by scale, geometric series with ratio $1/4$;
+we evaluated the sums in exact rational arithmetic. By \eqref{e:determinant},
+$\sum_R|R|\,t_R\det_R=6(\frac{41}{32}-\frac{12}9)=-\frac5{16}<0$.
+\end{example}
+
+Consequently the best constant $c_*=\inf_V|V|^{-1}\int_V(S\mathbf1_V)^2$
+satisfies $\frac{64}{2025}\leq c_*\leq\frac{41}{384}$. Searches over unions of
+a few rectangles on dyadic grids give values somewhat below $41/384$ (about
+$0.106$), and we have no reason to believe that any of these is optimal.
+Determining $c_*$ is an open problem.
+
+\begin{remark}[Numerical observations; not part of the proofs]
+We computed $A/|V|$ for many pixelated sets (unions of unit pixels in a
+$2^n\times2^n$ window), including the geometric tail of the scales beyond the
+window. For product sets, lattices, lines, wedges, discs, grids,
+Sierpi\'nski-type sets and random sets of several densities we found
+$A/|V|\geq1/9$ with equality for the product sets, so these families are far
+from extremal; the values below $1/9$ that we found all come from unions of a
+few rectangles. We also checked \eqref{e:determinant} and \eqref{e:sqrtq}
+numerically on such sets.
+\end{remark}

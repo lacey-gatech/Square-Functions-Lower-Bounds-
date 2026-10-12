@@ -1,0 +1,724 @@
+% =====================================================================
+\chapter{Indicator martingales (paper, Section 2)}
+\label{ch:martingales}
+
+\section{Setting}
+
+\begin{definition}[Indicator martingale and square functions]
+\label{def:indicator-martingale}
+\lean{SFBelow.Martingale.f, SFBelow.Martingale.d, SFBelow.Martingale.diffSqFun, SFBelow.Martingale.sqFun}
+\leanok
+Let $(\Omega,\cF,\PP)$ be a probability space, $(\cF_n)_{n\ge0}$ a filtration
+(\texttt{MeasureTheory.Filtration ℕ m0}), $\cF_\infty=\bigvee_n\cF_n$, and
+$V\in\cF$. Put $f_n=\EE[\1_V\mid\cF_n]$ (\texttt{MeasureTheory.condExp}) and
+$d_n=f_n-f_{n-1}$ for $n\ge1$. The square functions are
+\[
+\textstyle\sum_{n\ge1}d_n^2\in\ennr,\qquad
+(S_0\1_V)^2=f_0^2+\sum_{n\ge1}d_n^2\in\ennr.
+\]
+In Lean, \texttt{d n} $=f_{n+1}-f_n$ (see \S\ref{sec:conventions}).
+\end{definition}
+
+\begin{definition}[Conditional symmetry; vanishing third moments]
+\label{def:cond-symmetric}
+\lean{SFBelow.Martingale.CondSymmetric, SFBelow.Martingale.ThirdMomentsVanish}
+\leanok
+\uses{def:indicator-martingale}
+$d_n$ is \emph{conditionally symmetric} given $\cF_{n-1}$ if
+$\EE[g(d_n);A]=\EE[g(-d_n);A]$ for all $A\in\cF_{n-1}$ and all bounded Borel
+$g\colon\R\to\R$. This is equivalent to symmetry of the conditional distribution,
+and this formulation avoids regular conditional distributions. The martingale has
+\emph{vanishing third moments} if $\EE[d_n^3\mid\cF_{n-1}]=0$ a.s.\ for all $n\ge1$.
+\end{definition}
+
+\begin{theorem}[Mathlib: conditional expectation]
+\label{thm:mathlib-condexp}
+\lean{MeasureTheory.condExp_condExp_of_le, MeasureTheory.condExp_mul_of_stronglyMeasurable_left, MeasureTheory.integral_condExp, MeasureTheory.setIntegral_condExp, MeasureTheory.condExp_mono, MeasureTheory.condExp_nonneg, MeasureTheory.ae_eq_condExp_of_forall_setIntegral_eq, MeasureTheory.stronglyMeasurable_condExp}
+\mathlibok
+The tower property, pulling out known factors, $\EE[\EE[f\mid m]]=\EE f$, set
+integrals over $m$-measurable sets, monotonicity, positivity, the uniqueness
+characterization, and measurability of conditional expectations.
+\end{theorem}
+
+\begin{theorem}[Mathlib: L\'evy's upward theorem]
+\label{thm:mathlib-levy}
+\lean{MeasureTheory.Integrable.tendsto_ae_condExp}
+\mathlibok
+If $g$ is integrable and $\cF_\infty$-measurable, then
+$\EE[g\mid\cF_n]\to g$ almost surely.
+\end{theorem}
+
+\begin{theorem}[Mathlib: convergence theorems]
+\label{thm:mathlib-convergence}
+\lean{MeasureTheory.tendsto_integral_of_dominated_convergence, MeasureTheory.lintegral_iSup, MeasureTheory.lintegral_iSup', MeasureTheory.lintegral_tsum, MeasureTheory.lintegral_liminf_le, ENNReal.tsum_eq_iSup_nat, MeasureTheory.hasSum_integral_iUnion, MeasureTheory.lintegral_iUnion}
+\mathlibok
+Dominated convergence, monotone convergence (also for a.e.-measurable functions),
+Tonelli for series, Fatou's lemma, the identification of an $\ennr$-valued series
+with the supremum of its partial sums, and countable additivity of integrals over
+disjoint measurable sets.
+\end{theorem}
+
+\begin{lemma}[Symmetry implies vanishing third moments]
+\label{lem:cond-symm-third}
+\lean{SFBelow.Martingale.thirdMomentsVanish_of_condSymmetric}
+\leanok
+\uses{def:cond-symmetric, lem:mart-bounds, thm:mathlib-condexp}
+If every $d_n$ is conditionally symmetric given $\cF_{n-1}$, then the third moments vanish.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:mart-bounds, thm:mathlib-condexp}
+By Lemma~\ref{lem:mart-bounds}, $|d_n|\le1$ a.s. Let $g(x)=\max(-1,\min(1,x))^3$.
+It is bounded, Borel and odd, $g(d_n)=d_n^3$ a.s., and $g(-d_n)=-d_n^3$ a.s. Hence
+$\EE[d_n^3;A]=-\EE[d_n^3;A]$, i.e.\ $\EE[d_n^3;A]=0$, for every $A\in\cF_{n-1}$. The
+uniqueness characterization of conditional expectations, applied with the zero
+function, gives $\EE[d_n^3\mid\cF_{n-1}]=0$.
+\end{proof}
+
+\section{Elementary properties}
+
+\begin{lemma}[Bounds and measurability]
+\label{lem:mart-bounds}
+\lean{SFBelow.Martingale.f_mem_Icc, SFBelow.Martingale.abs_d_le, SFBelow.Martingale.stronglyMeasurable_f, SFBelow.Martingale.stronglyMeasurable_d, SFBelow.Martingale.integrable_comp, SFBelow.Martingale.integrable_f_pow, SFBelow.Martingale.integrable_d_pow, SFBelow.Martingale.integrable_f_pow_mul_d_pow}
+\leanok
+\uses{def:indicator-martingale, thm:mathlib-condexp}
+Almost surely $0\le f_n\le1$ and $|d_n|\le1$. Each $f_n$ is strongly
+$\cF_n$-measurable and integrable, and $d_n$ is $\cF_n$-measurable. In particular
+$\Phi(f_n,f_k)$ is integrable for every continuous $\Phi\colon\R^2\to\R$, so all
+polynomial expressions in the $f_k$ and $d_k$ are integrable.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-condexp}
+Monotonicity of conditional expectation applied to $0\le\1_V\le1$, together with
+$\EE[1\mid\cF_n]=1$ (\texttt{condExp\_const}), gives the bounds. Measurability is
+\texttt{stronglyMeasurable\_condExp} and monotonicity of the filtration. A continuous
+$\Phi$ is bounded on $[0,1]^2$ (\texttt{IsCompact.exists\_bound\_of\_continuousOn}), so
+$\Phi(f_n,f_k)$ is a.e.\ bounded and hence integrable on a finite measure space
+(\texttt{MeasureTheory.Integrable.of\_bound}).
+\end{proof}
+
+\begin{lemma}[Integrating against $\1_V$]
+\label{lem:mart-pullout}
+\lean{SFBelow.Martingale.setIntegral_eq_integral_mul_f}
+\leanok
+\uses{lem:mart-bounds, thm:mathlib-condexp}
+If $g$ is $\cF_n$-measurable and a.s.\ bounded, then $\EE[g\1_V]=\EE[gf_n]$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-condexp}
+$\EE[g\1_V]=\EE\bigl[\EE[g\1_V\mid\cF_n]\bigr]=\EE\bigl[g\,\EE[\1_V\mid\cF_n]\bigr]$, by
+\texttt{integral\_condExp} and then \texttt{condExp\_mul\_of\_stronglyMeasurable\_left}.
+\end{proof}
+
+\begin{lemma}[Orthogonality]
+\label{lem:mart-orthogonality}
+\lean{SFBelow.Martingale.integral_mul_d_eq_zero}
+\leanok
+\uses{lem:mart-pullout}
+If $g$ is $\cF_{n-1}$-measurable and a.s.\ bounded, then $\EE[g\,d_n]=0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:mart-pullout}
+$g$ is also $\cF_n$-measurable, so Lemma~\ref{lem:mart-pullout} at levels $n$ and $n-1$ gives
+$\EE[gf_n]=\EE[g\1_V]=\EE[gf_{n-1}]$.
+\end{proof}
+
+\section{The cubic identity}
+
+\begin{lemma}[Cubic increment]
+\label{lem:cubic-increment}
+\lean{SFBelow.Martingale.cubic_increment}
+\leanok
+\uses{lem:mart-orthogonality, lem:mart-bounds}
+$\EE f_n^3-\EE f_{n-1}^3=3\EE(f_{n-1}d_n^2)+\EE d_n^3$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:mart-orthogonality}
+Expand $(f_{n-1}+d_n)^3=f_{n-1}^3+3f_{n-1}^2d_n+3f_{n-1}d_n^2+d_n^3$. The term
+$\EE[f_{n-1}^2d_n]$ vanishes by Lemma~\ref{lem:mart-orthogonality} with
+$g=f_{n-1}^2$.
+\end{proof}
+
+\begin{lemma}[Localization]
+\label{lem:localization}
+\lean{SFBelow.Martingale.localization}
+\leanok
+\uses{lem:mart-pullout, lem:mart-bounds}
+$\EE(\1_Vd_n^2)=\EE(f_nd_n^2)=\EE(f_{n-1}d_n^2)+\EE d_n^3$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:mart-pullout}
+$d_n^2$ is bounded and $\cF_n$-measurable, so Lemma~\ref{lem:mart-pullout} gives the first
+equality. Then substitute $f_n=f_{n-1}+d_n$.
+\end{proof}
+
+\begin{lemma}[One-step identity, no symmetry assumed]
+\label{lem:step-identity}
+\lean{SFBelow.Martingale.step_identity}
+\leanok
+\uses{lem:cubic-increment, lem:localization}
+$\EE(\1_Vd_n^2)=\tfrac13(\EE f_n^3-\EE f_{n-1}^3)+\tfrac23\EE d_n^3$.
+This is the identity in the remark following \paperref{Theorem 2.1}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:cubic-increment, lem:localization}
+Solve Lemma~\ref{lem:cubic-increment} for $\EE(f_{n-1}d_n^2)$ and substitute into
+Lemma~\ref{lem:localization}.
+\end{proof}
+
+\begin{lemma}[Third moments integrate to zero]
+\label{lem:third-moment-integral}
+\lean{SFBelow.Martingale.integral_d_cube_eq_zero}
+\leanok
+\uses{def:cond-symmetric, thm:mathlib-condexp}
+If the third moments vanish, then $\EE d_n^3=0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-condexp}
+$\EE d_n^3=\EE\bigl[\EE[d_n^3\mid\cF_{n-1}]\bigr]=0$.
+\end{proof}
+
+\begin{lemma}[Finite identity]
+\label{lem:finite-identity}
+\lean{SFBelow.Martingale.finite_identity}
+\leanok
+\uses{lem:step-identity, lem:third-moment-integral}
+If the third moments vanish, then for every $N\ge1$,
+$\EE\bigl[\1_V\sum_{n=1}^Nd_n^2\bigr]=\tfrac13(\EE f_N^3-\EE f_0^3)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:step-identity, lem:third-moment-integral}
+Sum Lemma~\ref{lem:step-identity} over $n\le N$. The cubic terms vanish by
+Lemma~\ref{lem:third-moment-integral}, and the remaining sum telescopes
+(\texttt{Finset.sum\_range\_sub}).
+\end{proof}
+
+\section{Passage to the limit}
+
+\begin{lemma}[Limit of cubic moments]
+\label{lem:cube-limit}
+\lean{SFBelow.Martingale.tendsto_integral_f_cube}
+\leanok
+\uses{thm:mathlib-convergence, lem:mart-bounds}
+If $f_N\to\1_V$ a.s., then $\EE f_N^3\to\PP(V)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-convergence, lem:mart-bounds}
+Apply dominated convergence with the constant bound $1$, using $\1_V^3=\1_V$.
+\end{proof}
+
+\begin{lemma}[Monotone convergence for the square function]
+\label{lem:sf-monotone}
+\lean{SFBelow.Martingale.lintegral_diffSqFun_eq_iSup}
+\leanok
+\uses{thm:mathlib-convergence, lem:mart-bounds}
+$\int_V\sum_{n\ge1}d_n^2\dd\PP=\sup_N\int_V\sum_{n=1}^Nd_n^2\dd\PP$ in $\ennr$.
+Each term on the right equals $\mathrm{ofReal}$ of the corresponding real integral.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-convergence}
+The $\ennr$-valued series is the supremum of its increasing partial sums
+(\texttt{ENNReal.tsum\_eq\_iSup\_nat}), so monotone convergence applies
+(\texttt{lintegral\_iSup'}). For the conversion, use
+\texttt{MeasureTheory.ofReal\_integral\_eq\_lintegral\_ofReal}, valid for nonnegative
+integrable functions.
+\end{proof}
+
+\begin{proposition}[Abstract core identity]
+\label{prop:core-identity}
+\lean{SFBelow.Martingale.core_identity}
+\leanok
+\uses{lem:finite-identity, lem:cube-limit, lem:sf-monotone}
+Suppose the third moments vanish and $f_n\to\1_V$ a.s. Then
+\[
+\EE\Bigl[\1_V\sum_{n\ge1}d_n^2\Bigr]=\frac{\PP(V)-\EE f_0^3}{3}.
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+\uses{lem:finite-identity, lem:cube-limit, lem:sf-monotone}
+By Lemma~\ref{lem:sf-monotone}, the left side is the supremum of the increasing sequence
+$\mathrm{ofReal}\bigl(\tfrac13(\EE f_N^3-\EE f_0^3)\bigr)$ (Lemma~\ref{lem:finite-identity}).
+By Lemma~\ref{lem:cube-limit} and continuity and monotonicity of
+\texttt{ENNReal.ofReal}, this supremum is $\mathrm{ofReal}\bigl(\tfrac13(\PP(V)-\EE f_0^3)\bigr)$.
+\end{proof}
+
+\begin{remark}
+Keeping the convergence $f_n\to\1_V$ as a hypothesis lets
+Chapter~\ref{ch:weighted-dyadic} apply the identity with the convergence supplied
+by dyadic differentiation (Lemma~\ref{lem:local-martingale-basic}).
+\end{remark}
+
+\begin{lemma}[L\'evy's theorem in the present setting]
+\label{lem:levy-application}
+\lean{SFBelow.Martingale.tendsto_f_of_measurableSet_iSup}
+\leanok
+\uses{thm:mathlib-levy}
+If $V\in\cF_\infty$, then $f_n\to\1_V$ almost surely.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-levy}
+Apply Theorem~\ref{thm:mathlib-levy} to $g=\1_V$, which is integrable and
+$\cF_\infty$-measurable.
+\end{proof}
+
+\begin{lemma}[The initial term]
+\label{lem:initial-term}
+\lean{SFBelow.Martingale.setIntegral_f_zero_sq}
+\leanok
+\uses{lem:mart-pullout}
+$\EE[\1_Vf_0^2]=\EE f_0^3$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:mart-pullout}
+Apply Lemma~\ref{lem:mart-pullout} with $g=f_0^2$.
+\end{proof}
+
+\begin{theorem}[\paperref{Theorem 2.1}]
+\label{thm:mart}
+\lean{SFBelow.Martingale.difference_identity, SFBelow.Martingale.main_identity, SFBelow.Martingale.main_lower_bound}
+\leanok
+\uses{prop:core-identity, lem:levy-application, lem:initial-term, lem:cond-symm-third}
+Let $V\in\cF_\infty$, and suppose $\EE[d_n^3\mid\cF_{n-1}]=0$ for all $n\ge1$. This holds
+in particular if the differences are conditionally symmetric
+(Lemma~\ref{lem:cond-symm-third}). Then
+\begin{align*}
+\EE\Bigl[\1_V\sum_{n\ge1}d_n^2\Bigr]&=\frac{\PP(V)-\EE f_0^3}{3},
+&&\paperref{(2.3)}\\
+\EE\bigl[\1_V(S_0\1_V)^2\bigr]&=\frac{\PP(V)+2\EE f_0^3}{3}\ \ge\ \frac13\PP(V).
+&&\paperref{(2.2)}
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{prop:core-identity, lem:levy-application, lem:initial-term}
+\paperref{(2.3)} follows from Proposition~\ref{prop:core-identity} and
+Lemma~\ref{lem:levy-application}. For \paperref{(2.2)}, add
+$\EE[\1_Vf_0^2]=\EE f_0^3$ (Lemma~\ref{lem:initial-term}). The lower bound holds because
+$f_0\ge0$.
+\leannotes In $\ennr$, \texttt{lintegral\_add\_left} splits the integral of
+$\mathrm{ofReal}(f_0^2)+\sum d_n^2$. To combine the two \texttt{ofReal} terms one
+needs $\PP(V)-\EE f_0^3\ge0$, which holds because $f_0^3\le f_0$ and $\EE f_0=\PP(V)$.
+\end{proof}
+
+\begin{theorem}[Sharpness of $1/3$]
+\label{thm:mart-sharp}
+\lean{SFBelow.martingale_sharpness}
+\leanok
+\uses{thm:mart, lem:local-martingale-basic}
+On $[0,1)$ with Lebesgue measure and the binary dyadic filtration ($\cF_0$
+trivial), let $V_N=[0,2^{-N})$. Then
+$\EE[\1_{V_N}(S_0\1_{V_N})^2]=\tfrac13(1+2\cdot4^{-N})\,\PP(V_N)$. In particular the
+constant $1/3$ in Theorem~\ref{thm:mart} cannot be improved.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:mart, lem:local-martingale-basic}
+Use Lemma~\ref{lem:local-martingale-basic} with $I=[0,1)=(0,0)$. It gives the filtration,
+vanishing third moments, and $f_0=q_I(V_N)=2^{-N}$ a.s. $V_N$ is a dyadic interval of
+length $2^{-N}$, so it is $\cF_N$-measurable and hence $\cF_\infty$-measurable. By
+Theorem~\ref{thm:mart}, $\EE[\1_{V_N}(S_0\1_{V_N})^2]=\tfrac13(2^{-N}+2\cdot2^{-3N})$.
+More generally, whenever $\cF_0$ is trivial the ratio equals $\tfrac13(1+2\PP(V)^2)$.
+\end{proof}
+
+\begin{remark}
+Without the third-moment assumption Lemma~\ref{lem:step-identity} still holds, but the
+term $\tfrac23\EE d_n^3$ may be negative. Without the initial term $f_0^2$, the
+constant martingale $\1_\Omega$ has zero square function. Neither statement is a
+dependency.
+\end{remark}
+
+% =====================================================================
+\chapter{The weighted dyadic lower bound (paper, Section 3)}
+\label{ch:weighted-dyadic}
+
+\section{Haar functions and the dyadic square function}
+
+\begin{definition}[Haar functions and $S_{\mathrm d}$]
+\label{def:haar}
+\lean{SFBelow.haar, SFBelow.haarCoeff, SFBelow.dyadicSqFunSq}
+\leanok
+\uses{def:dyadic-interval}
+$h_I=|I|^{-1/2}(\1_{I_-}-\1_{I_+})$, $\ip f{h_I}=\int fh_I$, and
+\[
+(S_{\mathrm d}f)^2(x)=\sum_{I\in\cD}\frac{|\ip f{h_I}|^2}{|I|}\1_I(x)\in\ennr.
+\]
+\end{definition}
+
+\begin{lemma}[Values and integrals of Haar functions]
+\label{lem:haar-values}
+\lean{SFBelow.haar_of_mem_left, SFBelow.haar_of_mem_right, SFBelow.haar_of_notMem, SFBelow.haar_mul_self, SFBelow.integrable_indicator_one, SFBelow.integral_indicator_toSet, SFBelow.integral_haar, SFBelow.integral_haar_mul_self, SFBelow.integral_haar_mul_haar_of_scale_le}
+\leanok
+\uses{def:haar, lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+$h_I=|I|^{-1/2}$ on $I_-$, $h_I=-|I|^{-1/2}$ on $I_+$, and $h_I=0$ off $I$. Moreover
+$h_I^2=|I|^{-1}\1_I$, $\int h_I=0$, $\int h_I^2=1$, and $\int h_Ih_J=0$ if $I\ne J$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+The values follow from the disjointness of $I_-$ and $I_+$. For $I\ne J$ with
+$\operatorname{scale}(I)\le\operatorname{scale}(J)$, Lemma~\ref{lem:dyadic-interval-nest}(b) gives two
+cases. If $I\cap J=\emptyset$, then $h_Ih_J=0$. Otherwise $I\subsetneq J$, so $I$ lies in a half
+of $J$ (Lemma~\ref{lem:dyadic-interval-nest}(c)). There $h_J$ is constant, and
+$\int h_Ih_J=\pm|J|^{-1/2}\int h_I=0$.
+\end{proof}
+
+\begin{lemma}[Haar coefficients of indicators]
+\label{lem:haar-coeff-indicator}
+\lean{SFBelow.haarCoeff_indicator}
+\leanok
+\uses{def:haar, lem:dyadic-interval-basic}
+If $V$ is measurable, then
+$\ip{\1_V}{h_I}=\tfrac12|I|^{1/2}(q_{I_-}-q_{I_+})$. Hence
+$|\ip{\1_V}{h_I}|^2/|I|=\tfrac14(q_{I_-}-q_{I_+})^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic}
+$\int\1_Vh_I=|I|^{-1/2}(|V\cap I_-|-|V\cap I_+|)$ and $|V\cap I_\pm|=\tfrac12q_{I_\pm}|I|$.
+\end{proof}
+
+\section{Stopping intervals}
+
+\begin{definition}[Stopping intervals]
+\label{def:stopping}
+\lean{SFBelow.IsStopping}
+\leanok
+\uses{lem:maximal-dyadic-interval, def:density}
+The \emph{stopping intervals} of $V$ are the maximal dyadic intervals $I$ with
+$q_I>1/4$, in the sense of Lemma~\ref{lem:maximal-dyadic-interval}.
+\end{definition}
+
+\begin{lemma}[Properties of stopping intervals]
+\label{lem:stopping-intervals}
+\lean{SFBelow.scale_bound, SFBelow.stopping_density, SFBelow.stopping_disjoint, SFBelow.stopping_cover}
+\leanok
+\uses{def:stopping, lem:maximal-dyadic-interval, lem:dyadic-differentiation-interval, lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+Let $V$ be measurable with $|V|<\infty$. Then:
+\begin{enumerate}
+\item if $q_I>1/4$ then $|I|<4|V|$, so the scales are bounded;
+\item the stopping intervals are pairwise disjoint;
+\item they cover $V$ up to a Lebesgue-null set;
+\item every stopping interval satisfies $\tfrac14<q_I\le\tfrac12$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:maximal-dyadic-interval, lem:dyadic-differentiation-interval, lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+(a) $q_I\le|V|/|I|$. Given (a), Lemma~\ref{lem:maximal-dyadic-interval} gives (b).
+(c) By Lemma~\ref{lem:dyadic-differentiation-interval}, for a.e.\ $x\in V$ some $I_m(x)$ has
+$q_{I_m(x)}>1/4$, and it lies in a maximal interval by
+Lemma~\ref{lem:maximal-dyadic-interval}(a). (d) By maximality the parent $\hat I=I^{(1)}$ has
+$q_{\hat I}\le1/4$, so $|V\cap I|\le|V\cap\hat I|\le\tfrac14|\hat I|=\tfrac12|I|$.
+\end{proof}
+
+\section{The local dyadic martingale}
+
+\begin{definition}[Local filtration and measure]
+\label{def:local-filtration}
+\lean{SFBelow.dyadicSigma, SFBelow.localFiltration, SFBelow.localMeasure}
+\leanok
+\uses{def:dyadic-interval}
+For $m\in\Z$, let $\cD_m$ be the $\sigma$-algebra on $\R$ generated by the map
+$x\mapsto\lfloor x/2^m\rfloor\in\Z$ (\texttt{MeasurableSpace.comap \_ ⊤}). Its
+measurable sets are exactly the unions of dyadic intervals of length $2^m$. For a
+dyadic interval $I$ of scale $m_I$, put $\cF^I_k=\cD_{m_I-k}$ for $k\ge0$, and let
+$\mu_I=|I|^{-1}\,\mathrm{vol}|_I$.
+\end{definition}
+
+\begin{remark}
+The atoms of $\cD_{m_I-k}$ contained in $I$ are the $2^k$ dyadic subintervals of $I$
+of length $2^{-k}|I|$; all other atoms are $\mu_I$-null. So $(\R,\mu_I,(\cF^I_k))$
+is the paper's ``probability space $I$ with successive binary refinements, $\cF_0$
+trivial'' (up to $\mu_I$-null sets, $\cF^I_0=\{\emptyset,I\}$). Working with global
+$\sigma$-algebras on $\R$ avoids subtypes. Monotonicity of $(\cF^I_k)$ holds because
+$\lfloor x/2^{m+1}\rfloor=\lfloor\lfloor x/2^m\rfloor/2\rfloor$. Each $\cD_m$ is a
+sub-$\sigma$-algebra of the Borel sets because $\lfloor\cdot\rfloor$ is measurable.
+These two facts are the fields \texttt{mono'} and \texttt{le'} of
+\texttt{localFiltration}.
+\end{remark}
+
+\begin{lemma}[Conditional expectation for a dyadic partition]
+\label{lem:partition-condexp}
+\lean{SFBelow.isProbabilityMeasure_localMeasure, SFBelow.condExp_dyadicSigma}
+\leanok
+\uses{def:local-filtration, thm:mathlib-condexp}
+$\mu_I$ is a probability measure. If $m\le m_I$ and $g\in L^1(\mu_I)$, then
+$\EE_{\mu_I}[g\mid\cD_m](x)=|I_m(x)|^{-1}\int_{I_m(x)}g$ for $\mu_I$-a.e.\ $x$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-condexp}
+Call the right side $A(x)$. It factors through $x\mapsto\lfloor x/2^m\rfloor$, so it is
+$\cD_m$-measurable, and it is integrable because $\int|A|\dd\mu_I\le\int|g|\dd\mu_I$. A set
+$S\in\cD_m$ is a countable disjoint union of atoms. Atoms outside $I$ are $\mu_I$-null,
+and on an atom $J\subseteq I$, $A$ is the average of $g$ over $J$. Hence
+$\int_SA\dd\mu_I=\int_Sg\dd\mu_I$. Conclude with
+\texttt{ae\_eq\_condExp\_of\_forall\_setIntegral\_eq}. The trimmed measure is finite,
+hence $\sigma$-finite.
+\end{proof}
+
+\begin{lemma}[The local dyadic martingale]
+\label{lem:local-martingale-basic}
+\lean{SFBelow.local_f_eq, SFBelow.local_f_zero, SFBelow.integral_d_cube_interval, SFBelow.local_thirdMomentsVanish, SFBelow.ae_tendsto_density_indicator, SFBelow.local_tendsto}
+\leanok
+\uses{lem:partition-condexp, cor:dyadic-averages-converge, lem:dyadic-interval-basic, lem:dyadic-interval-avg, def:cond-symmetric}
+Let $V$ be measurable, and let $(f_k)$, $(d_k)$ be the indicator martingale of $V$ on
+$(\R,\mu_I,(\cF^I_k))$. Then, $\mu_I$-almost everywhere:
+\begin{enumerate}
+\item $f_k(x)=q_{J}$ with $J=I_{m_I-k}(x)$; in particular $f_0=q_I$.
+\item $\EE[d_k^3\mid\cF^I_{k-1}]=0$.
+\item $f_k\to\1_V$ as $k\to\infty$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:partition-condexp, cor:dyadic-averages-converge, lem:dyadic-interval-basic, lem:dyadic-interval-avg}
+(a) is Lemma~\ref{lem:partition-condexp} with $g=\1_V$. (b) Let $J\subseteq I$ be dyadic of
+length $2^{1-k}|I|$. By (a) and Lemma~\ref{lem:dyadic-interval-avg},
+$d_k=q_{J_\pm}-q_J=\pm\tfrac12(q_{J_-}-q_{J_+})$ a.e.\ on $J_\pm$, so $\int_Jd_k^3=0$ because
+the halves have equal length. By Lemma~\ref{lem:partition-condexp},
+$\EE[d_k^3\mid\cF^I_{k-1}](x)$ is the average of $d_k^3$ over $I_{m_I-k+1}(x)\subseteq I$, which
+is $0$. In Lean the shifted \texttt{d k} lives on atoms of scale $m_I-k$. (c) By
+Corollary~\ref{cor:dyadic-averages-converge} (\texttt{ae\_tendsto\_density\_indicator}),
+$q_{I_m(x)}(V)\to\1_V(x)$ for Lebesgue-a.e.\ $x$, hence $\mu_I$-a.e.\ because
+$\mu_I\ll\mathrm{vol}$; combine with (a) for all $k$ at once (\texttt{ae\_all\_iff}).
+\end{proof}
+
+\begin{lemma}[Squares of the local differences]
+\label{lem:local-martingale}
+\lean{SFBelow.local_d_sq_eq}
+\leanok
+\uses{lem:local-martingale-basic, lem:haar-coeff-indicator, lem:dyadic-interval-avg}
+In the setting of Lemma~\ref{lem:local-martingale-basic}, if $J\subseteq I$ is dyadic of
+length $2^{1-k}|I|$, then $d_k=\pm\tfrac12(q_{J_-}-q_{J_+})$ on $J_\mp$, so
+$d_k^2=|\ip{\1_V}{h_J}|^2/|J|$ on $J$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:local-martingale-basic, lem:haar-coeff-indicator, lem:dyadic-interval-avg}
+By Lemma~\ref{lem:local-martingale-basic}(a) and Lemma~\ref{lem:dyadic-interval-avg},
+$q_{J_\pm}-q_J=\pm\tfrac12(q_{J_-}-q_{J_+})$, and Lemma~\ref{lem:haar-coeff-indicator}
+identifies the square.
+\end{proof}
+
+\begin{lemma}[Subtree square function]
+\label{lem:subtree-square}
+\lean{SFBelow.local_diffSqFun_le, SFBelow.measurable_diffSqFun}
+\leanok
+\uses{lem:local-martingale, def:haar}
+Put $Q_I=\sum_{k\ge1}d_k^2$, the martingale of Lemma~\ref{lem:local-martingale}. Then $\mu_I$-a.e.,
+\[
+Q_I=\sum_{J\in\cD,\,J\subseteq I}\frac{|\ip{\1_V}{h_J}|^2}{|J|}\1_J\le(S_{\mathrm d}\1_V)^2
+\qquad\paperref{(3.3)}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:local-martingale}
+By Lemma~\ref{lem:local-martingale}(b), $Q_I(x)=\sum_{k\ge0}|\ip{\1_V}{h_{J_k}}|^2/|J_k|$
+with $J_k=I_{m_I-k}(x)$, which runs over the dyadic $J$ with $x\in J\subseteq I$. The map
+$k\mapsto J_k$ is injective, since the scales are distinct, and all terms are
+nonnegative. So the sum is at most the full sum
+(\texttt{ENNReal.tsum\_comp\_le\_tsum\_of\_injective}).
+\end{proof}
+
+\section{First and second moments}
+
+\begin{lemma}[A cubic polynomial bound]
+\label{lem:cubic-poly}
+\lean{SFBelow.cubic_poly_bound}
+\leanok
+If $q\in[\tfrac14,\tfrac12]$, then $\tfrac13(q-q^3)\ge\tfrac5{64}\ge\tfrac1{16}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+$q-q^3-\tfrac{15}{64}=(q-\tfrac14)\bigl(1-q^2-\tfrac q4-\tfrac1{16}\bigr)$. For
+$q\le\tfrac12$ the second factor is at least $1-\tfrac7{16}>0$.
+(\texttt{nlinarith} with this factorization as a hint.)
+\end{proof}
+
+\begin{lemma}[Local first moment]
+\label{lem:local-first-moment}
+\lean{SFBelow.local_first_moment}
+\leanok
+\uses{prop:core-identity, lem:local-martingale-basic, lem:stopping-intervals, lem:cubic-poly}
+For a stopping interval $I$,
+$\EE_I(\1_VQ_I)=\tfrac13(q_I-q_I^3)\ge\tfrac1{16}$ \paperref{(3.2)}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{prop:core-identity, lem:local-martingale-basic, lem:stopping-intervals, lem:cubic-poly}
+Apply Proposition~\ref{prop:core-identity} on $(\R,\mu_I,(\cF^I_k))$. Its hypotheses
+are Lemma~\ref{lem:local-martingale-basic}(b),(c). Here $\mu_I(V)=q_I$, and $f_0=q_I$ is
+constant, so $\EE f_0^3=q_I^3$. Then use Lemma~\ref{lem:cubic-poly} together with
+Lemma~\ref{lem:stopping-intervals}(d).
+\end{proof}
+
+\begin{lemma}[Conditional orthogonality, integrated form]
+\label{lem:cond-orthogonality}
+\lean{SFBelow.Martingale.integral_mul_sum_d_sq_eq, SFBelow.Martingale.integral_mul_sum_d_sq_le}
+\leanok
+\uses{lem:mart-orthogonality, lem:mart-pullout, lem:mart-bounds}
+For any indicator martingale, $0\le m\le N$, and a.s.\ bounded $\cF_m$-measurable $g$,
+\[
+\EE\Bigl[g\sum_{n=m+1}^Nd_n^2\Bigr]=\EE\bigl[g(f_N^2-f_m^2)\bigr].
+\]
+If moreover $g\ge0$, the left side is at most $\EE[gf_m(1-f_m)]\le\tfrac14\EE g$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:mart-orthogonality, lem:mart-pullout, lem:mart-bounds}
+$f_n^2-f_{n-1}^2=d_n^2+2f_{n-1}d_n$, and $\EE[gf_{n-1}d_n]=0$ by
+Lemma~\ref{lem:mart-orthogonality}, because $gf_{n-1}$ is bounded and $\cF_{n-1}$-measurable
+for $n-1\ge m$. Summing gives the identity. For the inequality, use $f_N^2\le f_N$ and
+$\EE[gf_N]=\EE[g\1_V]=\EE[gf_m]$ (Lemma~\ref{lem:mart-pullout} twice), then
+$t(1-t)\le\tfrac14$.
+\end{proof}
+
+\begin{remark}
+The paper writes this with conditional expectations:
+$\EE[\sum_{n=m+1}^Nd_n^2\mid\cF_m]=\EE[f_N^2\mid\cF_m]-f_m^2\le f_m(1-f_m)$. Only the
+integrated form above is used.
+\end{remark}
+
+\begin{lemma}[Second moment of the square function]
+\label{lem:local-second-moment}
+\lean{SFBelow.Martingale.integral_partial_sq_sq_le, SFBelow.Martingale.lintegral_diffSqFun_sq_le}
+\leanok
+\uses{lem:cond-orthogonality, lem:mart-bounds, thm:mathlib-convergence}
+For any indicator martingale, with $Q_N=\sum_{n=1}^Nd_n^2$ and $Q=\sum_{n\ge1}d_n^2$,
+$\EE Q_N^2\le\tfrac32\EE Q_N\le\tfrac38$ and $\EE Q^2\le\tfrac38$ \paperref{(3.4)}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:cond-orthogonality, lem:mart-bounds, thm:mathlib-convergence}
+Use the finite identity $(\sum_{m}a_m)^2=\sum_ma_m^2+2\sum_ma_m\sum_{n>m}a_n$ with
+$a_m=d_m^2$. Since $|d_m|\le1$, $\EE d_m^4\le\EE d_m^2$. Lemma~\ref{lem:cond-orthogonality}
+with $g=d_m^2$, which is bounded, nonnegative and $\cF_m$-measurable, gives
+$\EE[d_m^2\sum_{n=m+1}^Nd_n^2]\le\tfrac14\EE d_m^2$. Hence
+$\EE Q_N^2\le(1+\tfrac12)\EE Q_N$. Lemma~\ref{lem:cond-orthogonality} with $m=0$, $g=1$
+gives $\EE Q_N=\EE f_N^2-\EE f_0^2\le\EE[f_0(1-f_0)]\le\tfrac14$. Finally $Q_N^2\uparrow Q^2$,
+so monotone convergence gives $\EE Q^2\le\tfrac38$.
+\end{proof}
+
+\begin{remark}
+The paper bounds $\EE_IQ_{I,N}^2$ by $\tfrac32q_I(1-q_I)$, using $f_0=q_I$. The
+general bound $\tfrac38$ is all that is used.
+\end{remark}
+
+\begin{lemma}[A level set of positive density]
+\label{lem:level-set}
+\lean{SFBelow.level_set}
+\leanok
+\uses{lem:local-first-moment, lem:local-second-moment, thm:mathlib-holder}
+For a stopping interval $I$, the set $E_I=\{x\in V\cap I:Q_I(x)\ge\tfrac1{32}\}$ satisfies
+$|E_I|\ge|I|/384$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:local-first-moment, lem:local-second-moment, thm:mathlib-holder}
+Let $e=\mu_I(E_I)=|E_I|/|I|$. The contribution of $(V\cap I)\setminus E_I$ to
+$\EE_I(\1_VQ_I)$ is at most $\tfrac1{32}$. So Lemma~\ref{lem:local-first-moment} gives
+$\EE_I(\1_{E_I}Q_I)\ge\tfrac1{16}-\tfrac1{32}=\tfrac1{32}$. By Cauchy--Schwarz and
+Lemma~\ref{lem:local-second-moment},
+$\EE_I(\1_{E_I}Q_I)\le e^{1/2}(\EE_IQ_I^2)^{1/2}\le(3e/8)^{1/2}$. Hence $e\ge\tfrac8{3\cdot1024}=\tfrac1{384}$.
+\leannotes Everything here is in $\ennr$. $E_I$ is measurable because $Q_I$ is a series
+of measurable functions.
+\end{proof}
+
+\section{The weighted estimate}
+
+\begin{lemma}[Weighted local estimate]
+\label{lem:weighted-local}
+\lean{SFBelow.weighted_local}
+\leanok
+\uses{lem:level-set, lem:A2-transfer-dyadic, lem:subtree-square, lem:weight-ac}
+For a stopping interval $I$,
+$w(I)\le32\cdot384^2\,[w]_{A_2^{\mathrm d}}\int_{V\cap I}(S_{\mathrm d}\1_V)^2w$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:level-set, lem:A2-transfer-dyadic, lem:subtree-square, lem:weight-ac}
+By Lemma~\ref{lem:A2-transfer-dyadic} with $E=E_I$ and Lemma~\ref{lem:level-set},
+$w(I)\le384^2[w]\,w(E_I)$. By Chebyshev,
+$w(E_I)\le32\int_{V\cap I}Q_Iw$. Finally $Q_I\le(S_{\mathrm d}\1_V)^2$ a.e.\ on $I$
+(Lemma~\ref{lem:subtree-square}). This holds Lebesgue-a.e., hence $w$-a.e.\ by
+Lemma~\ref{lem:weight-ac}.
+\end{proof}
+
+\begin{theorem}[\paperref{Theorem 3.1}]
+\label{thm:weighted-dyadic}
+\lean{SFBelow.weighted_dyadic}
+\leanok
+\uses{lem:weighted-local, lem:stopping-intervals, lem:weight-ac}
+Let $A=[w]_{A_2^{\mathrm d}}<\infty$ and let $V\subseteq\R$ be measurable with $|V|<\infty$. Then,
+in $\ennr$ (so $w(V)=\infty$ is allowed),
+\[
+\int_V(S_{\mathrm d}\1_V)^2w\dd x\ \ge\ \frac cA\,w(V),\qquad c=\frac1{32\cdot384^2}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{lem:weighted-local, lem:stopping-intervals, lem:weight-ac}
+The stopping intervals cover $V$ up to a Lebesgue-null set, hence up to a $w$-null set
+(Lemmas~\ref{lem:stopping-intervals}(c) and~\ref{lem:weight-ac}). They form a countable
+family. Using \texttt{measure\_iUnion\_le}, Lemma~\ref{lem:weighted-local} and disjointness
+(\texttt{lintegral\_iUnion}),
+\[
+w(V)\le\sum_Iw(I)\le32\cdot384^2A\sum_I\int_{V\cap I}(S_{\mathrm d}\1_V)^2w
+\le32\cdot384^2A\int_V(S_{\mathrm d}\1_V)^2w.
+\qedhere
+\]
+\end{proof}
+
+\begin{remark}
+For a usual $A_2$ weight on $\R$, $[w]_{A_2^{\mathrm d}}\le[w]_{A_2}$, because every
+dyadic interval agrees with a closed interval up to a null set. The hypothesis $A<\infty$
+in the Lean statement is a convenience. The martingale averages, Haar coefficients and
+square function are all taken with respect to Lebesgue measure; only the final
+integration is weighted.
+\end{remark}
+

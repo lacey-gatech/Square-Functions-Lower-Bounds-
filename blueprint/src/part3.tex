@@ -1,0 +1,1063 @@
+% =====================================================================
+\chapter{Wavelet square functions (paper, Section 4)}
+\label{ch:wavelets}
+
+In this chapter $w_I$ denotes wavelets, as in the paper, and weights are denoted by
+$\omega$. In Lean the wavelets are \texttt{W.w I}, where \texttt{W} is a
+\texttt{WaveletSystem}.
+
+\section{Setting}
+
+\begin{definition}[Wavelet systems]
+\label{def:wavelet-system}
+\lean{SFBelow.WaveletSystem, SFBelow.WaveletSystem.w, SFBelow.WaveletSystem.coeff, SFBelow.WaveletSystem.sqFunSq}
+\leanok
+\uses{def:dyadic-cube}
+A wavelet system consists of $n\in\N$, a finite set $\Lambda$, and functions
+$\psi^\lambda\colon\R^n\to\R$, $\lambda\in\Lambda$, subject to (W1)--(W3) below. Put
+$\cI=\cD_n\times\Lambda$. For $I=(Q,\lambda)\in\cI$ let $\ell(I)=\ell(Q)$, $|I|=|Q|$,
+$c_I=c_Q$, and
+\[
+w_I(x)=|Q|^{-1/2}\,\psi^\lambda\bigl((x-c_Q)/\ell(Q)\bigr).
+\]
+\begin{itemize}
+\item[(W1)] Each $\psi^\lambda$ is Lipschitz.
+\item[(W2)] Each $\psi^\lambda$ decays rapidly: for every $r$ there is $C_r$ with
+  $|\psi^\lambda(x)|\le C_r(1+\norm x)^{-r}$. This is \paperref{(4.1)}.
+\item[(W3)] $\{w_I\}_{I\in\cI}$ is a Hilbert basis of $L^2(\R^n)$. In Lean this is a
+  \texttt{HilbertBasis 𝓘 ℝ (Lp ℝ 2 volume)} whose $I$-th vector is a.e.\ equal to $w_I$.
+\end{itemize}
+The wavelet coefficients are $a_I(f)=\ip f{w_I}=\int fw_I$, and the square function is
+$(S_wf)^2(x)=\sum_I|\ip f{w_I}|^2|w_I(x)|^2\in\ennr$.
+\end{definition}
+
+\begin{remark}
+For a concrete wavelet (tensor-product Daubechies, Meyer) one would have to verify
+(W3), i.e.\ completeness of the system. This is not part of the paper: its theorems hold
+for every system satisfying (W1)--(W3), and so do the Lean statements. For $n=0$ the
+hypotheses are contradictory, since $L^2(\R^0)$ is one-dimensional; so one may
+assume $n\ge1$ whenever convenient (\texttt{SFBelow.WaveletSystem.n\_pos}).
+\end{remark}
+
+\begin{lemma}[Basic wavelet estimates]
+\label{lem:wavelet-basic}
+\lean{SFBelow.WaveletSystem.basis_ae_eq_w, SFBelow.WaveletSystem.memLp_w, SFBelow.WaveletSystem.decay_w}
+\leanok
+\uses{def:wavelet-system, lem:lattice-sum}
+\begin{enumerate}
+\item $w_I\in L^p$ for all $p\in[1,\infty]$. Moreover $\norm{w_I}_p^p=|I|^{1-p/2}\norm{\psi^\lambda}_p^p$,
+  $\norm{w_I}_\infty=|I|^{-1/2}\norm{\psi^\lambda}_\infty$, and $\norm{w_I}_1=|I|^{1/2}\norm{\psi^\lambda}_1$.
+\item For every $N$, $|w_I(y)|\le C_N|I|^{-1/2}(1+\norm{y-c_I}/\ell(I))^{-N}$.
+\item For $N>n$, $\sum_{\ell(I)=s}(1+\norm{x-c_I}/s)^{-N}\le C_N$ uniformly in $x$ and $s$
+  \paperref{(4.18)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:lattice-sum}
+(a) Change variables $x=c_Q+\ell z$, with Jacobian $\ell^n$. Rapid decay with $r>n$ makes
+$\psi^\lambda$ integrable, and it is bounded, being continuous with decay. (b) is (W2)
+after rescaling. (c) The centers of the cubes of side $s$ form $s(\Z^n+\tfrac12)$, so the
+sum is $|\Lambda|$ times a lattice sum as in Lemma~\ref{lem:lattice-sum}.
+\end{proof}
+
+\begin{theorem}[Mathlib: Bessel and Parseval]
+\label{thm:mathlib-parseval}
+\lean{Orthonormal.tsum_inner_products_le, HilbertBasis.tsum_inner_mul_inner, HilbertBasis.orthonormal, MeasureTheory.L2.inner_def}
+\mathlibok
+Bessel's inequality for orthonormal families, Parseval's identity for Hilbert bases,
+orthonormality of a Hilbert basis, and the formula $\ip fg=\int f g$ in $L^2$.
+\end{theorem}
+
+\begin{lemma}[Parseval and Tonelli for $S_w$]
+\label{lem:parseval-sf}
+\lean{SFBelow.WaveletSystem.lintegral_sqFunSq_indicator, SFBelow.WaveletSystem.lintegral_sqFunSq_on}
+\leanok
+\uses{def:wavelet-system, thm:mathlib-parseval, thm:mathlib-convergence}
+Let $V$ be measurable with $|V|<\infty$ and $f=\1_V$. Then
+$\int(S_wf)^2=\sum_I|a_I|^2=|V|$ and $\int_V(S_wf)^2=\sum_I|a_I|^2\int_Vw_I^2$.
+In particular $A:=\int_V(S_wf)^2\le|V|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-parseval, thm:mathlib-convergence}
+Tonelli (\texttt{lintegral\_tsum}) and $\int w_I^2=1$ give the first equality. Parseval for
+the Hilbert basis, applied to $x=y=\1_V\in L^2$, gives $\sum_I|a_I|^2=\norm{\1_V}_2^2=|V|$. The
+coefficients agree because the basis vectors are a.e.\ equal to $w_I$.
+\end{proof}
+
+\section{Uniform projection bounds (paper, Lemma 4.5)}
+
+\begin{definition}[Sign-modulated projections]
+\label{def:T-eps}
+\lean{SFBelow.WaveletSystem.kernel, SFBelow.WaveletSystem.UniformL4Bound}
+\leanok
+\uses{def:wavelet-system}
+For finite $\cF\subseteq\cI$ and real $|\varepsilon_I|\le1$ put
+$T_\varepsilon f=\sum_{I\in\cF}\varepsilon_I\ip f{w_I}w_I$, with kernel
+$K_\varepsilon(x,y)=\sum_{I\in\cF}\varepsilon_Iw_I(x)w_I(y)$. The predicate
+$\mathrm{UniformL4Bound}(U)$ states that $\norm{T_\varepsilon f}_4\le U\norm f_4$ for all such
+$\cF$, $\varepsilon$ and all $f\in L^4$.
+\end{definition}
+
+\begin{lemma}[Weighted H\"older estimate]
+\label{lem:weighted-holder}
+\lean{SFBelow.WaveletSystem.weighted_holder}
+\leanok
+\uses{def:wavelet-system}
+For every $N$ there is $C_N$ such that
+$|\psi^\lambda(z+v)-\psi^\lambda(z)|\le C_N\norm v^{1/2}(1+\norm z)^{-N}$ whenever $\norm v\le1$
+\paperref{(4.7)}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Use $\min(a,b)\le\sqrt{ab}$ with $a=\mathrm{Lip}\cdot\norm v$ from (W1) and
+$b=|\psi^\lambda(z+v)|+|\psi^\lambda(z)|\le 2^{2N+1}C_{2N}(1+\norm z)^{-2N}$ from (W2). The
+second bound uses $1+\norm{z+v}\ge\tfrac12(1+\norm z)$ for $\norm v\le1$.
+\end{proof}
+
+\begin{lemma}[Scale kernels]
+\label{lem:scale-kernel}
+\lean{SFBelow.WaveletSystem.g3_scale_size, SFBelow.WaveletSystem.g3_scale_diff}
+\leanok
+\uses{lem:weighted-holder, lem:lattice-conv, lem:wavelet-basic}
+Let $K_s(x,y)=\sum_{I\in\cF,\,\ell(I)=s}\varepsilon_Iw_I(x)w_I(y)$, $\rho=\norm{x-y}$, and
+$N>n+\tfrac12$. Then
+\begin{align*}
+|K_s(x,y)|&\le C_Ns^{-n}(1+\rho/s)^{-N},\\
+|K_s(x,y)-K_s(x',y)|&\le C_Ns^{-n}(h/s)^{1/2}(1+\rho/s)^{-N}\qquad\text{if } h=\norm{x-x'}\le s,
+\end{align*}
+with constants independent of $\cF$ and $\varepsilon$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:weighted-holder, lem:lattice-conv, lem:wavelet-basic}
+By Lemma~\ref{lem:wavelet-basic}(b),
+$|w_I(x)w_I(y)|\le Cs^{-n}(1+\norm{x/s-k})^{-N}(1+\norm{y/s-k})^{-N}$ with $k=c_I/s$.
+Sum over the lattice using Lemma~\ref{lem:lattice-conv}, and over the finitely many
+$\lambda$. For the difference, $|w_I(x)-w_I(x')|=s^{-n/2}|\psi^\lambda(z+v)-\psi^\lambda(z)|$ with
+$\norm v=h/s\le1$; apply Lemma~\ref{lem:weighted-holder} and Lemma~\ref{lem:lattice-conv}
+again.
+\end{proof}
+
+\begin{lemma}[Calder\'on--Zygmund kernel bounds]
+\label{lem:cz-kernel}
+\lean{SFBelow.WaveletSystem.kernel_size, SFBelow.WaveletSystem.kernel_holder, SFBelow.WaveletSystem.kernel_symm}
+\leanok
+\uses{lem:scale-kernel}
+With constants independent of $\cF$ and $\varepsilon$: $|K_\varepsilon(x,y)|\le C\rho^{-n}$, and
+$|K_\varepsilon(x,y)-K_\varepsilon(x',y)|\le Ch^{1/2}\rho^{-n-1/2}$ for $0<h\le\rho/2$. Since
+$K_\varepsilon(x,y)=K_\varepsilon(y,x)$, the same holds in the second variable.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:scale-kernel}
+Sum Lemma~\ref{lem:scale-kernel} over dyadic $s$. For the size bound, split at $s=\rho$:
+$\sum_{s\le\rho}s^{-n}(\rho/s)^{-N}+\sum_{s>\rho}s^{-n}\lesssim\rho^{-n}$. For the H\"older
+bound, at scales $s<h$ apply the size bounds at $x$ and at $x'$:
+$\sum_{s<h}s^{-n}(\rho/s)^{-N}\lesssim h^{N-n}\rho^{-N}\le h^{1/2}\rho^{-n-1/2}$. At scales
+$s\ge h$ apply the difference bound and split at $s=\rho$. For $s\le\rho$ the summand
+$s^{N-n-1/2}\rho^{-N}h^{1/2}$ increases with $s$, since $N>n+\tfrac12$. For $s>\rho$ the summand
+$s^{-n-1/2}h^{1/2}$ decreases. In both cases the geometric sum is dominated by the term at
+$s\approx\rho$. Symmetry of the kernel is immediate. (Only the H\"older bound and symmetry are
+used by Theorem~\ref{thm:CZ}; the size bound is proved but not needed.)
+\end{proof}
+
+\begin{lemma}[$L^2$ bound and kernel representation]
+\label{lem:T-L2}
+\lean{SFBelow.WaveletSystem.L2_bound, SFBelow.WaveletSystem.kernel_rep}
+\leanok
+\uses{def:T-eps, thm:mathlib-parseval}
+$\norm{T_\varepsilon f}_2\le\norm f_2$, and $T_\varepsilon f(x)=\int K_\varepsilon(x,y)f(y)\dd y$
+for every $x$ and every $f\in L^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-parseval}
+By orthonormality and Bessel,
+$\norm{T_\varepsilon f}_2^2=\sum_{\cF}\varepsilon_I^2|\ip f{w_I}|^2\le\norm f_2^2$. The
+representation holds because the sum is finite and the integral is linear.
+\end{proof}
+
+The paper uses the $L^2\Rightarrow L^4$ Calder\'on--Zygmund theorem as a black box. Mathlib
+(September 2026) contains neither the Calder\'on--Zygmund decomposition nor Marcinkiewicz
+interpolation, so the theorem is proved here (\texttt{SFBelow/CalderonZygmund.lean}) by the
+classical route: weak type $(1,1)$ from the dyadic Calder\'on--Zygmund decomposition,
+interpolation with the $L^2$ bound at $p=\frac43$, and duality. In this subsection
+$Tf(x)=\int K(x,y)f(y)\dd y$.
+
+\begin{lemma}[Dyadic differentiation for integrable functions]
+\label{lem:cz-differentiation}
+\lean{SFBelow.exists_cube_of_lt_abs}
+\leanok
+\uses{lem:dyadic-differentiation}
+Let $f\in L^1(\R^n)$ and $t>0$. For a.e.\ $x$ with $|f(x)|>t$ there is a dyadic cube $Q\ni x$
+with $\int_Q|f|>t|Q|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-differentiation}
+Pass to a measurable representative. For rational $r>t$ apply
+Lemma~\ref{lem:dyadic-differentiation} to $E_r=\{|f|>r\}$: for a.e.\ $x\in E_r$ the density of
+$E_r$ in $Q_m(x)$ tends to $1$, so for small cubes $\int_Q|f|\ge r|E_r\cap Q|>t|Q|$. Combine the
+countably many $r$.
+\end{proof}
+
+\begin{lemma}[Calder\'on--Zygmund decomposition]
+\label{lem:cz-decomposition}
+\lean{SFBelow.cz_decomposition}
+\leanok
+\uses{lem:cz-differentiation, lem:maximal-dyadic, lem:dyadic-cube-basic}
+Let $n\ge1$, $f\in L^1\cap L^2(\R^n)$ and $t>0$. There are a family $\cQ$ of pairwise disjoint
+dyadic cubes, $g\in L^2$, and functions $b_Q$ ($Q\in\cQ$) such that $t\sum_\cQ|Q|\le\norm f_1$,
+$\norm g_2^2\le2^nt\norm f_1$, each $b_Q$ is integrable, vanishes off $Q$ and has
+$\int b_Q=0$, $\sum_\cQ\norm{b_Q}_1\le2\norm f_1$, and
+$\int\varphi f=\int\varphi g+\sum_\cQ\int\varphi b_Q$ for every $\varphi\in L^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:cz-differentiation, lem:maximal-dyadic, lem:dyadic-cube-basic}
+Let $\cQ$ be the maximal dyadic cubes with $\int_Q|f|>t|Q|$; their sides are bounded because
+$|Q|<\norm f_1/t$ (Lemma~\ref{lem:maximal-dyadic}). The parent of $Q\in\cQ$ fails the
+condition, so $\int_Q|f|\le2^nt|Q|$. Put $b_Q=(f-\mathrm{avg}_Qf)\1_Q$ and
+$g=f-\sum_\cQ b_Q$. Then $g=\mathrm{avg}_Qf$ on $Q\in\cQ$ and $g=f$ off $\bigcup\cQ$, so
+$|g|\le2^nt$ a.e.\ (Lemma~\ref{lem:cz-differentiation}) and $\norm g_1\le\norm f_1$. The
+identity for $\varphi$ follows from \texttt{integral\_tsum}, since the $b_Q$ have disjoint
+supports.
+\end{proof}
+
+\begin{lemma}[One bad part]
+\label{lem:cz-bad-part}
+\lean{SFBelow.cz_bad_part}
+\leanok
+\uses{def:dyadic-cube, thm:mathlib-japanese}
+There is $C_n$ such that the following holds whenever $K$ satisfies the H\"older condition of
+order $\frac12$ in $y$ with constant $A$ (as in Theorem~\ref{thm:CZ}). If $Q$ is a dyadic cube
+and $b$ is integrable, vanishes off $Q$ and has $\int b=0$, then
+$\int_{\R^n\setminus2Q}|Tb|\le C_nA\norm b_1$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-japanese}
+For $x\notin2Q$ and $y\in Q$ one has $2\norm{y-c_Q}\le\ell(Q)<\norm{x-c_Q}$, so
+$|Tb(x)|=|\int(K(x,y)-K(x,c_Q))b(y)\dd y|\le A(\ell(Q)/2)^{1/2}\norm{x-c_Q}^{-n-1/2}\norm b_1$.
+Integrate over $\norm{x-c_Q}>\ell(Q)$ after translating and scaling;
+$\int_{\norm w>1}\norm w^{-n-1/2}\dd w<\infty$ by comparison with $(1+\norm w)^{-n-1/2}$. No
+Fubini is needed. The H\"older condition forces $A\ge0$ when $n\ge1$.
+\end{proof}
+
+\begin{lemma}[Weak type $(1,1)$]
+\label{lem:cz-weak}
+\lean{SFBelow.cz_weak_one_one, SFBelow.aestronglyMeasurable_kernelOp}
+\leanok
+\uses{lem:cz-decomposition, lem:cz-bad-part}
+Let $n\ge1$, and let $K$ be measurable with $K(x,\cdot)\in L^2$, the H\"older condition in $y$
+with constant $A$, and $\norm{Tg}_2\le B\norm g_2$. Then
+$t\,|\{|Tf|>t\}|\le C_1(n,A,B)\norm f_1$ for $f\in L^1\cap L^2$ and $t>0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:cz-decomposition, lem:cz-bad-part}
+Decompose $f$ at height $t$; with $\varphi=K(x,\cdot)$ the identity gives
+$Tf(x)=Tg(x)+\sum_\cQ Tb_Q(x)$ for every $x$. Let $E=\bigcup_\cQ2Q$, so $t|E|\le2^n\norm f_1$.
+Chebyshev and the $L^2$ bound give $t|\{|Tg|\ge t/2\}|\le4t^{-1}B^2\norm g_2^2\le4B^22^n\norm f_1$.
+Off $E$, Chebyshev, Tonelli and Lemma~\ref{lem:cz-bad-part} give
+$\frac t2\bigl|\{x\notin E:\sum_\cQ|Tb_Q(x)|\ge\frac t2\}\bigr|\le C_nA\sum_\cQ\norm{b_Q}_1\le2C_nA\norm f_1$.
+So $C_1=2^n+4B^22^n+4C_n\max(A,0)$. The size condition on $K$ is not used.
+\end{proof}
+
+\begin{lemma}[Marcinkiewicz interpolation at $p=\frac43$]
+\label{lem:marcinkiewicz}
+\lean{SFBelow.marcinkiewicz_four_thirds}
+\leanok
+\uses{thm:mathlib-convergence}
+On a $\sigma$-finite measure space let $T$ be additive on $L^2$ (up to null sets), of weak type
+$(1,1)$ on $L^1\cap L^2$ with constant $C_1$, and bounded on $L^2$ with constant $B$. Then
+$\norm{Tf}_{4/3}\le C(C_1,B)\norm f_{4/3}$ for $f\in L^2\cap L^{4/3}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-convergence}
+At each level $t>0$ split $f=f\1_{\{|f|>t\}}+f\1_{\{|f|\le t\}}$; the first part lies in
+$L^1\cap L^2$, the second in $L^2$. Then
+$|\{|Tf|>t\}|\le\frac{2C_1}t\int_{\{|f|>t\}}|f|+\frac{4B^2}{t^2}\int_{\{|f|\le t\}}|f|^2$. Insert
+this in the layer-cake formula $\int|Tf|^{4/3}=\frac43\int_0^\infty t^{1/3}|\{|Tf|>t\}|\dd t$ and
+use Tonelli with $\int_0^{|f|}t^{-2/3}\dd t=3|f|^{1/3}$ and
+$\int_{|f|}^\infty t^{-5/3}\dd t=\frac32|f|^{-2/3}$.
+\end{proof}
+
+\begin{lemma}[Duality]
+\label{lem:duality-four}
+\lean{SFBelow.duality_four}
+\leanok
+\uses{thm:mathlib-holder}
+Let $T$ map $L^2$ to $L^2$, with $\int(Tg)h=\int g(Th)$ for $g,h\in L^2$ and
+$\norm{Th}_{4/3}\le C\norm h_{4/3}$ for $h\in L^2\cap L^{4/3}$. Then $\norm{Tg}_4\le C\norm g_4$
+for $g\in L^2\cap L^4$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-holder}
+Let $u=Tg$, $c_N=\max(\min(u,N),-N)$, $h_N=c_N^3$ and $I_N=\int c_N^4<\infty$. Then
+$h_N\in L^2\cap L^{4/3}$, $\norm{h_N}_{4/3}=I_N^{3/4}$ and $uh_N\ge c_N^4$, so by H\"older
+$I_N\le\int g\,Th_N\le\norm g_4C I_N^{3/4}$, i.e.\ $I_N^{1/4}\le C\norm g_4$. Let $N\to\infty$ by
+monotone convergence.
+\end{proof}
+
+\begin{theorem}[Calder\'on--Zygmund theorem]
+\label{thm:CZ}
+\lean{SFBelow.calderonZygmund_L4, SFBelow.eLpNorm_fin_zero}
+\leanok
+\uses{lem:cz-weak, lem:marcinkiewicz, lem:duality-four}
+Let $K\colon\R^n\times\R^n\to\R$ be measurable and symmetric, $K(x,y)=K(y,x)$, with
+$K(x,\cdot)\in L^2$ for each $x$, and such that $h(x)K(x,y)g(y)$ is integrable on
+$\R^n\times\R^n$ for all $g,h\in L^2$. Suppose that
+$|K(x,y)-K(x,y')|\le A\norm{y-y'}^{1/2}\norm{x-y}^{-n-1/2}$ whenever $x\ne y$ and
+$2\norm{y-y'}\le\norm{x-y}$, and that $\norm{Tg}_2\le B\norm g_2$ for $g\in L^2$. Then
+$\norm{Tg}_4\le U(n,A,B)\norm g_4$ for $g\in L^2\cap L^4$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{lem:cz-weak, lem:marcinkiewicz, lem:duality-four}
+For $n=0$ the space is a single point of mass one and all $L^p$ norms agree, so $U=B$ works.
+For $n\ge1$, Lemma~\ref{lem:cz-weak} and Lemma~\ref{lem:marcinkiewicz} give the $L^{4/3}$ bound.
+By Fubini and symmetry, $\int(Tg)h=\int\!\!\int h(x)K(x,y)g(y)=\int g(Th)$, so
+Lemma~\ref{lem:duality-four} gives the $L^4$ bound.
+\leannotes The symmetry and integrability hypotheses are qualitative: $U$ depends only on $n$,
+$A$ and $B$. They hold for the kernels $K_\varepsilon$ of Lemma~\ref{lem:uniform-L4}, which are
+symmetric finite sums of products $w_I\otimes w_I$. The size condition is not needed.
+\end{proof}
+
+\begin{lemma}[Uniform $L^4$ bound; first part of \paperref{Lemma 4.5}]
+\label{lem:uniform-L4}
+\lean{SFBelow.WaveletSystem.exists_uniformL4Bound, SFBelow.WaveletSystem.integrable_kernel_prod}
+\leanok
+\uses{thm:CZ, lem:cz-kernel, lem:T-L2}
+There is $U\ge1$ with $\mathrm{UniformL4Bound}(U)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:CZ, lem:cz-kernel, lem:T-L2}
+Apply Theorem~\ref{thm:CZ} to $K_\varepsilon$, with $A$ from the H\"older bound of
+Lemma~\ref{lem:cz-kernel} and $B=1$ from Lemma~\ref{lem:T-L2}. Neither constant depends on $\cF$
+or $\varepsilon$. $K_\varepsilon$ is symmetric, and $h(x)K_\varepsilon(x,y)g(y)$ is integrable on
+the product because $K_\varepsilon$ is a finite sum of products $w_I(x)w_I(y)$ with
+$w_I\in L^2$ (\texttt{integrable\_kernel\_prod}). To pass
+from $L^2\cap L^4$ to $L^4$, note that $T_\varepsilon$ has finite rank with coefficients
+continuous on $L^4$ (since $w_I\in L^{4/3}$), and approximate $f\in L^4$ by its
+truncations $f\1_{\{\norm x\le R\}}$. Replacing $U$ by $\max(U,1)$ gives $U\ge1$.
+\end{proof}
+
+\begin{lemma}[Fourth moment of Rademacher sums]
+\label{lem:rademacher}
+\lean{SFBelow.rademacher_fourth}
+\leanok
+For real $b_I$, $I\in\cF$ finite, the average over $\varepsilon\in\{\pm1\}^{\cF}$ of
+$(\sum_I\varepsilon_Ib_I)^4$ is $3(\sum b_I^2)^2-2\sum b_I^4\ge(\sum b_I^2)^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Expand the fourth power. The average of $\varepsilon_I\varepsilon_J\varepsilon_K\varepsilon_L$ is
+$1$ if the indices pair up and $0$ otherwise, which gives
+$\sum b_I^4+3\sum_{I\ne J}b_I^2b_J^2$. The inequality is $\sum b^4\le(\sum b^2)^2$.
+\leannotes Induction on $\cF$ is easier than expanding. Averaging over the new sign
+gives $(S+\varepsilon_ib_i)^4\mapsto S^4+6S^2b_i^2+b_i^4$, and the second moment satisfies
+$\mathrm{avg}\,S^2=\sum b^2$ by the same induction.
+\end{proof}
+
+\begin{lemma}[Finite projections]
+\label{lem:finite-projection}
+\lean{SFBelow.WaveletSystem.finite_projection_bounds}
+\leanok
+\uses{lem:uniform-L4, lem:rademacher}
+Assume $\mathrm{UniformL4Bound}(U)$. For finite $\cE$ and $f\in L^2\cap L^4$, let
+$g=\sum_\cE a_Iw_I$ and $Q_g=\sum_\cE a_I^2w_I^2$. Then $\norm g_4\le U\norm f_4$ and
+$\norm{Q_g}_2\le U^2\norm f_4^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:rademacher}
+$g=T_\varepsilon f$ with all $\varepsilon_I=1$. Pointwise, $Q_g(x)^2=(\sum_Ib_I^2)^2$ with
+$b_I=a_Iw_I(x)$, which is at most $\mathrm{avg}_\varepsilon|T_\varepsilon f(x)|^4$ by
+Lemma~\ref{lem:rademacher}. The average is finite, so it commutes with the integral, and
+$\int Q_g^2\le\mathrm{avg}_\varepsilon\int|T_\varepsilon f|^4\le U^4\norm f_4^4$.
+\end{proof}
+
+\begin{lemma}[$L^3$ interpolation]
+\label{lem:L3-interp}
+\lean{SFBelow.eLpNorm_three_le}
+\leanok
+\uses{thm:mathlib-holder}
+$\norm h_3^3\le\norm h_2\norm h_4^2$. (Proved, but not needed by the final argument: see the
+notes to Lemma~\ref{lem:master}.)
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-holder}
+$\int|h|^3=\int|h|\cdot|h|^2\le\norm h_2\,\norm{h^2}_2$ by Cauchy--Schwarz.
+\end{proof}
+
+\begin{lemma}[Arbitrary index sets; \paperref{Lemma 4.5}]
+\label{lem:infinite-projection}
+\lean{SFBelow.WaveletSystem.projection_bounds, SFBelow.WaveletSystem.lintegral_sqFunSq_sq_le}
+\leanok
+\uses{lem:finite-projection, thm:mathlib-convergence, thm:mathlib-parseval}
+Assume $\mathrm{UniformL4Bound}(U)$. Let $\cE\subseteq\cI$ be arbitrary and $f\in L^2\cap L^4$
+real. Let $g=\sum_\cE a_Iw_I$, converging in $L^2$, and $Q_g=\sum_\cE a_I^2w_I^2\in\ennr$. Then
+$\norm g_4\le U\norm f_4$ and $\norm{Q_g}_2\le U^2\norm f_4^2$
+\paperref{(4.6)}. In particular, with $\cE=\cI$, $\norm{(S_wf)^2}_2\le U^2\norm f_4^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:finite-projection, thm:mathlib-convergence, thm:mathlib-parseval}
+\begin{itemize}
+\item The partial sums $g_s=\sum_{I\in s}a_Iw_I$ over finite $s\subseteq\cE$ converge to $g$ in
+  $L^2$, because the family is summable in the Hilbert space.
+\item Pass to an a.e.\ convergent subsequence (\texttt{tendstoInMeasure\_of\_tendsto\_eLpNorm},
+  \texttt{TendstoInMeasure.exists\_seq\_tendsto\_ae}). Fatou's lemma
+  (\texttt{Lp.eLpNorm\_lim\_le\_liminf\_eLpNorm}) and Lemma~\ref{lem:finite-projection} then give
+  $\norm g_4\le\liminf\norm{g_{s_k}}_4\le U\norm f_4$.
+\item $Q_g^2=\sup_sQ_s^2$ over the directed family of finite partial sums, so monotone
+  convergence (\texttt{lintegral\_iSup\_directed}) and Lemma~\ref{lem:finite-projection} give
+  $\int Q_g^2\le U^4\norm f_4^4$.
+\end{itemize}
+The $L^2$ and $L^3$ convergence of exhaustions used in the paper is not needed, because the
+proof of Lemma~\ref{lem:master} works with finite truncations.
+\end{proof}
+
+\section{The cubic estimate (paper, Lemma 4.8)}
+
+Throughout this section $g=\sum_{I\in\cF}a_Iw_I$ is a \emph{finite} real wavelet sum,
+$|a_I|\le\delta|I|^{1/2}$, $Q_g=\sum_Ia_I^2w_I^2$,
+$W_1=\sum_Ia_I^3\int w_I^3$, and $W_3=\sum a_Ia_Ja_K\int w_Iw_Jw_K$, the last sum over
+ordered pairwise distinct triples.
+
+\begin{lemma}[Cubic algebra]
+\label{lem:cubic-algebra}
+\lean{SFBelow.cubic_algebra, SFBelow.WaveletSystem.g2b_identity}
+\leanok
+For a finite set $\cF$ and reals $y_i$,
+$(\sum y_i)^3-3(\sum y_i)(\sum y_i^2)=\sum_{i,j,k\text{ distinct}}y_iy_jy_k-2\sum y_i^3$.
+Consequently, taking $y_I=a_Iw_I(x)$ and integrating,
+$\int g^3-3\int gQ_g=W_3-2W_1$ \paperref{(4.9)}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Write $(\sum y)^3=\sum_{i,j,k}y_iy_jy_k$ and split the triples by their equality pattern:
+all equal gives $\sum y^3$, exactly two equal gives $3\sum_{i\ne k}y_i^2y_k$, and the rest
+are distinct. Also $(\sum y)(\sum y^2)=\sum_{i\ne k}y_i^2y_k+\sum y^3$. Subtract.
+(In Lean, induction on $\cF$ followed by \texttt{ring} may be simpler.)
+\end{proof}
+
+\begin{lemma}[The diagonal term]
+\label{lem:diag-bound}
+\lean{SFBelow.WaveletSystem.g2b_cube_bound}
+\leanok
+\uses{lem:wavelet-basic}
+$|W_1|\le C\delta\sum_Ia_I^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:wavelet-basic}
+$|\int w_I^3|\le\norm{w_I}_3^3=|I|^{-1/2}\norm{\psi^\lambda}_3^3$, and
+$|a_I|^3|I|^{-1/2}\le\delta a_I^2$.
+\end{proof}
+
+\begin{lemma}[Periodized modulus of continuity]
+\label{lem:periodized-modulus}
+\lean{SFBelow.WaveletSystem.periodized_modulus}
+\leanok
+\uses{lem:weighted-holder, lem:lattice-sum}
+$\Omega(v):=\max_\lambda\sup_z\sum_{k\in\Z^n}|\psi^\lambda(z+v-k)-\psi^\lambda(z-k)|\le C\norm v^{1/2}$
+\paperref{(4.10)}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:weighted-holder, lem:lattice-sum}
+For $\norm v\le1$, sum Lemma~\ref{lem:weighted-holder} (with some $N>n$) over $k$ and use
+Lemma~\ref{lem:lattice-sum}. For $\norm v>1$, bound the two periodizations of
+$|\psi^\lambda|$ separately: each is at most a constant by decay and
+Lemma~\ref{lem:lattice-sum}, and that constant is at most $C\norm v^{1/2}$.
+\end{proof}
+
+\begin{lemma}[Cancellation]
+\label{lem:triple-cancel}
+\lean{SFBelow.WaveletSystem.integral_triple_eq}
+\leanok
+\uses{def:wavelet-system, lem:wavelet-basic, thm:mathlib-parseval}
+If $I\ne J$, then $\int w_Iw_Jw_K=\int w_Iw_J\,(w_K-w_K(c_I))$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-parseval, lem:wavelet-basic}
+$\int w_Iw_J=0$ by orthonormality, and $w_K(c_I)$ is a constant. All products involved are
+integrable by Lemma~\ref{lem:wavelet-basic}(a).
+\end{proof}
+
+\begin{lemma}[Triple bound]
+\label{lem:triple-bound}
+\lean{SFBelow.WaveletSystem.triple_bound}
+\leanok
+\uses{lem:triple-cancel, lem:periodized-modulus, lem:wavelet-basic}
+Let $I\ne J$ with $s=\ell(I)\le t=\ell(J)\le u$. Then
+\[
+\sum_{\ell(K)=u,\ K\notin\{I,J\}}u^{n/2}\Bigl|\int w_Iw_Jw_K\Bigr|
+\le C\Bigl(\frac su\Bigr)^{1/2}\Bigl(\frac st\Bigr)^{n/2}\Bigl(1+\frac{\norm{c_I-c_J}}t\Bigr)^{-(n+1)}
+\qquad\paperref{(4.11)}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:triple-cancel, lem:periodized-modulus, lem:wavelet-basic}
+\begin{enumerate}
+\item By Lemma~\ref{lem:triple-cancel} and Tonelli, the left side is at most
+  $\int|w_Iw_J|\sum_{\ell(K)=u}u^{n/2}|w_K(x)-w_K(c_I)|\dd x$. Enlarging to all $K$ of side
+  $u$ is allowed because all terms are nonnegative.
+\item The inner sum equals a sum over $\lambda$ of periodized differences, so it is at most
+  $|\Lambda|\,\Omega((x-c_I)/u)\le Cu^{-1/2}\norm{x-c_I}^{1/2}$.
+\item Substitute $x=c_I+sz$:
+  $|w_I(x)w_J(x)|\dd x=(s/t)^{n/2}|\psi^\lambda(z)||\psi^{\lambda'}((c_I-c_J+sz)/t)|\dd z$ and
+  $\norm{x-c_I}^{1/2}=s^{1/2}\norm z^{1/2}$.
+\item Use $1+\norm{c_I-c_J}/t\le(1+\norm{x-c_J}/t)(1+\norm{x-c_I}/t)$ and
+  $\norm{x-c_I}/t\le\norm z$. Take decay of order $n+1$ for $\psi^{\lambda'}$ and of order
+  $2n+3$ for $\psi^\lambda$. The integral is then at most
+  $C(1+\norm{c_I-c_J}/t)^{-(n+1)}\int\norm z^{1/2}(1+\norm z)^{-(n+2)}\dd z$.
+\end{enumerate}
+Collecting factors, $u^{-1/2}s^{1/2}=(s/u)^{1/2}$.
+\end{proof}
+
+\begin{lemma}[Schur's test]
+\label{lem:schur}
+\lean{SFBelow.schur_test}
+\leanok
+Let $M\ge0$ be a finite matrix with row sums at most $R$ and column sums at most $C$. Then
+$\sum_{i,j}M_{ij}|x_i||y_j|\le\sqrt{RC}\,\norm x_2\norm y_2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+By Cauchy--Schwarz,
+\begin{align*}
+\sum M_{ij}|x_i||y_j|&=\sum\bigl(\sqrt{M_{ij}}|x_i|\bigr)\bigl(\sqrt{M_{ij}}|y_j|\bigr)
+\le\Bigl(\sum M_{ij}x_i^2\Bigr)^{1/2}\Bigl(\sum M_{ij}y_j^2\Bigr)^{1/2}\\
+&\le(R\norm x^2)^{1/2}(C\norm y^2)^{1/2}.
+\end{align*}
+\end{proof}
+
+\begin{lemma}[The Schur matrix]
+\label{lem:schur-matrix}
+\lean{SFBelow.WaveletSystem.g2b_lattice_scale, SFBelow.WaveletSystem.g2b_fine_scale, SFBelow.WaveletSystem.g2b_pair_scales}
+\leanok
+\uses{lem:lattice-sum}
+For dyadic $s\le t$, the matrix
+$M_{IJ}=(s/t)^{n/2}(1+\norm{c_I-c_J}/t)^{-(n+1)}$, $\ell(I)=s$, $\ell(J)=t$, has row sums
+at most $C(s/t)^{n/2}$ and column sums at most $C(t/s)^{n/2}$. Hence its $\ell^2$ operator
+norm is at most $C$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:lattice-sum}
+Row sums (fixed $I$, summing over $J$ on a lattice of spacing $t$) are bounded by
+Lemma~\ref{lem:lattice-sum}. For column sums, fix $J$. Since $t/s$ is a power of $2$, the
+$s$-lattice splits into $(t/s)^n$ cosets of the $t$-lattice, and on each coset the sum is
+bounded by Lemma~\ref{lem:lattice-sum}. The factor $|\Lambda|$ accounts for the labels.
+\end{proof}
+
+\begin{lemma}[Scale sum]
+\label{lem:scale-sum}
+\lean{SFBelow.scale_sum}
+\leanok
+For $e_s\ge0$ and $\alpha>0$,
+$\sum_{s\le t}(s/t)^\alpha e_se_t\le(1-2^{-\alpha})^{-1}\sum_se_s^2$, the sums over dyadic scales.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Reindex by $t=2^js$ to get $\sum_{j\ge0}2^{-j\alpha}\sum_se_se_{2^js}$, and use
+$e_se_{2^js}\le\tfrac12(e_s^2+e_{2^js}^2)$, or Cauchy--Schwarz, for each $j$.
+\end{proof}
+
+\begin{lemma}[Triple sums at fixed scales]
+\label{lem:triple-scale}
+\lean{SFBelow.WaveletSystem.g2b_IJ_bound}
+\leanok
+\uses{lem:triple-bound, lem:schur, lem:schur-matrix}
+For dyadic $s\le t\le u$, with $e_s=(\sum_{\ell(I)=s}a_I^2)^{1/2}$,
+\[
+\sum_{\substack{\ell(I)=s,\ \ell(J)=t,\ \ell(K)=u\\ I,J,K\text{ distinct}}}|a_Ia_Ja_K|\Bigl|\int w_Iw_Jw_K\Bigr|
+\le C\delta\Bigl(\frac su\Bigr)^{1/2}e_se_t.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:triple-bound, lem:schur, lem:schur-matrix}
+Use $|a_K|\le\delta u^{n/2}$, then Lemma~\ref{lem:triple-bound}, which is valid because
+$I\ne J$, then Lemmas~\ref{lem:schur} and~\ref{lem:schur-matrix}. When $s=t$, the pairs
+$I=J$ are excluded on the left. Including them on the right only adds nonnegative terms.
+\end{proof}
+
+\begin{lemma}[The off-diagonal term]
+\label{lem:W3-bound}
+\lean{SFBelow.WaveletSystem.g2b_sym, SFBelow.WaveletSystem.g2b_scale_assembly, SFBelow.WaveletSystem.g2b_W3_bound}
+\leanok
+\uses{lem:triple-scale, lem:scale-sum}
+$|W_3|\le C\delta\sum_Ia_I^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:triple-scale, lem:scale-sum}
+Each ordered triple is a permutation of a triple with $\ell(I)\le\ell(J)\le\ell(K)$, and the
+integrand is symmetric. So the sum over ordered distinct triples is at most $6$ times the sum
+over sorted ones. Group the sorted triples by their scales $s\le t\le u$ and apply
+Lemma~\ref{lem:triple-scale}. Then sum over $u\ge t$, using
+$\sum_{u\ge t}(s/u)^{1/2}=(s/t)^{1/2}/(1-2^{-1/2})$, and finally apply
+Lemma~\ref{lem:scale-sum}.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 4.8}]
+\label{lem:wavelet-cubic}
+\lean{SFBelow.WaveletSystem.cubic_estimate}
+\leanok
+\uses{lem:cubic-algebra, lem:diag-bound, lem:W3-bound}
+There is $B_w>0$ such that for every $\delta>0$ and every finite real wavelet sum with
+$|a_I|\le\delta|I|^{1/2}$,
+$\bigl|\int g^3-3\int gQ_g\bigr|\le B_w\delta\sum_Ia_I^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:cubic-algebra, lem:diag-bound, lem:W3-bound}
+Combine Lemma~\ref{lem:cubic-algebra} with Lemmas~\ref{lem:diag-bound}
+and~\ref{lem:W3-bound}.
+\end{proof}
+
+\section{Large coefficients and the lower bound (paper, Theorem 4.2)}
+
+\begin{lemma}[\paperref{Lemma 4.12}]
+\label{lem:wavelet-large}
+\lean{SFBelow.WaveletSystem.large_coefficients}
+\leanok
+\uses{lem:wavelet-basic, lem:tail-integral, lem:parseval-sf}
+Let $f=\1_V$, $A=\int_V(S_wf)^2$, $0<\delta\le1$, $\cL_\delta=\{I:|a_I|\ge\delta|I|^{1/2}\}$, and
+$h=\sum_{\cL_\delta}a_Iw_I$. Then $\norm h_2^2=\sum_{\cL_\delta}a_I^2\le C_w\delta^{-2-n/2}A$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:wavelet-basic, lem:tail-integral, lem:parseval-sf}
+\begin{enumerate}
+\item Choose $R=D_w\delta^{-1/2}$ such that $\int_{\norm z>R}|\psi^\lambda|\le\delta/2$. This is
+  possible by decay of order $n+3$ and Lemma~\ref{lem:tail-integral}, which bound the
+  tail by $C(1+R)^{-2}\le CD_w^{-2}\delta$.
+\item Let $E_I=\bar B(c_I,R\ell(I))$. Then $|E_I|=(2R)^n|I|$ and
+  $\int_{E_I^c}|w_I|\le\tfrac\delta2|I|^{1/2}$.
+\item For $I\in\cL_\delta$, $|a_I|\le\int_V|w_I|$ gives
+  $\int_{V\cap E_I}|w_I|\ge\tfrac\delta2|I|^{1/2}$.
+\item By Cauchy--Schwarz,
+  $\int_Vw_I^2\ge\delta^2/(4(2R)^n)=\delta^{2+n/2}/(4\cdot2^nD_w^n)$.
+\item By Lemma~\ref{lem:parseval-sf},
+  $A=\sum_Ia_I^2\int_Vw_I^2\ge\frac{\delta^{2+n/2}}{4\cdot2^nD_w^n}\sum_{\cL_\delta}a_I^2$.
+\end{enumerate}
+The sup-norm ball volume $(2R)^n$ replaces the paper's $\omega_nR^n$.
+\end{proof}
+
+\begin{lemma}[Finite truncations]
+\label{lem:small-large}
+\lean{SFBelow.WaveletSystem.integral_sub_finsum_sq, SFBelow.WaveletSystem.integral_finsum_four_le, SFBelow.WaveletSystem.integral_finsum_sq_sq_le}
+\leanok
+\uses{lem:finite-projection, lem:parseval-sf, thm:mathlib-parseval}
+Assume $\mathrm{UniformL4Bound}(U)$ with $U\ge0$. Let $f=\1_V$ with $P=|V|<\infty$, let $\cF$
+be finite, $g=\sum_{\cF}a_Iw_I$ and $Q_g=\sum_{\cF}a_I^2w_I^2$. Then
+\[
+\int(f-g)^2=P-\sum_{\cF}a_I^2,\qquad\int g^4\le U^4P,\qquad\int Q_g^2\le U^4P,
+\]
+and $\int fQ_g=\int_VQ_g\le A$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:finite-projection, lem:parseval-sf, thm:mathlib-parseval}
+Expand the square and use orthonormality: $\int fg=\sum_\cF a_I^2=\int g^2$. The fourth-moment
+bounds are Lemma~\ref{lem:finite-projection}, since $\norm f_4^4=P$. Finally $Q_g$ is a finite
+sub-sum of the series $(S_wf)^2$, so $\int_VQ_g\le A$.
+\end{proof}
+
+\begin{lemma}[H\"older perturbation estimates]
+\label{lem:holder-perturb}
+\lean{SFBelow.abs_integral_mul_le_sqrt}
+\leanok
+\uses{lem:small-large, thm:mathlib-holder}
+In the situation of Lemma~\ref{lem:small-large}, let $e=\norm{f-g}_2$. Then
+$|\int f^3-\int g^3|\le e\,(\tfrac92(1+U^4))^{1/2}P^{1/2}$ and $|\int(f-g)Q_g|\le eU^2P^{1/2}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-holder}
+Write $f^3-g^3=(f-g)v$ with $v=f^2+fg+g^2$. Pointwise $v^2\le\tfrac92(f^4+g^4)$, because
+$\tfrac92(f^4+g^4)-v^2=(f-g)^2\bigl(\tfrac72(f^2+g^2)+5fg\bigr)$ and
+$\tfrac72(f^2+g^2)+5fg=\tfrac52(f+g)^2+f^2+g^2\ge0$. So $\int v^2\le\tfrac92(1+U^4)P$ by
+Lemma~\ref{lem:small-large}. Apply Cauchy--Schwarz to $(f-g)v$ and to $(f-g)Q_g$.
+\end{proof}
+
+\begin{lemma}[Master inequality]
+\label{lem:master}
+\lean{SFBelow.WaveletSystem.master_inequality}
+\leanok
+\uses{lem:wavelet-cubic, lem:wavelet-large, lem:small-large, lem:holder-perturb, lem:parseval-sf}
+Assume $\mathrm{UniformL4Bound}(U)$. There are $B,C>0$ such that for $0<\delta\le1$ and
+$0<|V|<\infty$,
+$1\le3A/P+B\delta+C\delta^{-1-n/4}(A/P)^{1/2}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:wavelet-cubic, lem:wavelet-large, lem:small-large, lem:holder-perturb, lem:parseval-sf}
+Replace $U$ by $\max(U,1)$. Let $B$ and $C_w$ be the constants of Lemmas~\ref{lem:wavelet-cubic}
+and~\ref{lem:wavelet-large}, $K_1=(\tfrac92(1+U^4))^{1/2}$ and $K=K_1+3U^2$. Fix $\varepsilon>0$.
+By Parseval (Lemma~\ref{lem:parseval-sf}) there is a finite $\cG$ with
+$\sum_\cG a_I^2>P-\varepsilon$. Let $\cF=\cG\setminus\cL_\delta$ be its small coefficients,
+$g=\sum_\cF a_Iw_I$, and $e=\norm{f-g}_2$. By Lemmas~\ref{lem:small-large}
+and~\ref{lem:wavelet-large},
+\[
+e^2=P-\sum_\cF a_I^2\le\varepsilon+\sum_{\cG\cap\cL_\delta}a_I^2\le\varepsilon+C_w\delta^{-2-n/2}A,
+\]
+so $e\le\sqrt\varepsilon+\sqrt{C_w}\,\delta^{-1-n/4}\sqrt A$. Since $P=\int f^3$,
+Lemma~\ref{lem:wavelet-cubic} (applied to the finite sum $g$, whose coefficient energy is at
+most $P$) and Lemma~\ref{lem:holder-perturb} give
+\[
+P\le\int g^3+eK_1\sqrt P\le3\int gQ_g+B\delta P+eK_1\sqrt P\le3A+B\delta P+eK\sqrt P,
+\]
+where the last step uses $\int gQ_g=\int fQ_g-\int(f-g)Q_g\le A+eU^2\sqrt P$
+(Lemma~\ref{lem:small-large}). Insert the bound for $e$, divide by $P$ and let
+$\varepsilon\to0$. This gives the claim with $C=K\sqrt{C_w}$.
+\leannotes This route avoids the infinite projection $g=\sum_{\cI\setminus\cL_\delta}a_Iw_I$ of
+the paper, and with it the passage of Lemma~\ref{lem:wavelet-cubic} to an $L^3$ limit.
+\end{proof}
+
+\begin{lemma}[Choice of constants]
+\label{lem:choose-constants}
+\lean{SFBelow.choose_constants}
+\leanok
+Given $B,C>0$ there are $\delta\in(0,1]$ and $\eta>0$ such that for every $x\ge0$,
+$1\le3x+B\delta+C\delta^{-1-n/4}\sqrt x$ implies $x\ge\eta$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Take $\delta=\min(1,1/(4B))$, and $\eta>0$ with $3\eta+C\delta^{-1-n/4}\sqrt\eta\le\tfrac12$. If
+$x<\eta$, the right side is less than $\tfrac14+\tfrac12<1$.
+\end{proof}
+
+\begin{theorem}[\paperref{Theorem 4.2}]
+\label{thm:wave}
+\lean{SFBelow.WaveletSystem.lower_bound_of_uniformL4Bound, SFBelow.WaveletSystem.lower_bound}
+\leanok
+\uses{lem:master, lem:choose-constants, lem:uniform-L4, lem:parseval-sf}
+There is $\eta_w>0$ such that $\int_V(S_w\1_V)^2\ge\eta_w|V|$ for every measurable
+$V\subseteq\R^n$ of finite measure.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{lem:master, lem:choose-constants, lem:uniform-L4}
+If $|V|=0$ there is nothing to prove. Otherwise apply Lemmas~\ref{lem:master}
+and~\ref{lem:choose-constants} with $x=A/P$. This proves the statement relative to
+$\mathrm{UniformL4Bound}(U)$. The unconditional version uses Lemma~\ref{lem:uniform-L4}.
+Note that necessarily $\eta_w\le1$, by Lemma~\ref{lem:parseval-sf} applied to any $V$ with
+$0<|V|<\infty$.
+\end{proof}
+
+\section{The weighted version (paper, Theorem 4.16)}
+
+\begin{lemma}[Splitting and triangle inequality]
+\label{lem:sf-split}
+\lean{SFBelow.WaveletSystem.sqFunSqLE, SFBelow.WaveletSystem.sqFunSqGT, SFBelow.WaveletSystem.sqFunSq_eq_add, SFBelow.WaveletSystem.sqrt_sqFunSqLE_le, SFBelow.WaveletSystem.g5_Lp_add_le_tsum}
+\leanok
+\uses{def:wavelet-system, thm:mathlib-minkowski}
+Let $S_{\le s_0}$ and $S_{>s_0}$ be the square functions restricted to $\ell(I)\le s_0$ and
+$\ell(I)>s_0$. Then $(S_wf)^2=(S_{\le s_0}f)^2+(S_{>s_0}f)^2$. If $A\subseteq B$ are measurable
+with $|B|<\infty$, then $S_{\le s_0}\1_A\le S_{\le s_0}\1_B+S_{\le s_0}\1_{B\setminus A}$ pointwise.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-minkowski}
+The splitting is a series over complementary subtypes. For the triangle inequality,
+$a_I(\1_A)=a_I(\1_B)-a_I(\1_{B\setminus A})$ by linearity. Then apply Minkowski's
+inequality in $\ell^2(\cI)$ pointwise in $x$. Its version for $\ennr$-valued series
+(\texttt{g5\_Lp\_add\_le\_tsum}) follows from the finite one by taking suprema over finite sets.
+\end{proof}
+
+\begin{theorem}[Mathlib: Minkowski for sums]
+\label{thm:mathlib-minkowski}
+\lean{ENNReal.Lp_add_le}
+\mathlibok
+Minkowski's inequality for finite $\ell^p$ sums in $\ennr$.
+\end{theorem}
+
+\begin{lemma}[\paperref{Lemma 4.19}]
+\label{lem:wavelet-pointwise}
+\lean{SFBelow.WaveletSystem.pointwise_coarse, SFBelow.WaveletSystem.pointwise_fine}
+\leanok
+\uses{lem:wavelet-basic, lem:lattice-sum}
+There is $C'$ such that for all $x$ and $s_0>0$:
+\begin{enumerate}
+\item if $|E|<\infty$, then $S_{>s_0}(\1_E)(x)\le C'|E|s_0^{-n}$;
+\item if $|g|\le1$ is measurable, $g=0$ on $\{y:\norm{y-x}<d\}$, and $s_0\le d$, then
+  $S_{\le s_0}(g)(x)\le C'(s_0/d)^{2n}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:wavelet-basic, lem:lattice-sum}
+(i) $|\ip{\1_E}{w_I}|\le C|E|s^{-n/2}$ and $|w_I(x)|^2\le Cs^{-n}(1+\norm{x-c_I}/s)^{-2N}$.
+Summing over the cubes of side $s$ (Lemma~\ref{lem:wavelet-basic}(c)) gives
+$C|E|^2s^{-2n}$. The sum over dyadic $s>s_0$ is geometric and at most
+$C|E|^2s_0^{-2n}/(1-2^{-2n})$. Note that $s_0$ need not be dyadic.
+
+(ii) Take $N=4n$. If $\norm{x-c_I}\le d/2$, then $g=0$ on $B(c_I,d/2)$. Where $g\ne0$ one has
+$(1+\norm{y-c_I}/s)^{-(3n+1)}\le(2s/d)^{2n}(1+\norm{y-c_I}/s)^{-(n+1)}$, so decay of order
+$3n+1$ gives $|\ip g{w_I}|\le C|I|^{1/2}(s/d)^{2n}$, and the product with $|w_I(x)|^2$ is at
+most $C(s/d)^{4n}(1+\norm{x-c_I}/s)^{-8n}$. If $\norm{x-c_I}>d/2$, use
+$|\ip g{w_I}|\le\norm{w_I}_1$ and $(1+\norm{x-c_I}/s)^{-8n}\le(d/2s)^{-4n}(1+\norm{x-c_I}/s)^{-4n}$.
+In both cases the term is at most $C(s/d)^{4n}(1+\norm{x-c_I}/s)^{-4n}$. Summing over $I$ at
+scale $s$ and then over dyadic $s\le s_0$ gives $S_{\le s_0}(g)(x)^2\le C(s_0/d)^{4n}$.
+\end{proof}
+
+\begin{lemma}[Constants for the localization lemma]
+\label{lem:weighted-constants}
+\lean{SFBelow.WaveletSystem.local_lemma}
+\leanok
+\uses{lem:wavelet-pointwise}
+Let $\eta>0$ and $U\ge1$, and let $C_c,C_f>0$ be the constants of parts (i) and (ii) of
+Lemma~\ref{lem:wavelet-pointwise}. Put $\theta=\min\{\tfrac14,\eta^2/(64\cdot9^nU^4)\}$,
+$\kappa=\min\{1,\sqrt\eta/(10C_f)\}$, $\varepsilon=\kappa\theta$,
+$\tau_0=\min\{1,\ \varepsilon^n\sqrt\eta/(10C_c9^n),\ 3^{-n}/2\}$ and $c_1=\eta^2/(4U^4)$. Then
+$\varepsilon\le\theta\le\tfrac14$, $(C_f(\varepsilon/\theta)^{2n})^2\le\eta/100$,
+$(C_c9^n\tau\varepsilon^{-n})^2\le\eta/100$ for $0<\tau\le\tau_0$, $(4\theta9^n)^{1/2}U^2\le\eta/4$,
+and $\tau_0<3^{-n}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Arithmetic. For instance $C_f(\varepsilon/\theta)^{2n}=C_f\kappa^{2n}\le C_f\kappa\le\sqrt\eta/10$,
+since $\kappa\le1$ and $n\ge1$. In Lean the constants are chosen inside the proof of
+\texttt{local\_lemma}, with $U$ replaced by $\max(U,1)$.
+\end{proof}
+
+\begin{lemma}[Thin layer; Step 1 of \paperref{Lemma 4.20}]
+\label{lem:thin-layer}
+\lean{SFBelow.exists_thin_layer}
+\leanok
+Let $P$ be a cube with center $c$ and side $\ell$, and let $0<\theta\le\tfrac14$. There is
+$\lambda\in[2+2\theta,3]$ such that the layer $L=\lambda P\setminus(\lambda-2\theta)P$ satisfies
+$|V\cap L|\le4\theta|V\cap3P|$. Every point of $(\lambda-2\theta)P$ is at distance at
+least $\theta\ell$ from $\R^n\setminus\lambda P$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Let $J=\lfloor1/(2\theta)\rfloor\ge2$ and $\lambda_j=2+2\theta j$ for $0\le j\le J$, so
+$\lambda_J\le3$. The $J$ layers are disjoint subsets of $3P$, so one of them has mass at most
+$|V\cap3P|/J$, and $1/J\le4\theta$. Use \texttt{measure\_biUnion\_finset} and the fact
+that a minimum is at most the average. The distance claim holds because the half-sides
+differ by $\theta\ell$, in the sup norm.
+\end{proof}
+
+\begin{lemma}[Step 2 of \paperref{Lemma 4.20}]
+\label{lem:local-step2}
+\lean{SFBelow.WaveletSystem.g6a_cs, SFBelow.WaveletSystem.g6a_step2}
+\leanok
+\uses{thm:wave, lem:infinite-projection, lem:thin-layer, lem:weighted-constants}
+Assume the density window \paperref{(4.21)}:
+$|V\cap P|>\tau|P|$ and $|V\cap3P|\le9^n\tau|P|$, with $\tau\le\tau_0$. With $\lambda$ and $L$
+from Lemma~\ref{lem:thin-layer}, let $W=V\cap\lambda P$ and
+$F=\{x\in W\setminus L:(S_w\1_W)^2(x)\ge\eta/4\}$. Then $|F|\ge(\eta/2U^2)^2|W|\ge c_1\tau|P|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:wave, lem:infinite-projection, lem:thin-layer}
+\begin{enumerate}
+\item The window gives $\tau|P|<|W|\le9^n\tau|P|<9^n|W|$.
+\item By Theorem~\ref{thm:wave}, $\int_W(S_w\1_W)^2\ge\eta|W|$.
+\item By Cauchy--Schwarz and Lemma~\ref{lem:infinite-projection},
+  \[\textstyle\int_{W\cap L}(S_w\1_W)^2\le|V\cap L|^{1/2}U^2|W|^{1/2}\le(4\theta9^n)^{1/2}U^2|W|\le\tfrac\eta4|W|.\]
+  Hence $\int_{W\setminus L}(S_w\1_W)^2\ge\tfrac34\eta|W|$.
+\item The part where $(S_w\1_W)^2<\eta/4$ contributes at most $\tfrac\eta4|W|$, so
+  $\int_F(S_w\1_W)^2\ge\tfrac\eta2|W|$.
+\item By Cauchy--Schwarz again, $\int_F(S_w\1_W)^2\le|F|^{1/2}U^2|W|^{1/2}$, which gives the
+  bound on $|F|$.
+\end{enumerate}
+\end{proof}
+
+\begin{lemma}[Step 3 of \paperref{Lemma 4.20}: localization]
+\label{lem:local-step3}
+\lean{SFBelow.WaveletSystem.g6a_point, SFBelow.WaveletSystem.g6a_arith}
+\leanok
+\uses{lem:wavelet-pointwise, lem:sf-split, lem:weighted-constants, lem:local-step2}
+For $x\in F$, $(S_w\1_V(x))^2\ge\eta/11$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:wavelet-pointwise, lem:sf-split, lem:weighted-constants}
+Let $s_0=\varepsilon\ell(P)$, $a=(S_{\le s_0}\1_W(x))^2$, $b=(S_{\le s_0}\1_V(x))^2$,
+$e=(S_{\le s_0}\1_{V\setminus W}(x))^2$ and $g=(S_{>s_0}\1_W(x))^2$.
+\begin{enumerate}
+\item By Lemma~\ref{lem:wavelet-pointwise}(i) and the window,
+  $g\le(C_c9^n\tau\varepsilon^{-n})^2\le\eta/100$. By the splitting in Lemma~\ref{lem:sf-split},
+  $\eta/4\le(S_w\1_W(x))^2=a+g$.
+\item $\1_{V\setminus W}$ vanishes on $B(x,\theta\ell(P))$, because $x\in(\lambda-2\theta)P$, and
+  $s_0\le\theta\ell(P)$. So Lemma~\ref{lem:wavelet-pointwise}(ii) gives
+  $e\le(C_f(\varepsilon/\theta)^{2n})^2\le\eta/100$.
+\item By the triangle inequality in Lemma~\ref{lem:sf-split}, $\sqrt a\le\sqrt b+\sqrt e$, hence
+  $a\le2(b+e)$. If $b<\eta/11$, then $\eta/4\le2(\eta/11+\eta/100)+\eta/100<\eta/4$, which is
+  absurd.
+\end{enumerate}
+So $(S_w\1_V(x))^2\ge b\ge\eta/11$. The wider margins make the paper's computation with the
+constant $\frac{13-4\sqrt3}{64}$ unnecessary.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 4.20}]
+\label{lem:wavelet-local}
+\lean{SFBelow.WaveletSystem.local_lemma}
+\leanok
+\uses{lem:local-step2, lem:local-step3, lem:weighted-constants, lem:thin-layer}
+There are $\tau_0\in(0,1]$ with $\tau_0<3^{-n}$, and $c_1>0$, depending only on $n$ and the
+wavelet system, with the following property. Let $0<\tau\le\tau_0$, let $V$ be measurable with
+$|V|<\infty$, and let $P$ be a cube satisfying the density window \paperref{(4.21)}. Then there
+is a measurable $F\subseteq V\cap3P$ with $|F|\ge c_1\tau|P|$ and
+$(S_w\1_V)^2\ge\eta/11$ on $F$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:local-step2, lem:local-step3, lem:weighted-constants}
+Combine Lemmas~\ref{lem:weighted-constants}, \ref{lem:local-step2} and~\ref{lem:local-step3}.
+$F\subseteq W\subseteq V\cap3P$.
+\leannotes In Lean the lower bound of Theorem~\ref{thm:wave} and the constant $U$ enter
+\texttt{local\_lemma} as hypotheses, so this lemma does not depend on Theorem~\ref{thm:CZ}.
+\end{proof}
+
+\begin{lemma}[Wavelet stopping cubes]
+\label{lem:wstopping}
+\lean{SFBelow.IsWStopping, SFBelow.wstopping_cover, SFBelow.wstopping_window}
+\leanok
+\uses{lem:maximal-dyadic, lem:dyadic-differentiation, lem:dyadic-cube-basic}
+Let $0<\tau<3^{-n}$, let $V$ be measurable with $0<|V|<\infty$, and let $\cQ$ be the family of
+maximal dyadic $Q$ with $|V\cap3Q|>\tau|3Q|$. Then:
+\begin{enumerate}
+\item the side lengths in $\cQ$ are bounded, and distinct cubes of $\cQ$ are disjoint;
+\item $V\subseteq\bigcup\cQ$ up to a null set;
+\item for $Q\in\cQ$ and $P=3Q$: $|V\cap P|>\tau|P|$ and $|V\cap3P|\le9^n\tau|P|$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:maximal-dyadic, lem:dyadic-differentiation, lem:dyadic-cube-basic}
+(a) $\tau(3\ell)^n<|V|$; then use Lemma~\ref{lem:maximal-dyadic}.
+(b) For a.e.\ $x\in V$, $|V\cap Q_m(x)|/|Q_m(x)|\to1$ (Lemma~\ref{lem:dyadic-differentiation}).
+Since $Q\subseteq3Q$, $|V\cap3Q|/|3Q|\ge3^{-n}|V\cap Q|/|Q|$, which eventually exceeds $\tau$.
+This is where $\tau<3^{-n}$ is needed; the paper uses it implicitly.
+(c) The first inequality is the definition. For the second, the grandparent $A=Q^{(2)}$ is a
+strict ancestor, so $|V\cap3A|\le\tau|3A|=\tau(12\ell)^n$. By
+Lemma~\ref{lem:dyadic-cube-basic}(d), $9Q\subseteq3A$. Finally $12^n\le27^n=9^n3^n$.
+\leannotes \texttt{wstopping\_cover} assumes \texttt{[NeZero n]}. For a wavelet system this holds
+by \texttt{n\_pos}.
+\end{proof}
+
+\begin{theorem}[Mathlib: Vitali covering lemma]
+\label{thm:mathlib-vitali}
+\lean{Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall}
+\mathlibok
+Given a family of closed balls with bounded radii and $\tau>3$, there is a disjoint subfamily
+$u$ such that every ball of the family is contained in the $\tau$-fold dilate of some ball
+of $u$.
+\end{theorem}
+
+\begin{lemma}[Vitali selection]
+\label{lem:vitali-selection}
+\lean{SFBelow.vitali_selection}
+\leanok
+\uses{thm:mathlib-vitali, def:dyadic-cube}
+Let $\cQ$ be a family of dyadic cubes of bounded side. There is $\cS\subseteq\cQ$ such that the
+cubes $9Q$, $Q\in\cS$, are pairwise disjoint and every $9Q$, $Q\in\cQ$, lies in $45Q'$ for
+some $Q'\in\cS$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-vitali}
+$9Q=\bar B(c_Q,\tfrac92\ell(Q))$ in the sup norm. Apply
+Theorem~\ref{thm:mathlib-vitali} with $\tau=5$, noting that
+$\bar B(c_{Q'},5\cdot\tfrac92\ell(Q'))=45Q'$.
+\end{proof}
+
+\begin{theorem}[\paperref{Theorem 4.16}]
+\label{thm:wave-weighted}
+\lean{SFBelow.WaveletSystem.weighted_lower_bound}
+\leanok
+\uses{thm:wave, lem:wavelet-local, lem:wstopping, lem:vitali-selection, lem:A2-transfer, lem:weight-ac}
+There is $c_w>0$ such that for every $\omega\in A_2(\R^n)$ and every measurable $V$ of finite
+measure, $\int_V(S_w\1_V)^2\omega\ge c_w[\omega]_{A_2}^{-1}\omega(V)$, in $\ennr$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{thm:wave, lem:wavelet-local, lem:wstopping, lem:vitali-selection, lem:A2-transfer, lem:weight-ac}
+Let $\tau=\tau_0$, and assume $|V|>0$; otherwise $\omega(V)=0$.
+\begin{enumerate}
+\item For $Q\in\cQ$ (Lemma~\ref{lem:wstopping}), apply Lemma~\ref{lem:wavelet-local} to
+  $P=3Q$. Note that $3P=9Q$. This gives $F_Q\subseteq V\cap9Q$ with $|F_Q|\ge c_1\tau|3Q|$ and
+  $(S_w\1_V)^2\ge\eta/11$ on $F_Q$.
+\item Choose $\cS\subseteq\cQ$ by Lemma~\ref{lem:vitali-selection}. The sets $F_Q$,
+  $Q\in\cS$, are pairwise disjoint, since $F_Q\subseteq9Q$. Also
+  $V\subseteq\bigcup_{\cQ}Q\subseteq\bigcup_{\cQ}9Q\subseteq\bigcup_{\cS}45Q$ up to a null set.
+\item Since $|F_Q|/|45Q|\ge\kappa:=c_1\tau3^n/45^n$, Lemma~\ref{lem:A2-transfer} gives
+  $\omega(45Q)\le[\omega]\kappa^{-2}\omega(F_Q)$.
+\item Let $G=\{x\in V:(S_w\1_V)^2\ge\eta/11\}$. By Chebyshev,
+  \[
+  \omega(V)\le\sum_{\cS}\omega(45Q)\le\frac{[\omega]}{\kappa^2}\,\omega\Bigl(\bigcup_{\cS}F_Q\Bigr)
+  \le\frac{[\omega]}{\kappa^2}\,\omega(G)\le\frac{11[\omega]}{\eta\kappa^2}\int_V(S_w\1_V)^2\omega .
+  \]
+\end{enumerate}
+So the theorem holds with $c_w=\eta\kappa^2/11$. All families involved are countable, and all
+terms are nonnegative. The Lean proof does not use the hypothesis $[\omega]_{A_2}<\infty$.
+\end{proof}
+
+\begin{remark}
+As the paper notes, only the transfer inequality is used, so the same proof works for any
+weight satisfying $\omega(E)\ge\gamma(|E|/|B|)^p\omega(B)$, for instance $A_\infty$ weights.
+This generalization is not targeted.
+\end{remark}
+

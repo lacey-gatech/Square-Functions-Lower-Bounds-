@@ -1,0 +1,30 @@
+name: Lean Action CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs elan, downloads the Mathlib cache (`lake exe cache get`) and runs `lake build`.
+      - uses: leanprover/lean-action@v1
+
+      - name: Check that no `sorry` remains
+        run: |
+          if grep -rnw --include='*.lean' 'sorry' SFBelow SFBelow.lean; then
+            echo "error: found 'sorry'"
+            exit 1
+          fi
+
+      - name: Print the axioms of the main theorems
+        run: |
+          lake env lean scripts/CheckAxioms.lean | tee axioms.txt
+          if grep -q sorryAx axioms.txt; then
+            echo "error: a main theorem depends on sorryAx"
+            exit 1
+          fi

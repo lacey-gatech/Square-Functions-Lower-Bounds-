@@ -1,0 +1,1120 @@
+% =====================================================================
+\chapter{The two-parameter square function (paper, Sections 5.1--5.4)}
+\label{ch:two-parameter}
+
+\section{Setting}
+
+\begin{definition}[Dyadic rectangles and the product square function]
+\label{def:rect}
+\lean{SFBelow.TwoParameter.Rect, SFBelow.TwoParameter.Rect.toSet, SFBelow.TwoParameter.Rect.area, SFBelow.TwoParameter.haarR, SFBelow.TwoParameter.coeff, SFBelow.TwoParameter.density, SFBelow.TwoParameter.sqFunSq}
+\leanok
+\uses{def:haar}
+$\cR=\cD\times\cD$. For $R=I\times J$ put $h_R(x_1,x_2)=h_I(x_1)h_J(x_2)$, and
+$(Sf)^2=\sum_{R}|\ip f{h_R}|^2|R|^{-1}\1_R\in\ennr$. For measurable $V\subseteq\R^2$ with
+$0<|V|<\infty$ let $a_R=\ip{\1_V}{h_R}$, $q_R=|V\cap R|/|R|$, and
+$A=\int_V(S\1_V)^2$. $\cR_{m,n}$ denotes the rectangles with $|I|=2^m$ and $|J|=2^n$.
+\end{definition}
+
+\begin{lemma}[Orthonormality of Haar functions]
+\label{lem:haar-orthonormal}
+\lean{SFBelow.TwoParameter.integral_haar_mul_haar, SFBelow.TwoParameter.integral_haarR_mul_haarR}
+\leanok
+\uses{def:haar, lem:haar-values, def:rect}
+$\int h_Ih_J=\delta_{IJ}$ and $\int h_Rh_{R'}=\delta_{RR'}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:haar-values}
+This follows from Lemma~\ref{lem:haar-values}. In more detail: if $I=J$, then $h_I^2=|I|^{-1}\1_I$. If $I\cap J=\emptyset$, the product vanishes. If
+$J\subsetneq I$, then $h_I$ is constant on $J$, since $J$ lies in a child of $I$, and
+$\int h_J=0$. For rectangles, use Fubini (\texttt{MeasureTheory.integral\_prod\_mul}).
+\end{proof}
+
+\begin{lemma}[Bessel's inequality]
+\label{lem:bessel}
+\lean{SFBelow.TwoParameter.memLp_haarR, SFBelow.TwoParameter.haarL2, SFBelow.TwoParameter.orthonormal_haarL2, SFBelow.TwoParameter.memLp_indicator_V, SFBelow.TwoParameter.inner_haarL2_indicator, SFBelow.TwoParameter.norm_sq_indicator_V, SFBelow.TwoParameter.summable_coeff_sq, SFBelow.TwoParameter.tsum_coeff_sq_le, SFBelow.TwoParameter.bessel}
+\leanok
+\uses{lem:haar-orthonormal, thm:mathlib-parseval, lem:coefficient-t}
+$\sum_Ra_R^2\le|V|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:haar-orthonormal, thm:mathlib-parseval, lem:coefficient-t}
+The functions $h_R$ lie in $L^2(\R^2)$: by the formula in Lemma~\ref{lem:coefficient-t}, each is a
+combination of four indicators of rectangles. By Lemma~\ref{lem:haar-orthonormal} they form an
+orthonormal family in $L^2$ (\texttt{orthonormal\_iff\_ite}, \texttt{L2.inner\_def}). Also
+$\ip{h_R}{\1_V}=a_R$ and $\norm{\1_V}_2^2=|V|$. Bessel's inequality
+(\texttt{Orthonormal.tsum\_inner\_products\_le}, \texttt{Orthonormal.inner\_products\_summable})
+gives the summable real series $\sum_Ra_R^2\le|V|$, and \texttt{ENNReal.ofReal\_tsum\_of\_nonneg}
+converts it to $\ennr$.
+\end{proof}
+
+\begin{remark}
+The paper writes $\sum_Ra_R^2=|V|$ (Parseval). The inequality suffices for
+Theorem~\ref{thm:S}, so completeness of the product Haar system is not needed.
+\end{remark}
+
+\begin{lemma}[Formula for $A$]
+\label{lem:A-formula}
+\lean{SFBelow.TwoParameter.lintegral_sqFunSq_eq}
+\leanok
+\uses{def:rect, thm:mathlib-convergence, lem:rect-basic}
+$A=\sum_Ra_R^2q_R$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-convergence, lem:rect-basic}
+Tonelli (\texttt{lintegral\_tsum}) and $\int_V\1_R=|V\cap R|=q_R|R|$.
+\end{proof}
+
+\begin{lemma}[Coefficients via child densities]
+\label{lem:coefficient-t}
+\lean{SFBelow.TwoParameter.haarR_eq, SFBelow.TwoParameter.integrable_indicator_inter_rect, SFBelow.TwoParameter.integral_indicator_inter_rect, SFBelow.TwoParameter.coeff_eq}
+\leanok
+\uses{def:rect, def:mixed-diff, lem:rect-basic}
+$a_R=|R|^{1/2}t_R$, where $t_R=\tfrac14(p_{\mathrm{ll}}-p_{\mathrm{lr}}-p_{\mathrm{rl}}+p_{\mathrm{rr}})$
+and $p_{ab}=q_{I_a\times J_b}$ \paperref{(5.5)}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:rect-basic}
+$h_R=|R|^{-1/2}(\1_{R_{\mathrm{ll}}}-\1_{R_{\mathrm{lr}}}-\1_{R_{\mathrm{rl}}}+\1_{R_{\mathrm{rr}}})$
+(\texttt{haarR\_eq}, via \texttt{Set.indicator\_prod\_one}), and
+$\int\1_V\1_{R_{ab}}=|V\cap R_{ab}|=\tfrac14|R|p_{ab}$.
+\end{proof}
+
+\section{Mixed second differences and telescoping}
+
+\begin{definition}[The function $\Psi$]
+\label{def:Psi}
+\lean{SFBelow.TwoParameter.Psi}
+\leanok
+$\Psi(x)=x^2\sqrt x$ for $x\in\R$, where $\sqrt x=0$ for $x<0$. On $[0,1]$ this is $x^{5/2}$.
+\end{definition}
+
+\begin{theorem}[Mathlib: extending a derivative to a point]
+\label{thm:mathlib-deriv-extend}
+\lean{hasDerivAt_of_hasDerivAt_of_ne}
+\mathlibok
+Let $f,g\colon\R\to\R$. If $f$ has derivative $g(y)$ at every $y\ne x$, and $f$ and $g$ are
+continuous at $x$, then $f$ has derivative $g(x)$ at $x$.
+\end{theorem}
+
+\begin{lemma}[Calculus of $\Psi$]
+\label{lem:Psi-calculus}
+\lean{SFBelow.TwoParameter.Psi_nonneg, SFBelow.TwoParameter.Psi_le_self, SFBelow.TwoParameter.hasDerivAt_Psi, SFBelow.TwoParameter.hasDerivAt_deriv_Psi}
+\leanok
+\uses{def:Psi, thm:mathlib-deriv-extend}
+$\Psi\ge0$, and $\Psi(x)\le x$ on $[0,1]$. For \emph{every} $x\in\R$,
+$\Psi'(x)=\tfrac52x\sqrt x$ and $\Psi''(x)=\tfrac{15}4\sqrt x$. In particular
+$\Psi\in C^2(\R)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-deriv-extend}
+For $x>0$, use the product rule and \texttt{Real.hasDerivAt\_sqrt}. For $x<0$, both functions
+vanish near $x$ (\texttt{HasDerivAt.congr\_of\_eventuallyEq}). At $x=0$, apply
+Theorem~\ref{thm:mathlib-deriv-extend}: $\Psi$ and $x\mapsto\tfrac52x\sqrt x$ are continuous,
+and the derivative formulas hold at every $x\ne0$. The bound $\Psi(x)\le x$ on $[0,1]$ follows
+from $\sqrt x\le1$ and $x^2\le x$.
+\end{proof}
+
+\begin{remark}
+Extending $\Psi$ to all of $\R$ avoids one-sided derivatives at $0$, which would otherwise
+appear when some child density vanishes.
+\end{remark}
+
+\begin{definition}[Averages and $\Phi$]
+\label{def:E-Phi}
+\lean{SFBelow.TwoParameter.avg, SFBelow.TwoParameter.Phi}
+\leanok
+\uses{def:rect, def:Psi}
+$E_{m,n}\1_V$ is the function equal to $q_R$ on each $R\in\cR_{m,n}$, and
+$\Phi(m,n)=\int_{\R^2}\Psi(E_{m,n}\1_V)$.
+\end{definition}
+
+\begin{definition}[Mixed second difference]
+\label{def:mixed-diff}
+\lean{SFBelow.TwoParameter.mixedDiff, SFBelow.TwoParameter.Delta}
+\leanok
+\uses{def:Psi, def:rect}
+For $R=I\times J$ with child densities $p_{ab}$ ($a,b\in\{\mathrm l,\mathrm r\}$, the first
+index for the first coordinate), put $r_a=\tfrac12(p_{a\mathrm l}+p_{a\mathrm r})$,
+$c_b=\tfrac12(p_{\mathrm lb}+p_{\mathrm rb})$, $q=\tfrac14\sum p_{ab}$, and
+\[
+\Delta_R=\tfrac14\sum_{a,b}\Psi(p_{ab})-\tfrac12\sum_a\Psi(r_a)-\tfrac12\sum_b\Psi(c_b)+\Psi(q)
+\qquad\paperref{(5.4)}.
+\]
+In Lean, \texttt{mixedDiff a b c d} uses $(a,b,c,d)=(p_{\mathrm{ll}},p_{\mathrm{lr}},p_{\mathrm{rl}},p_{\mathrm{rr}})$.
+\end{definition}
+
+\begin{lemma}[Rectangles and densities]
+\label{lem:rect-basic}
+\lean{SFBelow.TwoParameter.Rect.measurableSet_toSet, SFBelow.TwoParameter.Rect.area_pos, SFBelow.TwoParameter.Rect.volume_toSet, SFBelow.TwoParameter.density_nonneg, SFBelow.TwoParameter.density_le_one, SFBelow.TwoParameter.density_mul_area, SFBelow.TwoParameter.toSet_split_fst, SFBelow.TwoParameter.toSet_split_snd, SFBelow.TwoParameter.density_split_fst, SFBelow.TwoParameter.density_split_snd, SFBelow.TwoParameter.density_eq_avg4}
+\leanok
+\uses{def:rect, lem:dyadic-interval-basic}
+For $R=I\times J$: $|R|>0$, $\mathrm{vol}(R)=|R|$, and $0\le q_R\le1$. Moreover
+$R=(I_-\times J)\sqcup(I_+\times J)=(I\times J_-)\sqcup(I\times J_+)$, and for measurable $V$,
+\[
+q_{I\times J}=\tfrac12\bigl(q_{I_-\times J}+q_{I_+\times J}\bigr)=\tfrac12\bigl(q_{I\times J_-}+q_{I\times J_+}\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic}
+$\mathrm{vol}=\mathrm{vol}\otimes\mathrm{vol}$ on $\R\times\R$ (\texttt{Measure.volume\_eq\_prod},
+\texttt{Measure.prod\_prod}). The splittings come from Lemma~\ref{lem:dyadic-interval-basic}(d)
+and \texttt{Set.union\_prod}, \texttt{Set.prod\_union}. The averaging identities follow from
+additivity of $\mathrm{vol}(V\cap\cdot)$ on the disjoint halves, which have area $\tfrac12|R|$.
+\end{proof}
+
+\begin{lemma}[Tiling and averages]
+\label{lem:tiling-avg}
+\lean{SFBelow.TwoParameter.Tile, SFBelow.TwoParameter.tile_disjoint, SFBelow.TwoParameter.iUnion_tile, SFBelow.TwoParameter.avg_eq_of_mem, SFBelow.TwoParameter.avg_nonneg, SFBelow.TwoParameter.avg_le_one, SFBelow.TwoParameter.measurable_avg, SFBelow.TwoParameter.lintegral_avg, SFBelow.TwoParameter.integral_avg, SFBelow.TwoParameter.integrable_avg, SFBelow.TwoParameter.integrable_Psi_avg}
+\leanok
+\uses{def:E-Phi, lem:rect-basic, lem:Psi-calculus, thm:mathlib-convergence}
+Fix $m,n\in\Z$ and a measurable $V$ with $|V|<\infty$.
+\begin{enumerate}
+\item The rectangles of $\cR_{m,n}$ form a countable family of pairwise disjoint measurable
+  sets covering $\R^2$.
+\item $E_{m,n}\1_V=q_R$ on each $R\in\cR_{m,n}$, $0\le E_{m,n}\1_V\le1$, and
+  $E_{m,n}\1_V$ is measurable.
+\item $\int E_{m,n}\1_V=|V|$. Hence $E_{m,n}\1_V$ and $\Psi(E_{m,n}\1_V)$ are integrable.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:rect-basic, lem:Psi-calculus, thm:mathlib-convergence}
+(a) Two distinct rectangles of the same scales differ in one coordinate, where the intervals
+are disjoint by Lemma~\ref{lem:dyadic-interval-basic}(c). The point $p$ lies in
+$I_m(p_1)\times I_n(p_2)$. (b) Use Lemma~\ref{lem:dyadic-interval-basic}(b). Measurability holds
+because $E_{m,n}\1_V$ factors through $p\mapsto(\lfloor p_1/2^m\rfloor,\lfloor p_2/2^n\rfloor)\in\Z^2$
+(\texttt{Int.measurable\_floor}, \texttt{measurable\_of\_countable}). (c) By (a) and
+\texttt{lintegral\_iUnion},
+$\int^-E_{m,n}\1_V=\sum_Rq_R|R|=\sum_R|V\cap R|=|V|$. Then $0\le\Psi(x)\le x$ on $[0,1]$
+(\texttt{Integrable.mono'}).
+\end{proof}
+
+\begin{lemma}[Integrals over one rectangle]
+\label{lem:rect-integrals}
+\lean{SFBelow.TwoParameter.setIntegral_rect_of_eqOn, SFBelow.TwoParameter.setIntegral_split_fst, SFBelow.TwoParameter.setIntegral_split_snd, SFBelow.TwoParameter.integral_rect_X, SFBelow.TwoParameter.integral_rect_Y, SFBelow.TwoParameter.integral_rect_Z, SFBelow.TwoParameter.integral_rect_W, SFBelow.TwoParameter.area_mul_Delta}
+\leanok
+\uses{lem:tiling-avg, lem:rect-basic, def:mixed-diff}
+For $R=I\times J$ with $|I|=2^m$, $|J|=2^n$, and $p_{ab},r_a,c_b,q$ as in
+Definition~\ref{def:mixed-diff},
+\begin{align*}
+X_R&:=\int_R\Psi(E_{m-1,n-1}\1_V)=\tfrac{|R|}4\textstyle\sum_{a,b}\Psi(p_{ab}),&
+Y_R&:=\int_R\Psi(E_{m-1,n}\1_V)=\tfrac{|R|}2\textstyle\sum_a\Psi(r_a),\\
+Z_R&:=\int_R\Psi(E_{m,n-1}\1_V)=\tfrac{|R|}2\textstyle\sum_b\Psi(c_b),&
+W_R&:=\int_R\Psi(E_{m,n}\1_V)=|R|\,\Psi(q),
+\end{align*}
+and $|R|\Delta_R=X_R-Y_R-Z_R+W_R$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:tiling-avg, lem:rect-basic}
+Split $R$ into halves or quarters (\texttt{setIntegral\_union}). On each piece the integrand
+is constant by Lemma~\ref{lem:tiling-avg}(b), and the integral of a constant over a rectangle
+is the constant times the area. For the last identity, rewrite $r_a$, $c_b$ and $q$ in terms of
+the $p_{ab}$ with Lemma~\ref{lem:rect-basic}, so that the arguments of $\Psi$ agree with
+those in Definition~\ref{def:mixed-diff}, and use \texttt{ring}.
+\end{proof}
+
+
+\begin{lemma}[One scale]
+\label{lem:telescope-step}
+\lean{SFBelow.TwoParameter.hasSum_area_mul_Delta, SFBelow.TwoParameter.telescope_step}
+\leanok
+\uses{def:E-Phi, def:mixed-diff, lem:tiling-avg, lem:rect-integrals}
+$\sum_{R\in\cR_{m,n}}|R|\Delta_R=\Phi(m-1,n-1)-\Phi(m-1,n)-\Phi(m,n-1)+\Phi(m,n)$, and the
+series converges absolutely.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:tiling-avg, lem:rect-integrals}
+Each $\Psi(E_{m',n'}\1_V)$ is integrable by Lemma~\ref{lem:tiling-avg}(c). Summing its integral
+over the tiling $\cR_{m,n}$ of Lemma~\ref{lem:tiling-avg}(a) gives
+$\sum_R\int_R\Psi(E_{m',n'}\1_V)=\Phi(m',n')$, as an absolutely convergent series
+(\texttt{MeasureTheory.hasSum\_integral\_iUnion}). Apply this with
+$(m',n')=(m-1,n-1),(m-1,n),(m,n-1),(m,n)$, and combine with
+$|R|\Delta_R=X_R-Y_R-Z_R+W_R$ (Lemma~\ref{lem:rect-integrals}).
+\end{proof}
+
+\begin{lemma}[Discrete telescoping]
+\label{lem:discrete-telescope}
+\lean{SFBelow.TwoParameter.sum_Ioc_telescope, SFBelow.TwoParameter.sum_Ioc_Ioc_telescope}
+\leanok
+For $F\colon\Z\times\Z\to\R$, $a\le b$ and $c\le d$,
+$\sum_{m=a+1}^b\sum_{n=c+1}^d\bigl(F(m-1,n-1)-F(m-1,n)-F(m,n-1)+F(m,n)\bigr)=F(a,c)-F(a,d)-F(b,c)+F(b,d)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+The one-variable identity $\sum_{m=a+1}^b(G(m)-G(m-1))=G(b)-G(a)$ is proved by induction on
+$b\ge a$ (\texttt{Int.leInduction}). Apply it in $n$ for each $m$, then in $m$.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 5.6}, telescoping identity]
+\label{lem:telescope}
+\lean{SFBelow.TwoParameter.telescope}
+\leanok
+\uses{lem:telescope-step, lem:discrete-telescope}
+For integers $a<b$ and $c<d$,
+$\sum_{m=a+1}^b\sum_{n=c+1}^d\sum_{R\in\cR_{m,n}}|R|\Delta_R=\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:telescope-step, lem:discrete-telescope}
+Substitute Lemma~\ref{lem:telescope-step} and apply Lemma~\ref{lem:discrete-telescope} with
+$F=\Phi$.
+\end{proof}
+
+\begin{lemma}[Decay of $\Phi$; \paperref{Lemma 5.6(i)}]
+\label{lem:Phi-decay}
+\lean{SFBelow.TwoParameter.Phi_bounds, SFBelow.TwoParameter.Psi_le_mul, SFBelow.TwoParameter.avg_le}
+\leanok
+\uses{lem:Psi-calculus, def:E-Phi, lem:tiling-avg}
+$0\le\Phi(m,n)\le|V|^{5/2}2^{-3(m+n)/2}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:Psi-calculus, lem:tiling-avg}
+$E_{m,n}\1_V\le M:=|V|2^{-m-n}$, and $\Psi(x)\le M\sqrt M\,x$ for $0\le x\le M$. Integrating
+and using $\int E_{m,n}\1_V=|V|$ (Lemma~\ref{lem:tiling-avg}) gives $\Phi(m,n)\le M\sqrt M|V|$.
+This equals the stated bound; in Lean the identity is checked with \texttt{Real.rpow\_add},
+\texttt{Real.rpow\_mul}, \texttt{Real.rpow\_neg} and \texttt{Real.sqrt\_eq\_rpow}.
+\end{proof}
+
+\begin{lemma}[The diagonal limit; \paperref{Lemma 5.6(ii)}]
+\label{lem:Phi-diag}
+\lean{SFBelow.TwoParameter.Phi_diag_lower, SFBelow.TwoParameter.avg_eq_toReal_div}
+\leanok
+\uses{lem:dyadic-differentiation-square, thm:mathlib-convergence, lem:Psi-calculus, def:E-Phi, lem:tiling-avg}
+$\liminf_{N\to\infty}\Phi(-N,-N)\ge|V|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-differentiation-square, thm:mathlib-convergence, lem:Psi-calculus, lem:tiling-avg}
+The rectangles of $\cR_{-N,-N}$ are the dyadic squares of side $2^{-N}$. By
+Lemma~\ref{lem:dyadic-differentiation-square}, $E_{-N,-N}\1_V\to1$ a.e.\ on $V$. Since
+$0\le\Psi(E_{-N,-N}\1_V)\le1$ and $|V|<\infty$, dominated convergence on $V$ gives
+$\int_V\Psi(E_{-N,-N}\1_V)\to\int_V\Psi(1)=|V|$. Finally $\Phi(-N,-N)\ge\int_V\Psi(E_{-N,-N}\1_V)$,
+because $\Psi\ge0$. In Lean the statement reads: for every $\varepsilon>0$ there is $N_0$ with
+$\Phi(-N,-N)\ge|V|-\varepsilon$ for all $N\ge N_0$.
+\end{proof}
+
+\begin{remark}
+The paper proves (ii) via completeness of the Haar basis and $1-x^{5/2}\le\tfrac52(1-x)$.
+The route above needs only dyadic differentiation.
+\end{remark}
+
+\begin{lemma}[General profiles]
+\label{lem:telescope-profile}
+\lean{SFBelow.TwoParameter.IsProfile, SFBelow.TwoParameter.PhiF, SFBelow.TwoParameter.mixedDiffF, SFBelow.TwoParameter.DeltaF, SFBelow.TwoParameter.integrable_comp_avg, SFBelow.TwoParameter.hasSum_area_mul_DeltaF, SFBelow.TwoParameter.telescopeF, SFBelow.TwoParameter.PhiF_diag_lower}
+\leanok
+\uses{def:E-Phi, def:mixed-diff, lem:tiling-avg, lem:rect-integrals, lem:discrete-telescope, lem:dyadic-differentiation-square}
+Let $\varphi\colon\R\to\R$ be measurable with $|\varphi(x)|\le x$ on $[0,1]$. Define
+$\Phi_\varphi$ and $\Delta^\varphi_R$ by replacing $\Psi$ with $\varphi$ in
+Definitions~\ref{def:E-Phi} and~\ref{def:mixed-diff}. Then Lemmas~\ref{lem:telescope-step}
+and~\ref{lem:telescope} hold for $\varphi$. If moreover $\varphi$ is continuous,
+$\varphi\ge0$ on $[0,\infty)$ and $\varphi(1)=1$, then Lemma~\ref{lem:Phi-diag} holds for
+$\varphi$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:tiling-avg, lem:rect-integrals, lem:discrete-telescope, lem:dyadic-differentiation-square}
+The proofs of those lemmas use only that $\varphi(E_{m,n}\1_V)$ is integrable, which follows
+from $|\varphi(E_{m,n}\1_V)|\le E_{m,n}\1_V$. The diagonal limit also uses $0\le\varphi\le1$ on
+$[0,1]$ and continuity at $1$. In Lean, the statements for $\Psi$ are the instances
+$\varphi=\Psi$ of the general ones.
+\end{proof}
+
+\section{The local inequality (paper, Lemma 5.8)}
+
+\begin{definition}[The function $\Gamma$]
+\label{def:Gamma}
+\lean{SFBelow.TwoParameter.Gamma}
+\leanok
+\uses{def:Psi}
+$\Gamma(v_1,v_2)=\tfrac12\Psi(v_1)+\tfrac12\Psi(v_2)-\Psi(\tfrac12(v_1+v_2))$.
+\end{definition}
+
+\begin{lemma}[$\Delta$ in terms of $\Gamma$]
+\label{lem:Delta-Gamma}
+\lean{SFBelow.TwoParameter.mixedDiff_eq_Gamma}
+\leanok
+\uses{def:Gamma, def:mixed-diff}
+With $\rho_1=(p_{\mathrm{ll}},p_{\mathrm{lr}})$, $\rho_2=(p_{\mathrm{rl}},p_{\mathrm{rr}})$, and
+$\mu=\tfrac12(\rho_1+\rho_2)$: $\Delta=\tfrac12\Gamma(\rho_1)+\tfrac12\Gamma(\rho_2)-\Gamma(\mu)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Unfold the definitions. The arguments match because
+$\tfrac14(a+b+c+d)=\tfrac12\bigl(\tfrac12(a+c)+\tfrac12(b+d)\bigr)$; use \texttt{ring\_nf} on the
+arguments, then \texttt{ring}.
+\end{proof}
+
+\begin{theorem}[Mathlib: monotonicity from the sign of the derivative]
+\label{thm:mathlib-mvt}
+\lean{antitoneOn_of_hasDerivWithinAt_nonpos, antitoneOn_of_deriv_nonpos}
+\mathlibok
+A function that is continuous on a convex set $D\subseteq\R$ and has nonpositive derivative on
+the interior of $D$ is antitone on $D$.
+\end{theorem}
+
+\begin{lemma}[Symmetric second differences]
+\label{lem:sym-taylor}
+\lean{SFBelow.TwoParameter.symmetric_second_difference_le}
+\leanok
+\uses{thm:mathlib-mvt}
+Let $\varphi\colon\R\to\R$ be twice differentiable, with
+$\varphi''(s)+\varphi''(-s)\le2M$ for $s\in[0,\tfrac12]$. Then
+$\tfrac12\varphi(\tfrac12)+\tfrac12\varphi(-\tfrac12)-\varphi(0)\le M/8$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-mvt}
+Let $\psi(s)=\tfrac12\varphi(s)+\tfrac12\varphi(-s)-\varphi(0)-\tfrac M2s^2$. Then $\psi(0)=0$,
+$\psi'(0)=0$, and $\psi''(s)=\tfrac12(\varphi''(s)+\varphi''(-s))-M\le0$ on $[0,\tfrac12]$. So
+$\psi'$ is antitone there, hence $\psi'\le0$, hence $\psi$ is antitone, and $\psi(\tfrac12)\le0$.
+This replaces the integral form of Taylor's formula \paperref{(5.10)}.
+\end{proof}
+
+\begin{lemma}[A positive semidefinite quadratic form]
+\label{lem:psd}
+\lean{SFBelow.TwoParameter.two_mul_le_of_sq_eq}
+\leanok
+If $\kappa,a\ge0$ and $b^2=\kappa a$, then $2b\sigma t\le\kappa\sigma^2+at^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+If $\kappa=0$ then $b=0$. Otherwise
+$\kappa(\kappa\sigma^2-2b\sigma t+at^2)=(\kappa\sigma-bt)^2+(\kappa a-b^2)t^2=(\kappa\sigma-bt)^2\ge0$.
+\end{proof}
+
+\begin{lemma}[QM--AM]
+\label{lem:qm-am}
+\lean{SFBelow.TwoParameter.qm_am}
+\leanok
+For $x,y\ge0$ and $m=\tfrac12(x^2+y^2)$: $x+y\le2\sqrt m$ and $(x-y)^2=(2\sqrt m-x-y)(2\sqrt m+x+y)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+$(2\sqrt m)^2=2(x^2+y^2)\ge(x+y)^2$, and the right side of the identity equals
+$4m-(x+y)^2=(x-y)^2$.
+\end{proof}
+
+\begin{lemma}[The second-derivative bound]
+\label{lem:second-derivative}
+\lean{SFBelow.TwoParameter.second_derivative_bound}
+\leanok
+\uses{lem:psd, lem:qm-am}
+For $v_1,v_2\ge0$ and real $\sigma,t$, put $m=\tfrac12(v_1+v_2)$, $\delta_1=2(\sigma+t)$,
+$\delta_2=2(\sigma-t)$, and $\Psi''(u)=\tfrac{15}4\sqrt u$. Then
+\[
+\tfrac12\Psi''(v_1)\delta_1^2+\tfrac12\Psi''(v_2)\delta_2^2-\tfrac14\Psi''(m)(\delta_1+\delta_2)^2\le45t^2\sqrt m.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:psd, lem:qm-am}
+Let $x=\sqrt{v_1}$ and $y=\sqrt{v_2}$, so that $m=\tfrac12(x^2+y^2)$. The left side equals
+$\tfrac{15}2[-\kappa\sigma^2+2(x-y)\sigma t+(x+y)t^2]$ with $\kappa=2\sqrt m-x-y\ge0$.
+By Lemma~\ref{lem:qm-am}, $b=x-y$ satisfies $b^2=\kappa a$ with $a=2\sqrt m+x+y$. Lemma~\ref{lem:psd}
+then bounds the left side by $\tfrac{15}2(2\sqrt m+2(x+y))t^2\le\tfrac{15}2\cdot6\sqrt m\,t^2$.
+Unlike the paper, this needs no case distinction $\kappa=0$ versus $\kappa>0$.
+\end{proof}
+
+\begin{lemma}[Concavity of the square root]
+\label{lem:sqrt-concave}
+\lean{SFBelow.TwoParameter.sqrt_add_sqrt_le}
+\leanok
+If $q\pm u\ge0$, then $\sqrt{q+u}+\sqrt{q-u}\le2\sqrt q$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+Square both sides: $2q+2\sqrt{q^2-u^2}\le4q$. (Alternatively, use
+\texttt{Real.strictConcaveOn\_sqrt}.)
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 5.8}, the local inequality]
+\label{lem:local}
+\lean{SFBelow.TwoParameter.local_inequality}
+\leanok
+\uses{lem:Delta-Gamma, lem:sym-taylor, lem:second-derivative, lem:sqrt-concave, lem:Psi-calculus}
+For all $(p_{\mathrm{ll}},p_{\mathrm{lr}},p_{\mathrm{rl}},p_{\mathrm{rr}})\in[0,1]^4$,
+$\Delta\le\tfrac{45}8\sqrt q\,t^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:Delta-Gamma, lem:sym-taylor, lem:second-derivative, lem:sqrt-concave, lem:Psi-calculus}
+Let $\delta=\rho_1-\rho_2$ and $\sigma=\tfrac14(p_{\mathrm{ll}}+p_{\mathrm{lr}}-p_{\mathrm{rl}}-p_{\mathrm{rr}})$.
+Then $\delta_1=2(\sigma+t)$ and $\delta_2=2(\sigma-t)$.
+\begin{enumerate}
+\item Put $\varphi(s)=\Gamma(\mu+s\delta)$ for all $s\in\R$. By Lemma~\ref{lem:Psi-calculus} and
+  the chain rule, $\varphi$ is twice differentiable, with
+  $\varphi''(s)=\tfrac12\Psi''(v_1)\delta_1^2+\tfrac12\Psi''(v_2)\delta_2^2-\tfrac14\Psi''(m)(\delta_1+\delta_2)^2$,
+  where $v=\mu+s\delta$ and $m(s)=\tfrac12(v_1+v_2)=q+2s\sigma$.
+\item For $|s|\le\tfrac12$, $v=(\tfrac12+s)\rho_1+(\tfrac12-s)\rho_2\in[0,1]^2$, so
+  Lemma~\ref{lem:second-derivative} gives $\varphi''(s)\le45t^2\sqrt{m(s)}$.
+\item By Lemma~\ref{lem:sqrt-concave} with $m(\pm s)=q\pm2s\sigma\ge0$,
+  $\tfrac12(\varphi''(s)+\varphi''(-s))\le45t^2\sqrt q$.
+\item By Lemma~\ref{lem:Delta-Gamma}, $\Delta=\tfrac12\varphi(\tfrac12)+\tfrac12\varphi(-\tfrac12)-\varphi(0)$,
+  and Lemma~\ref{lem:sym-taylor} with $M=45t^2\sqrt q$ finishes the proof.
+\end{enumerate}
+\leannotes $\varphi'(s)=\tfrac12\Psi'(v_1)\delta_1+\tfrac12\Psi'(v_2)\delta_2-\tfrac12\Psi'(m)(\delta_1+\delta_2)$.
+In the Lean proof, $v_1,v_2,\varphi,\varphi',\varphi''$ are local \texttt{let} definitions. The two
+\texttt{HasDerivAt} statements are assembled from \texttt{HasDerivAt.comp}, \texttt{add},
+\texttt{sub}, \texttt{div\_const} and \texttt{mul\_const}, and closed with
+\texttt{HasDerivAt.congr\_deriv}. Nonnegativity of $v_1(s),v_2(s)$ for $|s|\le\tfrac12$ and the
+algebraic identities are handled by \texttt{nlinarith} and \texttt{ring}.
+\end{proof}
+
+\section{Proof of the two-parameter theorem}
+
+\begin{lemma}[The box bound]
+\label{lem:box-bound}
+\lean{SFBelow.TwoParameter.area_mul_Delta_le, SFBelow.TwoParameter.coeff_sq_mul_sqrt_nonneg, SFBelow.TwoParameter.summable_coeff_sq_mul_sqrt, SFBelow.TwoParameter.sum_box_tsum_tile_le, SFBelow.TwoParameter.box_bound}
+\leanok
+\uses{lem:telescope, lem:local, lem:coefficient-t, lem:bessel, lem:rect-basic}
+Let $B=\sum_Ra_R^2\sqrt{q_R}$. Then $B\le|V|$, and for $a<b$, $c<d$,
+$\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d)\le\tfrac{45}8B$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:telescope, lem:local, lem:coefficient-t, lem:bessel, lem:rect-basic}
+By Lemmas~\ref{lem:local}, \ref{lem:coefficient-t} and $q_R=\tfrac14\sum p_{ab}$,
+$|R|\Delta_R\le\tfrac{45}8|R|t_R^2\sqrt{q_R}=\tfrac{45}8a_R^2\sqrt{q_R}$. The series
+$\sum_Ra_R^2\sqrt{q_R}$ converges because $a_R^2\sqrt{q_R}\le a_R^2$ (Lemma~\ref{lem:bessel}).
+Sum over the tiles of the box (Lemma~\ref{lem:telescope}), comparing tile by tile
+(\texttt{Summable.tsum\_le\_tsum}). Then compare the sum over the box with the sum over all
+rectangles: rewrite each tile sum as a sum over all $R$ of an indicator (\texttt{tsum\_subtype}),
+exchange the finite and infinite sums (\texttt{Summable.tsum\_finsetSum}), and note that each $R$
+occurs in at most one tile.
+\end{proof}
+
+\begin{lemma}[Passing to the limit]
+\label{lem:box-bound-limit}
+\lean{SFBelow.TwoParameter.tendsto_Phi_snd, SFBelow.TwoParameter.tendsto_Phi_fst}
+\leanok
+\uses{lem:box-bound, lem:Phi-decay, lem:Phi-diag}
+$|V|\le\tfrac{45}8B$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:box-bound, lem:Phi-decay, lem:Phi-diag}
+Since $\Phi(b,d)\ge0$, $\Phi(a,c)\le\tfrac{45}8B+\Phi(a,d)+\Phi(b,c)$. Let $b=d=n\to\infty$: by
+Lemma~\ref{lem:Phi-decay}, $\Phi(a,n)\to0$ and $\Phi(n,c)\to0$ (\texttt{tendsto\_Phi\_snd},
+\texttt{tendsto\_Phi\_fst}), so $\Phi(a,c)\le\tfrac{45}8B$ for all $a,c$ (\texttt{ge\_of\_tendsto}).
+If $|V|>\tfrac{45}8B$, Lemma~\ref{lem:Phi-diag} with
+$\varepsilon=\tfrac12(|V|-\tfrac{45}8B)$ gives a contradiction. In Lean this argument is part of the
+proof of \texttt{sqrt\_density\_bound}.
+\end{proof}
+
+\begin{proposition}[\paperref{Theorem 5.1, (5.2)}]
+\label{prop:sqrt-density}
+\lean{SFBelow.TwoParameter.sqrt_density_bound}
+\leanok
+\uses{lem:box-bound-limit}
+$\sum_Ra_R^2\sqrt{q_R}\ge\tfrac8{45}|V|$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+\uses{lem:box-bound-limit}
+This is Lemma~\ref{lem:box-bound-limit}. In $\ennr$ the case $|V|=0$ is trivial.
+\end{proof}
+
+\begin{theorem}[\paperref{Theorem 5.1, (5.3)}]
+\label{thm:S}
+\lean{SFBelow.TwoParameter.sqrt_le_amgm, SFBelow.TwoParameter.summable_coeff_sq_mul_density, SFBelow.TwoParameter.lower_bound}
+\leanok
+\uses{prop:sqrt-density, lem:bessel, lem:A-formula}
+Every measurable $V\subseteq\R^2$ of finite measure satisfies
+$\int_V(S\1_V)^2\ge\tfrac{64}{2025}|V|$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{prop:sqrt-density, lem:bessel, lem:A-formula}
+By AM--GM, $\sqrt q\le\tfrac4{45}+\tfrac{45}{16}q$ for $q\ge0$, since the difference is
+$\tfrac{45}{16}(\sqrt q-\tfrac8{45})^2$. Multiplying by $a_R^2$ and summing,
+\[
+\tfrac8{45}|V|\le\sum_Ra_R^2\sqrt{q_R}\le\tfrac4{45}\sum_Ra_R^2+\tfrac{45}{16}\sum_Ra_R^2q_R
+\le\tfrac4{45}|V|+\tfrac{45}{16}A,
+\]
+by Proposition~\ref{prop:sqrt-density} and Lemmas~\ref{lem:bessel} and~\ref{lem:A-formula}. Hence
+$A\ge\tfrac4{45}\cdot\tfrac{16}{45}|V|=\tfrac{64}{2025}|V|$. This is the paper's Cauchy--Schwarz step
+with the optimal weight fixed in advance, so no square roots of the sums are needed.
+\end{proof}
+
+\begin{remark}
+Replacing $x^{5/2}$ by $x^{2+\gamma}$ gives $A\ge c_\gamma^{1/\gamma}|V|$ (the remark after
+\paperref{Section 5.4}). This variant is not targeted.
+\end{remark}
+
+% =====================================================================
+\chapter{Product sets and the best constant (paper, Section 5.5)}
+\label{ch:sharpness}
+
+\begin{definition}[Averages over intervals]
+\label{def:avgI}
+\lean{SFBelow.TwoParameter.avgI, SFBelow.TwoParameter.condAvg, SFBelow.TwoParameter.triInt, SFBelow.TwoParameter.triTerm}
+\leanok
+\uses{def:dyadic-interval}
+$\langle p\rangle_I=|I|^{-1}\int_Ip$ and $b_I(p)=\ip p{h_I}$. For $k\in\Z$, $E^{(k)}p(x)=\langle
+p\rangle_{I_k(x)}$, where $I_k(x)$ is the dyadic interval of length $2^k$ containing $x$.
+\end{definition}
+
+\begin{lemma}[$L^1$ convergence of dyadic averages]
+\label{lem:dyadic-avg-L1}
+\lean{SFBelow.TwoParameter.abs_avgI_le_of_ae, SFBelow.TwoParameter.abs_condAvg_le, SFBelow.TwoParameter.abs_avgI_le_integral, SFBelow.TwoParameter.lintegral_enorm_condAvg_le, SFBelow.TwoParameter.integrable_condAvg, SFBelow.TwoParameter.integral_abs_condAvg_le, SFBelow.TwoParameter.condAvg_sub, SFBelow.TwoParameter.tendsto_condAvg_of_continuous, SFBelow.TwoParameter.tendsto_condAvg_L1}
+\leanok
+\uses{def:avgI, lem:dyadic-interval-basic}
+Let $p\in L^1(\R)$.
+\begin{enumerate}
+\item $\norm{E^{(k)}p}_1\le\norm p_1$, and $|E^{(k)}p|\le2^{-k}\norm p_1$. If $|p|\le C$ a.e.,
+  then $|E^{(k)}p|\le C$ everywhere.
+\item $\norm{E^{(-N)}p-p}_1\to0$ as $N\to\infty$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic}
+(a) On each interval $I$ of length $2^k$, $\int_I|E^{(k)}p|=|\int_Ip|\le\int_I|p|$. Sum over the
+tiling, in $[0,\infty]$ (\texttt{MeasureTheory.lintegral\_iUnion},
+\texttt{MeasureTheory.enorm\_integral\_le\_lintegral\_enorm}). The pointwise bounds are
+$|\int_Ip|\le\norm p_1$ and \texttt{MeasureTheory.norm\_setIntegral\_le\_of\_norm\_le\_const\_ae'}.
+(b) First let $g$ be continuous with support in $[-R,R]$. It is uniformly continuous
+(\texttt{HasCompactSupport.uniformContinuous\_of\_continuous}). Given $\varepsilon$, choose
+$\delta$ for $\varepsilon$ and let $2^{-N}<\min(\delta,1)$. Then $|E^{(-N)}g-g|\le\varepsilon$
+everywhere, and $E^{(-N)}g-g=0$ outside $[-R-1,R+1]$. Hence
+$\norm{E^{(-N)}g-g}_1\le2(R+1)\varepsilon$. For general $p$, choose such a $g$ with
+$\norm{p-g}_1\le\varepsilon$ (\texttt{MeasureTheory.Integrable.exists\_hasCompactSupport\_integral\_sub\_le}).
+By linearity and (a),
+$\norm{E^{(-N)}p-p}_1\le\norm{E^{(-N)}(p-g)}_1+\norm{E^{(-N)}g-g}_1+\norm{g-p}_1
+\le2\varepsilon+\norm{E^{(-N)}g-g}_1$.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 5.12}, trilinear identity]
+\label{lem:trilinear}
+\lean{SFBelow.TwoParameter.trilinear}
+\leanok
+\uses{def:avgI, def:haar, lem:dyadic-avg-L1, lem:trilinear-step, lem:discrete-telescope}
+For $p,q,r\in L^1(\R)\cap L^\infty(\R)$,
+\[
+\int pqr=\lim_{N,K\to\infty}\sum_{k=-N+1}^K\sum_{|I|=2^k}
+\bigl(b_I(p)b_I(q)\langle r\rangle_I+b_I(p)b_I(r)\langle q\rangle_I+b_I(q)b_I(r)\langle p\rangle_I\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-avg-L1, lem:trilinear-step, lem:discrete-telescope}
+Put $T(k)=\int E^{(k)}p\,E^{(k)}q\,E^{(k)}r$. By Lemma~\ref{lem:trilinear-step} the sum over
+$-N<k\le K$ telescopes to $T(-N)-T(K)$ (Lemma~\ref{lem:discrete-telescope}). Let $|p|,|q|,|r|\le C$
+a.e.\ (\texttt{MeasureTheory.ae\_le\_eLpNormEssSup}). Then:
+\begin{itemize}
+\item $|T(K)|\le2^{-K}\norm p_1\,C\,\norm r_1\to0$ by Lemma~\ref{lem:dyadic-avg-L1}(a).
+\item Write
+  $E p\,E q\,E r-pqr=(Ep-p)\,Eq\,Er+p\,(Eq-q)\,Er+pq\,(Er-r)$ with $E=E^{(-N)}$. Then
+  $|T(-N)-\int pqr|\le C^2\bigl(\norm{Ep-p}_1+\norm{Eq-q}_1+\norm{Er-r}_1\bigr)\to0$ by
+  Lemma~\ref{lem:dyadic-avg-L1}(b).
+\end{itemize}
+The double limit is along $\texttt{atTop}\times\texttt{atTop}$ (\texttt{Filter.prod\_atTop\_atTop\_eq}).
+The paper uses $L^3$ convergence and H\"older instead; the $L^1$ bound suffices because
+$E^{(k)}q$ and $E^{(k)}r$ are bounded.
+\end{proof}
+
+\begin{lemma}[One scale of the trilinear telescope]
+\label{lem:trilinear-step}
+\lean{SFBelow.TwoParameter.haarCoeff_eq_avgI, SFBelow.TwoParameter.avgI_eq_avg_children, SFBelow.TwoParameter.integral_interval_triple_step, SFBelow.TwoParameter.hasSum_triTerm, SFBelow.TwoParameter.sum_triTerm_eq, SFBelow.TwoParameter.integrable_triple}
+\leanok
+\uses{def:avgI, def:haar, lem:dyadic-avg-L1, lem:dyadic-interval-basic}
+Let $p,q,r$ be integrable, with $|p|,|q|\le C$ a.e. Then
+$b_I(p)=\tfrac12|I|^{1/2}(\langle p\rangle_{I_-}-\langle p\rangle_{I_+})$,
+$\langle p\rangle_I=\tfrac12(\langle p\rangle_{I_-}+\langle p\rangle_{I_+})$, and
+\[
+\sum_{|I|=2^k}\bigl(b_I(p)b_I(q)\langle r\rangle_I+b_I(p)b_I(r)\langle q\rangle_I
++b_I(q)b_I(r)\langle p\rangle_I\bigr)=T(k-1)-T(k),
+\]
+the series converging absolutely.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-avg-L1, lem:dyadic-interval-basic}
+On $I$, $E^{(k)}$ is constant and $E^{(k-1)}$ takes the values $\langle\cdot\rangle_{I_\pm}$ on the
+halves. With $m=\tfrac12(a+a')$ and $\alpha=\tfrac12(a-a')$ for the child averages of each
+function,
+$\tfrac12(a b c+a'b'c')-m_am_bm_c=\alpha_a\alpha_bm_c+\alpha_a\alpha_cm_b+\alpha_b\alpha_cm_a$.
+Multiply by $|I|$ and use $b_I=|I|^{1/2}\alpha$ (a \texttt{linear\_combination} with
+$\sqrt{|I|}^2=|I|$). The product $E^{(k)}p\,E^{(k)}q\,E^{(k)}r$ is integrable, being bounded by
+$C^2|E^{(k)}r|$, so summing the integrals over the tiling converges
+(\texttt{MeasureTheory.hasSum\_integral\_iUnion}).
+\end{proof}
+
+\begin{lemma}[One-parameter cubic telescope]
+\label{lem:oneparam-telescope}
+\lean{SFBelow.OneParameter.avg1, SFBelow.OneParameter.Phi3, SFBelow.OneParameter.integral_interval_step, SFBelow.OneParameter.hasSum_tile1, SFBelow.OneParameter.tendsto_Phi3_nat, SFBelow.OneParameter.tendsto_Phi3_neg, SFBelow.OneParameter.hasSum_Phi3_diff}
+\leanok
+\uses{lem:dyadic-interval-avg, lem:haar-coeff-indicator, lem:dyadic-differentiation-interval}
+Let $E\subseteq\R$ be measurable with $|E|<\infty$, and put $\Phi_3(k)=\int(E^{(k)}\1_E)^3$.
+For every dyadic $I$ with $|I|=2^k$,
+\[
+\int_I(E^{(k-1)}\1_E)^3-\int_I(E^{(k)}\1_E)^3=3\,b_I(\1_E)^2\langle\1_E\rangle_I .
+\]
+Moreover $\Phi_3(k)\to0$ as $k\to\infty$, $\Phi_3(k)\to|E|$ as $k\to-\infty$, and
+$\sum_{k\in\Z}\bigl(\Phi_3(k-1)-\Phi_3(k)\bigr)=|E|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-avg, lem:haar-coeff-indicator, lem:dyadic-differentiation-interval}
+With child densities $a,b$ and $m=\tfrac12(a+b)$ (Lemma~\ref{lem:dyadic-interval-avg}),
+$\tfrac12(a^3+b^3)-m^3=3m\bigl(\tfrac{a-b}2\bigr)^2$, and
+$b_I(\1_E)^2=|I|\bigl(\tfrac{a-b}2\bigr)^2$ by Lemma~\ref{lem:haar-coeff-indicator}. Summing over
+the intervals of length $2^k$ gives $\Phi_3(k-1)-\Phi_3(k)$. As $k\to\infty$,
+$0\le\Phi_3(k)\le|E|^32^{-2k}$. As $k\to-\infty$, $\Phi_3(k)\le\int E^{(k)}\1_E=|E|$, while
+$\Phi_3(k)\ge\int_E(E^{(k)}\1_E)^3\to|E|$ by Lemma~\ref{lem:dyadic-differentiation-interval} and
+dominated convergence on $E$. The two-sided series telescopes
+(\texttt{HasSum.of\_nat\_of\_neg\_add\_one}).
+\end{proof}
+
+\begin{corollary}[\paperref{Corollary 5.13}]
+\label{cor:oneparam}
+\lean{SFBelow.TwoParameter.one_param_identity, SFBelow.OneParameter.lintegral_dyadicSqFunSq_indicator, SFBelow.OneParameter.tsum_bq_eq_tsum_scales, SFBelow.OneParameter.lintegral_dyadicSqFunSq_eq_div_three}
+\leanok
+\uses{lem:oneparam-telescope}
+For measurable $E\subseteq\R$ of finite measure, $|E|=3\int_E(S_{\mathrm d}\1_E)^2$.
+\end{corollary}
+
+\begin{proof}
+\leanok
+\uses{lem:oneparam-telescope}
+By Tonelli, $\int_E(S_{\mathrm d}\1_E)^2=\sum_Ib_I(\1_E)^2\langle\1_E\rangle_I$. Group the
+intervals by scale (\texttt{Equiv.sigmaFiberEquiv}, \texttt{ENNReal.tsum\_sigma'}). By
+Lemma~\ref{lem:oneparam-telescope} the sum over scale $k$ is $\tfrac13(\Phi_3(k-1)-\Phi_3(k))$,
+and these sum to $\tfrac13|E|$. The paper instead takes $p=q=r=\1_E$ in
+Lemma~\ref{lem:trilinear}.
+\end{proof}
+
+\begin{remark}
+Corollary~\ref{cor:oneparam} is an infinite-measure analogue of Theorem~\ref{thm:mart}
+\paperref{(2.3)}, in which the initial term disappears.
+\end{remark}
+
+\begin{proposition}[\paperref{Proposition 5.15}, product sets]
+\label{prop:products}
+\lean{SFBelow.TwoParameter.product_sets, SFBelow.TwoParameter.coeff_prod, SFBelow.TwoParameter.sqFunSq_prod, SFBelow.TwoParameter.measurable_dyadicSqFunSq}
+\leanok
+\uses{cor:oneparam, def:rect}
+If $V=E\times F$ with $|E|,|F|<\infty$, then $\int_V(S\1_V)^2=\tfrac19|V|$. In particular the
+constant in Theorem~\ref{thm:S} cannot exceed $1/9$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+\uses{cor:oneparam}
+By Fubini, $\ip{\1_V}{h_{I\times J}}=\ip{\1_E}{h_I}\ip{\1_F}{h_J}$ (\texttt{Set.indicator\_prod\_one},
+\texttt{MeasureTheory.integral\_prod\_mul}), so
+\[
+(S\1_V)^2(x_1,x_2)=(S_{\mathrm d}\1_E)^2(x_1)\,(S_{\mathrm d}\1_F)^2(x_2);
+\]
+to see this, split the series over the product index type with \texttt{ENNReal.tsum\_prod'}.
+Integrate over $E\times F$ (\texttt{MeasureTheory.lintegral\_prod\_mul}) and apply
+Corollary~\ref{cor:oneparam} in each variable.
+\end{proof}
+
+\begin{definition}[Slices and determinants]
+\label{def:slices}
+\lean{SFBelow.TwoParameter.sliceCoeff, SFBelow.TwoParameter.sliceDensity, SFBelow.TwoParameter.det, SFBelow.TwoParameter.tR}
+\leanok
+\uses{def:rect}
+$G_J(x)=\int\1_V(x,y)h_J(y)\dd y$, $m_J(x)=|J|^{-1}|\{y\in J:(x,y)\in V\}|$,
+$\det_R=p_{\mathrm{ll}}p_{\mathrm{rr}}-p_{\mathrm{lr}}p_{\mathrm{rl}}$ and
+$t_R=\tfrac14(p_{\mathrm{ll}}-p_{\mathrm{lr}}-p_{\mathrm{rl}}+p_{\mathrm{rr}})$.
+\end{definition}
+
+\begin{proposition}[\paperref{Proposition 5.16(a)}]
+\label{prop:paraproduct-a}
+\lean{SFBelow.TwoParameter.paraproduct_a, SFBelow.TwoParameter.sliceCoeff_sq_mul_sliceDensity, SFBelow.TwoParameter.measurable_density_slice, SFBelow.TwoParameter.measurable_bq_slice}
+\leanok
+\uses{cor:oneparam, def:slices, lem:haar-coeff-indicator}
+If $V\subseteq\R^2$ is measurable with $|V|<\infty$, then $\sum_J\int G_J^2m_J=\tfrac13|V|$.
+\end{proposition}
+
+\begin{proof}
+\leanok
+\uses{cor:oneparam, lem:haar-coeff-indicator}
+For each $x$, $G_J(x)^2m_J(x)=b_J(\1_{V_x})^2\langle\1_{V_x}\rangle_J$ for the slice
+$V_x=\{y:(x,y)\in V\}$. By Lemma~\ref{lem:haar-coeff-indicator} this is a polynomial in slice
+densities, and $x\mapsto|V_x\cap J|$ is measurable
+(\texttt{MeasureTheory.measurable\_measure\_prodMk\_left}). By Tonelli,
+$\sum_J\int G_J^2m_J=\int\sum_JG_J(x)^2m_J(x)\dd x$. For a.e.\ $x$, $|V_x|<\infty$
+(\texttt{MeasureTheory.ae\_lt\_top}), and Corollary~\ref{cor:oneparam} gives
+$\sum_JG_J(x)^2m_J(x)=\tfrac13|V_x|$. Finally $\int|V_x|\dd x=|V|$
+(\texttt{MeasureTheory.Measure.prod\_apply}). Each $\int G_J^2m_J$ is at most the finite total, so
+the real integrals agree with the extended ones
+(\texttt{MeasureTheory.integral\_eq\_lintegral\_of\_nonneg\_ae}).
+\end{proof}
+
+\begin{proposition}[\paperref{Proposition 5.16}]
+\label{prop:paraproduct}
+\uses{prop:paraproduct-a, lem:trilinear, def:slices, lem:coefficient-t}
+\begin{enumerate}
+\item $\sum_J\int G_J^2m_J=\tfrac13|V|$ and $A=\sum_J\sum_Ia_{I\times J}^2\langle m_J\rangle_I$.
+\item With $\kappa_J=\sum_k\sum_{|I|=2^k}a_{I\times J}b_I(m_J)\langle G_J\rangle_I$, summed by
+  scale, $\sum_J|\kappa_J|<\infty$ and $\tfrac13|V|-A=2\sum_J\kappa_J$.
+\item $A=\tfrac19|V|+\tfrac16\sum_J\sum_I|I\times J|\,t_{I\times J}\det_{I\times J}$, with the
+  inner sums taken by scale of $I$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\uses{prop:paraproduct-a, lem:trilinear, lem:coefficient-t}
+(a) is Proposition~\ref{prop:paraproduct-a}, together with $q_{I\times J}=\langle m_J\rangle_I$.
+(b) Apply Lemma~\ref{lem:trilinear} with $p=q=G_J$ and $r=m_J$, then sum over $J$ using (a).
+(c) In terms of child densities, $\langle G_J\rangle_I=|J|^{1/2}u_R$ and
+$b_I(m_J)=|I|^{1/2}\sigma_R$, and $u_R\sigma_R=q_Rt_R-\tfrac14\det_R$. Substitute into (b).
+\leannotes The first identity in (a) is Proposition~\ref{prop:paraproduct-a}. Statement (c) is
+formalized when only finitely many terms $t_R\det_R$ are nonzero
+(Theorem~\ref{thm:det-finite}), by a route that avoids (b). The general (b) and (c) involve sums
+that converge only scale by scale; they are not formalized and are not needed for any other
+result.
+\end{proof}
+
+\begin{lemma}[The cubic mixed difference]
+\label{lem:cubic-mixed}
+\lean{SFBelow.TwoParameter.cube, SFBelow.TwoParameter.isProfile_cube, SFBelow.TwoParameter.area_mul_DeltaF_cube}
+\leanok
+\uses{lem:telescope-profile, lem:coefficient-t, def:slices}
+For $\varphi(x)=x^3$, $|R|\Delta^3_R=9a_R^2q_R-\tfrac32|R|\,t_R\det_R$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:coefficient-t}
+Write the child densities as $p_{ab}=q+\epsilon_a\sigma+\delta_bu+\epsilon_a\delta_bt$ with
+$\epsilon_a,\delta_b=\pm1$. Averaging the cubes gives $\Delta^3_R=3qt^2+6\sigma ut$, and
+$\sigma u=qt-\tfrac14\det_R$. Use $a_R^2=|R|t_R^2$ (Lemma~\ref{lem:coefficient-t}). In Lean this
+is a single \texttt{ring} computation.
+\end{proof}
+
+\begin{lemma}[Bounds for $\Phi_3$]
+\label{lem:Phi3-bounds}
+\lean{SFBelow.TwoParameter.PhiF_cube_nonneg, SFBelow.TwoParameter.PhiF_cube_le_volume, SFBelow.TwoParameter.PhiF_cube_le, SFBelow.TwoParameter.tendsto_PhiF_cube_snd, SFBelow.TwoParameter.tendsto_PhiF_cube_fst, SFBelow.TwoParameter.tendsto_PhiF_cube_diag, SFBelow.TwoParameter.PhiF_cube_diag_lower}
+\leanok
+\uses{lem:telescope-profile, lem:tiling-avg}
+Let $\Phi_3(m,n)=\int(E_{m,n}\1_V)^3$. Then
+$0\le\Phi_3(m,n)\le\min\bigl(|V|,\,|V|^32^{-2(m+n)}\bigr)$. Hence, for fixed $a$ and $c$,
+$\Phi_3(a,n)$, $\Phi_3(n,c)$ and $\Phi_3(n,n)$ tend to $0$ as $n\to\infty$, and
+$\liminf_N\Phi_3(-N,-N)\ge|V|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:telescope-profile, lem:tiling-avg}
+$x^3\le x$ on $[0,1]$ and $\int E_{m,n}\1_V=|V|$. With $M=|V|2^{-m-n}\ge E_{m,n}\1_V$, also
+$x^3\le M^2x$ for $0\le x\le M$. The diagonal limit is Lemma~\ref{lem:telescope-profile}.
+\end{proof}
+
+\begin{lemma}[Sums over boxes of scales]
+\label{lem:box-sums}
+\lean{SFBelow.TwoParameter.boxSet, SFBelow.TwoParameter.sum_box_tsum_tile_eq, SFBelow.TwoParameter.exists_scale_bound, SFBelow.TwoParameter.mem_boxSet_of_abs_le}
+\leanok
+\uses{lem:tiling-avg}
+Let $B$ be the set of rectangles whose scales lie in $(a,b]\times(c,d]$. For summable
+$f\colon\cR\to\R$,
+$\sum_{m=a+1}^b\sum_{n=c+1}^d\sum_{R\in\cR_{m,n}}f(R)=\sum_R\1_B(R)f(R)$. Every finite set of
+rectangles lies in such a box.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:tiling-avg}
+As in Lemma~\ref{lem:box-bound}: write each tile sum as a sum over $\cR$ with an indicator
+(\texttt{tsum\_subtype}), exchange the finite sums with the series, and collapse with
+\texttt{Finset.sum\_ite\_eq} and \texttt{ite\_and}.
+\end{proof}
+
+\begin{theorem}[Determinant formula with finitely many terms; \paperref{Proposition 5.16(c)}]
+\label{thm:det-finite}
+\lean{SFBelow.TwoParameter.determinant_formula_finite, SFBelow.TwoParameter.lintegral_sqFunSq_of_det_finite}
+\leanok
+\uses{lem:telescope-profile, lem:cubic-mixed, lem:Phi3-bounds, lem:box-sums, lem:A-formula, lem:coefficient-t}
+Let $V$ be measurable with $|V|<\infty$, and let $\mathcal F$ be a finite set of rectangles such
+that $t_R\det_R=0$ for $R\notin\mathcal F$. Then
+\[
+A=\sum_Ra_R^2q_R=\tfrac19|V|+\tfrac16\sum_{R\in\mathcal F}|R|\,t_R\det_R .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{lem:telescope-profile, lem:cubic-mixed, lem:Phi3-bounds, lem:box-sums, lem:A-formula}
+Put $G=\sum_{R\in\mathcal F}|R|t_R\det_R$. For a box $B$ containing the scales of $\mathcal F$,
+Lemmas~\ref{lem:telescope-profile}, \ref{lem:cubic-mixed} and~\ref{lem:box-sums} give
+\[
+9\sum_{R\in B}a_R^2q_R-\tfrac32G=\Phi_3(a,c)-\Phi_3(a,d)-\Phi_3(b,c)+\Phi_3(b,d).
+\]
+Lower bound: take $b=d=n\to\infty$. By Lemma~\ref{lem:Phi3-bounds}, $9A\ge\Phi_3(a,a)+\tfrac32G$;
+letting $a=-N\to-\infty$ gives $9A\ge|V|+\tfrac32G$. Upper bound: for a finite set $s$ of
+rectangles, choose $a=c$ below the scales of $s\cup\mathcal F$. Then
+$9\sum_{R\in s}a_R^2q_R\le|V|+\tfrac32G+\Phi_3(n,n)$ for all large $n$, and $\Phi_3(n,n)\to0$.
+Hence $9A\le|V|+\tfrac32G$ (\texttt{Summable.tsum\_le\_of\_sum\_le}).
+\end{proof}
+
+\begin{lemma}[Unions of two products]
+\label{lem:two-products}
+\lean{SFBelow.TwoParameter.minor, SFBelow.TwoParameter.density_union_prod, SFBelow.TwoParameter.det_union_prod, SFBelow.TwoParameter.minor_eq_zero_of_left, SFBelow.TwoParameter.minor_eq_zero_of_right, SFBelow.TwoParameter.minor_eq_zero_of_eq, SFBelow.TwoParameter.density_children_eq_of_int}
+\leanok
+\uses{def:slices, lem:interval-density}
+Let $V=(A_1\times B_1)\cup(A_2\times B_2)$ with $A_2,B_2$ measurable and $B_1\cap B_2=\emptyset$.
+Then $q_{I\times J}(V)=q_I(A_1)q_J(B_1)+q_I(A_2)q_J(B_2)$, and
+\[
+\det_{I\times J}=\mu(A_1,A_2;I)\,\mu(B_1,B_2;J),\qquad
+\mu(A_1,A_2;I)=q_{I_-}(A_1)q_{I_+}(A_2)-q_{I_-}(A_2)q_{I_+}(A_1).
+\]
+The minor $\mu(A_1,A_2;I)$ vanishes if one half of $I$ misses $A_1\cup A_2$, or if
+$q_{I_-}(A_i)=q_{I_+}(A_i)$ for $i=1,2$. The latter holds when $|I|\le1$ and $A_1,A_2$ are
+intervals with integer endpoints.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:interval-density}
+$V\cap(I\times J)$ is the disjoint union of $(A_1\cap I)\times(B_1\cap J)$ and
+$(A_2\cap I)\times(B_2\cap J)$, and the measure of a product is the product of the measures.
+The factorization of $\det$ is then a \texttt{ring} identity. The vanishing statements follow
+from Lemma~\ref{lem:interval-density}.
+\end{proof}
+
+\begin{lemma}[The minors of Example 5.19]
+\label{lem:example-minors}
+\lean{SFBelow.TwoParameter.minor_x_eq_zero, SFBelow.TwoParameter.minor_y_eq_zero, SFBelow.TwoParameter.exampleSet, SFBelow.TwoParameter.exampleRects, SFBelow.TwoParameter.example_det_support, SFBelow.TwoParameter.example_det_sum}
+\leanok
+\uses{lem:two-products, lem:interval-density}
+For $A_1=[3,7)$ and $A_2=[4,6)$, $\mu(A_1,A_2;I)=0$ unless $I\in\{[4,8),[0,8)\}$. For
+$B_1=[0,2)$ and $B_2=[3,5)$, $\mu(B_1,B_2;J)=0$ unless $J\in\{[0,4),[0,8)\}$. Over the four
+remaining rectangles,
+$\sum|R|\,t_R\det_R=0-\tfrac18-\tfrac18-\tfrac1{16}=-\tfrac5{16}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:two-products, lem:interval-density}
+If $|I|\le1$, use the integer endpoints. Otherwise let $c$ be the midpoint of $I$. If $c\le3$
+the left half of $I$ misses $[3,7)\supseteq[4,6)$, and if $c\ge7$ the right half does.
+Otherwise $c=(2k+1)2^e\in\{4,5,6\}$ (Lemma~\ref{lem:interval-density}(d)), which forces
+$I\in\{[4,6),[4,8),[0,8)\}$. For $I=[4,6)$ all four densities equal $1$ and the minor vanishes.
+The $y$-side is the same with $0<c<5$. This leaves $J\in\{[0,2),[2,4),[0,4),[0,8)\}$, and the
+minors of $[0,2)$ and $[2,4)$ vanish. The minors are $-\tfrac12,\tfrac18$ for $I=[4,8),[0,8)$
+and $\tfrac12,\tfrac18$ for $J=[0,4),[0,8)$. The values of $t_R$ are
+$0,\tfrac1{16},-\tfrac1{16},-\tfrac1{16}$ for $[4,8)\times[0,4)$, $[4,8)\times[0,8)$,
+$[0,8)\times[0,4)$ and $[0,8)\times[0,8)$. These are evaluated with \texttt{norm\_num}.
+\end{proof}
+
+\begin{example}[\paperref{Example 5.19}]
+\label{ex:below}
+\lean{SFBelow.TwoParameter.example_below, SFBelow.TwoParameter.volume_example}
+\leanok
+\uses{thm:det-finite, lem:example-minors}
+For $V=([3,7)\times[0,2))\cup([4,6)\times[3,5))$, $|V|=12$ and $A=\tfrac{41}{32}$, i.e.
+$A=\tfrac{41}{384}|V|<\tfrac19|V|$.
+\end{example}
+
+\begin{proof}
+\leanok
+\uses{thm:det-finite, lem:example-minors}
+By Theorem~\ref{thm:det-finite} with the four rectangles of Lemma~\ref{lem:example-minors},
+$A=\tfrac{12}9+\tfrac16\bigl(-\tfrac5{16}\bigr)=\tfrac{41}{32}$. This matches the paper's value
+$\sum_R|R|t_R\det_R=6(\tfrac{41}{32}-\tfrac{12}9)=-\tfrac5{16}$. The paper computes $A$ directly,
+which involves infinitely many rectangles with a side of length at least $16$, summed as
+geometric series. The determinant formula reduces this to four rectangles.
+\end{proof}
+
+\begin{corollary}[Bounds for the best constant]
+\label{cor:best-constant}
+\lean{SFBelow.TwoParameter.bestConstant, SFBelow.TwoParameter.bestConstant_ge, SFBelow.TwoParameter.bestConstant_le, SFBelow.TwoParameter.bestConstant_bounds}
+\leanok
+\uses{thm:S, ex:below}
+The best constant $c_*=\inf_V|V|^{-1}\int_V(S\1_V)^2$ satisfies
+$\tfrac{64}{2025}\le c_*\le\tfrac{41}{384}$.
+\end{corollary}
+
+\begin{proof}
+\leanok
+\uses{thm:S, ex:below}
+The lower bound is Theorem~\ref{thm:S}. The upper bound is Example~\ref{ex:below}, since
+$\tfrac{41}{32}/12=\tfrac{41}{384}$.
+\end{proof}
+
+% =====================================================================
+\chapter{Material not targeted}
+\label{ch:not-targeted}
+
+The following parts of the paper are not part of the dependency graph.
+\begin{itemize}
+\item \paperref{Section 6}: the history of the Stein--Weiss distribution identity, the
+  open questions (the sharp two-parameter constant, $d\ge3$ parameters, the Haar shift
+  bounds), and the basic properties of the Haar shift $T$: $T^*=-T$, $T^2=-I$,
+  $\ip{T\1_V}{\1_V}=0$, and $(T\1_I)\1_I=0$. These properties could be formalized as warm-up
+  exercises. Saying that $T$ extends to an isometry of $L^2(\R)$ requires completeness of the
+  Haar system in $L^2(\R)$, which is not in Mathlib.
+\item The numerical observations in the remark at the end of \paperref{Section 5}.
+\item The exponent variant $x^{2+\gamma}$ in the remark after \paperref{Section 5.4}.
+\item The $A_\infty$ generalization in the remark after \paperref{Theorem 4.16}.
+\end{itemize}
+
+% =====================================================================
+%  END CONTENT
+% =====================================================================
+
+\appendix
+
+\chapter{The Lean project}
+\label{app:skeleton}
+
+The repository containing this blueprint is a Lake project:
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Contents \\
+\midrule
+\texttt{lakefile.toml}, \texttt{lean-toolchain}, \texttt{lake-manifest.json} & Lean v4.34.1, Mathlib \texttt{v4.34.1} \\
+\texttt{SFBelow.lean} & root module importing everything \\
+\texttt{SFBelow/Infrastructure.lean} & Chapter~\ref{ch:infrastructure} \\
+\texttt{SFBelow/CalderonZygmund.lean} & Theorem~\ref{thm:CZ} and Lemmas~\ref{lem:cz-differentiation}--\ref{lem:duality-four} \\
+\texttt{SFBelow/Martingale.lean} & Chapter~\ref{ch:martingales} \\
+\texttt{SFBelow/WeightedDyadic.lean} & Chapter~\ref{ch:weighted-dyadic} \\
+\texttt{SFBelow/Wavelet.lean} & Chapter~\ref{ch:wavelets}: setting, basic lemmas \\
+\texttt{SFBelow/Wavelet/Kernel.lean} & kernel bounds, uniform $L^4$ bound (Lemma 4.5) \\
+\texttt{SFBelow/Wavelet/Projection.lean} & projection bounds (Lemma 4.5) \\
+\texttt{SFBelow/Wavelet/Triple.lean} & triple integrals (proof of Lemma 4.8) \\
+\texttt{SFBelow/Wavelet/Cubic.lean} & cubic estimate (Lemma 4.8) \\
+\texttt{SFBelow/Wavelet/LowerBound.lean} & Lemma 4.12, master inequality, Theorem 4.2 \\
+\texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.19 \\
+\texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.20, Theorem 4.16 \\
+\texttt{SFBelow/TwoParameter/Basic.lean} & Sections~6.1--6.2 (rectangles, densities) \\
+\texttt{SFBelow/TwoParameter/LocalInequality.lean} & Section~6.3 (Lemma 5.8) \\
+\texttt{SFBelow/TwoParameter/Telescope.lean} & Section~6.2 (Lemma 5.6, general profiles) \\
+\texttt{SFBelow/TwoParameter/Main.lean} & Section~6.4 (Theorem 5.1) \\
+\texttt{SFBelow/TwoParameter/OneParameter.lean} & Chapter~\ref{ch:sharpness} (Corollary 5.13) \\
+\texttt{SFBelow/TwoParameter/Determinant.lean} & Chapter~\ref{ch:sharpness} (Proposition 5.16(c)) \\
+\texttt{SFBelow/TwoParameter/Trilinear.lean} & Chapter~\ref{ch:sharpness} (Lemma 5.12) \\
+\texttt{SFBelow/TwoParameter/Sharpness.lean} & Chapter~\ref{ch:sharpness} \\
+\texttt{scripts/CheckAxioms.lean} & prints the axioms of the main theorems \\
+\texttt{blueprint/src/part*.tex}, \texttt{blueprint/assemble.py} & sources of this blueprint \\
+\bottomrule
+\end{tabular}
+\end{center}
+The manifest pins Mathlib to commit \texttt{d13f23b} (tag \texttt{v4.34.1}). After installing
+\texttt{elan}, the project is built with \texttt{lake exe cache get}, which downloads the
+compiled Mathlib, followed by \texttt{lake build}. The axioms of the main theorems are
+printed by \texttt{lake env lean scripts/CheckAxioms.lean}. This document is regenerated
+from \texttt{blueprint/src} and the Lean sources by \texttt{python3 blueprint/assemble.py}.
+
+Every non-Mathlib name used in a \verb|\lean{...}| command of this blueprint is declared in
+these files, and all definitions are complete. Every proof is complete: the project contains
+no \texttt{sorry}, and \texttt{lake build} finishes without warnings. The source files
+follow.
+
+{\scriptsize
+%%SKELETON%%
+}
+
+\chapter{Mathlib declarations used}
+\label{app:mathlib}
+
+All names below were checked against the same Mathlib version. Mathlib renames
+declarations from time to time, so they should be re-checked when the project is updated.
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}p{0.64\textwidth}p{0.32\textwidth}@{}}
+\toprule
+Mathlib declaration & Used for \\
+\midrule
+\texttt{MeasureTheory.condExp} and lemmas of Thm.~\ref{thm:mathlib-condexp} & martingales (Ch.~\ref{ch:martingales}, \ref{ch:weighted-dyadic}) \\
+\texttt{MeasureTheory.Integrable.tendsto\_ae\_condExp} & L\'evy upward theorem \\
+\texttt{MeasureTheory.Filtration}, \texttt{MeasureTheory.Martingale} & filtrations \\
+\texttt{Besicovitch.ae\_tendsto\_measure\_inter\_div} & dyadic differentiation \\
+\texttt{Vitali.exists\_disjoint\_subfamily\_covering\_enlargement\_closedBall} & Vitali selection \\
+\texttt{Real.volume\_pi\_closedBall}, \texttt{MeasureTheory.Measure.pi\_pi} & volumes of cubes \\
+\texttt{MeasureTheory.withDensity\_absolutelyContinuous} & weights \\
+\texttt{ENNReal.lintegral\_mul\_le\_Lp\_mul\_Lq}, \texttt{MeasureTheory.integral\_mul\_le\_Lp\_mul\_Lq\_of\_nonneg} & Cauchy--Schwarz/H\"older \\
+\texttt{NNReal.inner\_le\_Lp\_mul\_Lq\_tsum}, \texttt{NNReal.Lp\_add\_le\_tsum} & H\"older/Minkowski for sums \\
+\texttt{MeasureTheory.lintegral\_tsum}, \texttt{lintegral\_iSup}, \texttt{lintegral\_liminf\_le} & Tonelli, monotone convergence, Fatou \\
+\texttt{MeasureTheory.tendsto\_integral\_of\_dominated\_convergence} & dominated convergence \\
+\texttt{MeasureTheory.ofReal\_integral\_eq\_lintegral\_ofReal} & real vs.\ extended integrals \\
+\texttt{MeasureTheory.integral\_iUnion}, \texttt{MeasureTheory.lintegral\_iUnion} & countable partitions \\
+\texttt{MeasureTheory.integral\_prod\_mul}, \texttt{MeasureTheory.lintegral\_prod\_mul} & Fubini for products \\
+\texttt{ENNReal.tsum\_eq\_iSup\_nat}, \texttt{ENNReal.tsum\_prod}, \texttt{ENNReal.tsum\_comp\_le\_tsum\_of\_injective} & $\ennr$-valued series \\
+\texttt{Summable.tsum\_add\_tsum\_compl} & splitting series \\
+\texttt{HilbertBasis}, \texttt{HilbertBasis.tsum\_inner\_mul\_inner}, \texttt{HilbertBasis.orthonormal} & wavelet bases \\
+\texttt{Orthonormal.tsum\_inner\_products\_le}, \texttt{MeasureTheory.L2.inner\_def} & Bessel, $L^2$ inner product \\
+\texttt{MeasureTheory.tendstoInMeasure\_of\_tendsto\_eLpNorm}, \texttt{TendstoInMeasure.exists\_seq\_tendsto\_ae} & a.e.\ subsequences \\
+\texttt{integrable\_one\_add\_norm}, \texttt{Real.summable\_nat\_rpow\_inv} & tails and lattice sums \\
+\texttt{antitoneOn\_of\_hasDerivWithinAt\_nonpos}, \texttt{antitoneOn\_of\_deriv\_nonpos} & Lemma~\ref{lem:sym-taylor} \\
+\texttt{hasDerivAt\_of\_hasDerivAt\_of\_ne}, \texttt{HasDerivAt.congr\_of\_eventuallyEq} & calculus of $\Psi$ at $0$ \\
+\texttt{MeasureTheory.hasSum\_integral\_iUnion}, \texttt{MeasureTheory.setIntegral\_union}, \texttt{MeasureTheory.setIntegral\_congr\_fun}, \texttt{MeasureTheory.setIntegral\_const} & integrals over the tiling (Lemma 5.6) \\
+\texttt{MeasureTheory.lintegral\_iUnion}, \texttt{MeasureTheory.setLIntegral\_congr\_fun}, \texttt{MeasureTheory.setLIntegral\_const}, \texttt{MeasureTheory.measure\_iUnion} & $\int E_{m,n}\1_V=|V|$ \\
+\texttt{Int.measurable\_floor}, \texttt{measurable\_of\_countable}, \texttt{MeasureTheory.hasFiniteIntegral\_iff\_ofReal}, \texttt{MeasureTheory.Integrable.mono'} & measurability and integrability of $E_{m,n}\1_V$ \\
+\texttt{MeasureTheory.Measure.volume\_eq\_prod}, \texttt{MeasureTheory.Measure.prod\_prod}, \texttt{Real.volume\_Ico}, \texttt{Int.floor\_eq\_iff}, \texttt{Int.leInduction} & rectangles, dyadic intervals, telescoping \\
+\texttt{MeasureTheory.setIntegral\_le\_integral}, \texttt{ENNReal.tendsto\_toReal}, \texttt{tendsto\_neg\_atTop\_atBot}, \texttt{tendsto\_natCast\_atTop\_atTop} & Lemma 5.6(ii) \\
+\texttt{orthonormal\_iff\_ite}, \texttt{Orthonormal.inner\_products\_summable}, \texttt{MeasureTheory.MemLp.coeFn\_toLp}, \texttt{MeasureTheory.memLp\_indicator\_const}, \texttt{RCLike.inner\_apply} & Bessel's inequality in $L^2(\R^2)$ \\
+\texttt{MeasureTheory.integral\_prod\_mul}, \texttt{Int.floor\_div\_natCast}, \texttt{Set.indicator\_prod\_one}, \texttt{Set.inter\_indicator\_one} & Haar orthonormality, $a_R=|R|^{1/2}t_R$ \\
+\texttt{tsum\_subtype}, \texttt{Summable.tsum\_finsetSum}, \texttt{Summable.tsum\_le\_tsum}, \texttt{summable\_sum}, \texttt{Finset.sum\_ite\_eq}, \texttt{ENNReal.ofReal\_tsum\_of\_nonneg} & the box bound \\
+\texttt{ge\_of\_tendsto}, \texttt{Filter.Tendsto.const\_mul\_atTop\_of\_neg}, \texttt{Filter.tendsto\_atTop\_add\_const\_left} & limits in Theorem 5.1 \\
+\texttt{closedBall\_prod\_same}, \texttt{Real.volume\_closedBall}, \texttt{MeasureTheory.measure\_sdiff}, \texttt{ENNReal.tendsto\_toReal\_iff}, \texttt{tendsto\_rpow\_atBot\_of\_base\_gt\_one}, \texttt{tendsto\_of\_tendsto\_of\_tendsto\_of\_le\_of\_le} & dyadic differentiation in $\R\times\R$ \\
+\texttt{Real.rpow\_add}, \texttt{Real.rpow\_add'}, \texttt{Real.rpow\_mul}, \texttt{Real.rpow\_neg}, \texttt{Real.rpow\_intCast}, \texttt{Real.sqrt\_div} & Lemma 5.6(i) \\
+\texttt{Real.hasDerivAt\_sqrt}, \texttt{Real.strictConcaveOn\_sqrt} & calculus of $\Psi$, concavity \\
+\texttt{VitaliFamily.ae\_tendsto\_average} & Lebesgue differentiation of $L^1$ functions \\
+\texttt{HasSum.of\_nat\_of\_neg\_add\_one}, \texttt{Equiv.sigmaFiberEquiv}, \texttt{ENNReal.tsum\_sigma'}, \texttt{ENNReal.tsum\_prod'} & one-parameter telescope, product sets \\
+\texttt{MeasureTheory.measurable\_measure\_prodMk\_left}, \texttt{measurable\_prodMk\_left}, \texttt{MeasureTheory.Measure.prod\_apply}, \texttt{MeasureTheory.ae\_lt\_top}, \texttt{MeasureTheory.integral\_eq\_lintegral\_of\_nonneg\_ae} & slices (Prop.~5.16(a)) \\
+\texttt{summable\_of\_ne\_finset\_zero}, \texttt{tsum\_eq\_sum}, \texttt{Summable.sum\_le\_tsum}, \texttt{Summable.tsum\_le\_of\_sum\_le}, \texttt{Set.indicator\_le\_self'}, \texttt{ite\_and}, \texttt{squeeze\_zero} & determinant formula \\
+\texttt{Set.Ico\_inter\_Ico}, \texttt{Set.prod\_inter\_prod}, \texttt{Set.union\_inter\_distrib\_right}, \texttt{Set.disjoint\_prod}, \texttt{Finset.single\_le\_sum} & Example 5.19 \\
+\texttt{MeasureTheory.Integrable.exists\_hasCompactSupport\_integral\_sub\_le}, \texttt{HasCompactSupport.uniformContinuous\_of\_continuous}, \texttt{Metric.uniformContinuous\_iff}, \texttt{Continuous.integrable\_of\_hasCompactSupport} & $L^1$ convergence of dyadic averages \\
+\texttt{MeasureTheory.norm\_setIntegral\_le\_of\_norm\_le\_const\_ae'}, \texttt{MeasureTheory.enorm\_integral\_le\_lintegral\_enorm}, \texttt{MeasureTheory.integral\_norm\_eq\_lintegral\_enorm}, \texttt{MeasureTheory.abs\_integral\_le\_integral\_abs} & bounds for dyadic averages \\
+\texttt{MeasureTheory.condExp\_const}, \texttt{MeasureTheory.Integrable.of\_bound}, \texttt{MeasureTheory.Integrable.bdd\_mul}, \texttt{IsCompact.exists\_bound\_of\_continuousOn}, \texttt{ENNReal.tendsto\_ofReal}, \texttt{tendsto\_atTop\_iSup}, \texttt{tendsto\_nhds\_unique}, \texttt{Monotone.map\_iSup\_of\_continuousAt} & Theorem 2.1, second moments \\
+\texttt{Nat.findGreatest\_spec}, \texttt{Nat.le\_findGreatest}, \texttt{Real.HolderConjugate.two\_two}, \texttt{ENNReal.mul\_rpow\_of\_nonneg}, \texttt{MeasureTheory.lintegral\_inter\_add\_sdiff}, \texttt{MeasureTheory.setLIntegral\_measure\_zero}, \texttt{MeasureTheory.measure\_eq\_zero\_iff\_ae\_notMem}, \texttt{MeasureTheory.setLIntegral\_mono'}, \texttt{MeasureTheory.lintegral\_indicator\_one}, \texttt{pow\_unbounded\_of\_one\_lt} & Theorem 3.1 \\
+\texttt{MeasurableSpace.comap\_comp}, \texttt{MeasurableSpace.measurableSet\_comap}, \texttt{comap\_measurable}, \texttt{Int.floor\_div\_natCast}, \texttt{MeasureTheory.integrable\_smul\_measure}, \texttt{MeasureTheory.Measure.absolutelyContinuous\_smul}, \texttt{MeasureTheory.Measure.smul\_absolutelyContinuous}, \texttt{MeasureTheory.integral\_smul\_measure}, \texttt{MeasureTheory.Measure.restrict\_smul}, \texttt{MeasureTheory.integral\_iUnion} & the local dyadic martingale \\
+\texttt{MeasureTheory.ae\_le\_eLpNormEssSup}, \texttt{MeasureTheory.eLpNormEssSup\_le\_eLpNorm\_top}, \texttt{MeasureTheory.memLp\_one\_iff\_integrable}, \texttt{squeeze\_zero\_norm}, \texttt{Filter.prod\_atTop\_atTop\_eq}, \texttt{abs\_add\_three} & Lemma 5.12 \\
+\texttt{ENNReal.Lp\_add\_le}, \texttt{MeasureTheory.Lp.eLpNorm\_lim\_le\_liminf\_eLpNorm}, \texttt{MeasureTheory.lintegral\_iSup\_directed}, \texttt{MeasureTheory.Lp.tendsto\_Lp\_iff\_tendsto\_eLpNorm'}, \texttt{MeasureTheory.TendstoInMeasure.exists\_seq\_tendsto\_ae'}, \texttt{MeasureTheory.Lp.eLpNorm\_le\_of\_ae\_tendsto}, \texttt{MeasureTheory.MemLp.mono\_exponent\_of\_measure\_support\_ne\_top} & Lemma 4.5, Minkowski for series \\
+\texttt{MeasureTheory.Measure.integral\_comp\_inv\_smul}, \texttt{MeasureTheory.integral\_sub\_right\_eq\_self}, \texttt{MeasureTheory.memLp\_two\_iff\_integrable\_sq}, \texttt{MeasureTheory.MemLp.integrable\_norm\_rpow}, \texttt{MeasureTheory.MemLp.integrable\_mul}, \texttt{MeasureTheory.integral\_finsetSum}, \texttt{sum\_le\_hasSum}, \texttt{Finset.sum\_fiberwise\_of\_maps\_to} & Section 4: rescaling, finite wavelet sums \\
+\texttt{MeasureTheory.lintegral\_rpow\_eq\_lintegral\_meas\_lt\_mul}, \texttt{MeasureTheory.lintegral\_lintegral\_swap}, \texttt{integral\_rpow}, \texttt{integral\_Ioi\_rpow\_of\_lt}, \texttt{MeasureTheory.mul\_meas\_ge\_le\_pow\_eLpNorm'}, \texttt{MeasureTheory.mul\_meas\_ge\_le\_lintegral\textsubscript{0}}, \texttt{MeasureTheory.lintegral\_iSup'} & layer cake, Chebyshev, Marcinkiewicz, duality \\
+\texttt{MeasureTheory.integral\_tsum}, \texttt{MeasureTheory.lintegral\_tsum}, \texttt{enorm\_tsum\_le\_tsum\_enorm}, \texttt{tsum\_eq\_single}, \texttt{MeasureTheory.AEStronglyMeasurable.integral\_prod\_right'}, \texttt{MeasureTheory.AEStronglyMeasurable.comp\_snd}, \texttt{MeasureTheory.integral\_integral\_swap}, \texttt{MeasureTheory.Integrable.mul\_prod}, \texttt{MeasureTheory.Measure.map\_addHaar\_smul}, \texttt{MeasureTheory.Measure.pi\_of\_empty}, \texttt{MeasureTheory.lintegral\_dirac}, \texttt{exists\_rat\_btwn} & Calder\'on--Zygmund decomposition, weak type $(1,1)$, Theorem~\ref{thm:CZ} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Not in Mathlib (September 2026): the Calder\'on--Zygmund theorem, the Calder\'on--Zygmund
+decomposition, and the Marcinkiewicz interpolation theorem (Theorem~\ref{thm:CZ}); and
+completeness of the Haar system and of wavelet systems (not needed).
+
+\end{document}

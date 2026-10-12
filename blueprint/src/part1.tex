@@ -1,0 +1,959 @@
+% =====================================================================
+%  SFBelow-Blueprint.tex
+%
+%  Blueprint for the Lean 4 / Mathlib formalization of
+%     C. Giannitsi and M. T. Lacey,
+%     "Localized Lower Bounds for Square Functions of Indicator Functions"
+%  (source: SFBelow/main.tex and SFBelow/twoParameter.tex).
+%
+%  The file compiles stand-alone with pdflatex.  It is organised so that it
+%  can be split into a leanblueprint project
+%  (https://github.com/PatrickMassot/leanblueprint):
+%     * the block marked  PRINT MACROS   -> blueprint/src/macros/print.tex
+%     * the block marked  COMMON MACROS  -> blueprint/src/macros/common.tex
+%     * everything between  BEGIN CONTENT / END CONTENT
+%                                         -> blueprint/src/content.tex
+%  In the web version, \lean, \leanok, \mathlibok, \uses, \proves,
+%  \notready are provided by the plasTeX blueprint plugin and the PRINT
+%  MACROS block must be omitted.
+%
+%  Every non-Mathlib name in a \lean{...} command is declared in the Lean
+%  project in this folder (lakefile.toml, SFBelow.lean, SFBelow/*.lean),
+%  reproduced in Appendix A; `lake build` type-checks it.  Every Mathlib
+%  name marked \mathlibok was checked against Mathlib of September 2026.
+% =====================================================================
+\documentclass[11pt]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+  \geometry{left=2.5cm,right=2.5cm,top=2.8cm,bottom=2.8cm}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bbm}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=magenta,urlcolor=cyan]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+%  PRINT MACROS  (leanblueprint: macros/print.tex).  Visible versions of
+%  the blueprint annotations, so that the PDF shows Lean names and the
+%  dependency information.
+% ---------------------------------------------------------------------
+\definecolor{bpblue}{RGB}{0,84,147}
+\definecolor{bpgreen}{RGB}{0,120,60}
+\newcommand{\bptag}[2][bpblue]{\leavevmode{\footnotesize\color{#1}[#2]}\ }
+\ExplSyntaxOn
+\NewDocumentCommand{\lean}{m}
+  {\bptag{Lean:~\clist_map_inline:nn{#1}{\lname{##1}\space}\unskip}}
+\NewDocumentCommand{\uses}{m}
+  {\bptag[gray]{uses:~\clist_map_inline:nn{#1}{\ref{##1}\space}\unskip}}
+\NewDocumentCommand{\proves}{m}
+  {\bptag[gray]{proves:~\clist_map_inline:nn{#1}{\ref{##1}\space}\unskip}}
+\ExplSyntaxOff
+\newcommand{\leanok}{\bptag[bpgreen]{\textsf{formalized}}}
+\newcommand{\mathlibok}{\bptag[bpgreen]{\textsf{in Mathlib}}}
+\newcommand{\notready}{\bptag[red]{\textsf{not ready}}}
+\newcommand{\discussion}[1]{}
+
+% ---------------------------------------------------------------------
+%  COMMON MACROS  (leanblueprint: macros/common.tex)
+% ---------------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ennr}{[0,\infty]}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\leannotes}{\par\smallskip\noindent\textit{Formalization notes.}\ }
+\newcommand{\paperref}[1]{{\normalfont[paper, #1]}}
+% Lean/Mathlib identifiers, typeset with line breaks allowed at `.' and `_'
+% (raw underscores allowed).  For the plasTeX web version one may use
+% \newcommand{\lname}[1]{\texttt{#1}} instead.
+\urlstyle{tt}
+\renewcommand{\UrlFont}{\upshape\ttfamily}
+\newcommand{\lname}[1]{\nolinkurl{#1}}
+\setlength{\emergencystretch}{4em}
+
+% ---------------------------------------------------------------------
+%  Unicode characters occurring in the Lean listing of Appendix A
+% ---------------------------------------------------------------------
+\DeclareUnicodeCharacter{02E2}{\ensuremath{^{s}}}
+\DeclareUnicodeCharacter{0393}{\ensuremath{\Gamma}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\DeclareUnicodeCharacter{039B}{\ensuremath{\Lambda}}
+\DeclareUnicodeCharacter{03A6}{\ensuremath{\Phi}}
+\DeclareUnicodeCharacter{03A8}{\ensuremath{\Psi}}
+\DeclareUnicodeCharacter{03A9}{\ensuremath{\Omega}}
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+\DeclareUnicodeCharacter{03B7}{\ensuremath{\eta}}
+\DeclareUnicodeCharacter{03B8}{\ensuremath{\theta}}
+\DeclareUnicodeCharacter{03B9}{\ensuremath{\iota}}
+\DeclareUnicodeCharacter{03BA}{\ensuremath{\kappa}}
+\DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+\DeclareUnicodeCharacter{03BC}{\ensuremath{\mu}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{03C4}{\ensuremath{\tau}}
+\DeclareUnicodeCharacter{03C6}{\ensuremath{\varphi}}
+\DeclareUnicodeCharacter{03C8}{\ensuremath{\psi}}
+\DeclareUnicodeCharacter{03C9}{\ensuremath{\omega}}
+\DeclareUnicodeCharacter{1D50}{\ensuremath{^{m}}}
+\DeclareUnicodeCharacter{1D62}{\ensuremath{_{i}}}
+\DeclareUnicodeCharacter{2016}{\ensuremath{\|}}
+\DeclareUnicodeCharacter{2022}{\ensuremath{\bullet}}
+\DeclareUnicodeCharacter{2074}{\ensuremath{^{4}}}
+\DeclareUnicodeCharacter{207B}{\ensuremath{^{-}}}
+\DeclareUnicodeCharacter{207F}{\ensuremath{^{n}}}
+\DeclareUnicodeCharacter{2080}{\ensuremath{_{0}}}
+\DeclareUnicodeCharacter{2081}{\ensuremath{_{1}}}
+\DeclareUnicodeCharacter{2082}{\ensuremath{_{2}}}
+\DeclareUnicodeCharacter{2083}{\ensuremath{_{3}}}
+\DeclareUnicodeCharacter{2113}{\ensuremath{\ell}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+\DeclareUnicodeCharacter{211D}{\ensuremath{\mathbb{R}}}
+\DeclareUnicodeCharacter{2124}{\ensuremath{\mathbb{Z}}}
+\DeclareUnicodeCharacter{2131}{\ensuremath{\mathcal{F}}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2202}{\ensuremath{\partial}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{220F}{\ensuremath{\prod}}
+\DeclareUnicodeCharacter{2211}{\ensuremath{\sum}}
+\DeclareUnicodeCharacter{221A}{\ensuremath{\surd}}
+\DeclareUnicodeCharacter{221E}{\ensuremath{\infty}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+\DeclareUnicodeCharacter{2228}{\ensuremath{\vee}}
+\DeclareUnicodeCharacter{2229}{\ensuremath{\cap}}
+\DeclareUnicodeCharacter{222A}{\ensuremath{\cup}}
+\DeclareUnicodeCharacter{222B}{\ensuremath{\int}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\ge}}
+\DeclareUnicodeCharacter{2286}{\ensuremath{\subseteq}}
+\DeclareUnicodeCharacter{22A4}{\ensuremath{\top}}
+\DeclareUnicodeCharacter{22C3}{\ensuremath{\bigcup}}
+\DeclareUnicodeCharacter{230A}{\ensuremath{\lfloor}}
+\DeclareUnicodeCharacter{230B}{\ensuremath{\rfloor}}
+\DeclareUnicodeCharacter{27E8}{\ensuremath{\langle}}
+\DeclareUnicodeCharacter{27E9}{\ensuremath{\rangle}}
+\DeclareUnicodeCharacter{2A05}{\ensuremath{\sqcap}}
+\DeclareUnicodeCharacter{2A06}{\ensuremath{\bigsqcup}}
+\DeclareUnicodeCharacter{1D4AC}{\ensuremath{\mathcal{Q}}}
+\DeclareUnicodeCharacter{1D4AE}{\ensuremath{\mathcal{S}}}
+\DeclareUnicodeCharacter{1D4DD}{\ensuremath{\mathcal{N}}}
+\DeclareUnicodeCharacter{1D53C}{\ensuremath{\mathbb{E}}}
+\DeclareUnicodeCharacter{1D4D8}{\ensuremath{\mathcal{I}}}
+\DeclareUnicodeCharacter{00AC}{\ensuremath{\neg}}
+\DeclareUnicodeCharacter{00B2}{\ensuremath{^{2}}}
+\DeclareUnicodeCharacter{00B3}{\ensuremath{^{3}}}
+\DeclareUnicodeCharacter{00B9}{\ensuremath{^{1}}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{00BD}{\ensuremath{\tfrac12}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{03C1}{\ensuremath{\rho}}
+\DeclareUnicodeCharacter{1DA0}{\ensuremath{^{f}}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{21A6}{\ensuremath{\mapsto}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{2193}{\ensuremath{\downarrow}}
+\DeclareUnicodeCharacter{2209}{\ensuremath{\notin}}
+\DeclareUnicodeCharacter{2218}{\ensuremath{\circ}}
+\DeclareUnicodeCharacter{25B8}{\ensuremath{\blacktriangleright}}
+\DeclareUnicodeCharacter{03A3}{\ensuremath{\Sigma}}
+\DeclareUnicodeCharacter{2205}{\ensuremath{\emptyset}}
+\DeclareUnicodeCharacter{2091}{\ensuremath{_e}}
+\DeclareUnicodeCharacter{22A2}{\ensuremath{\vdash}}
+\DeclareUnicodeCharacter{1D9C}{\ensuremath{^{c}}}
+\DeclareUnicodeCharacter{208A}{\ensuremath{_+}}
+\DeclareUnicodeCharacter{2191}{\ensuremath{\uparrow}}
+\DeclareUnicodeCharacter{1D56}{\ensuremath{^p}}
+\DeclareUnicodeCharacter{21D1}{\ensuremath{\Uparrow}}
+\DeclareUnicodeCharacter{2308}{\ensuremath{\lceil}}
+\DeclareUnicodeCharacter{2309}{\ensuremath{\rceil}}
+\DeclareUnicodeCharacter{2084}{\ensuremath{_4}}
+\DeclareUnicodeCharacter{2085}{\ensuremath{_5}}
+\DeclareUnicodeCharacter{2086}{\ensuremath{_6}}
+\DeclareUnicodeCharacter{2243}{\ensuremath{\simeq}}
+\DeclareUnicodeCharacter{211A}{\ensuremath{\mathbb{Q}}}
+\DeclareUnicodeCharacter{2070}{\ensuremath{^0}}
+\DeclareUnicodeCharacter{21D2}{\ensuremath{\Rightarrow}}
+\DeclareUnicodeCharacter{2297}{\ensuremath{\otimes}}
+
+\title{Blueprint for the Lean formalization of\\[4pt]
+\emph{Localized Lower Bounds for Square Functions\\ of Indicator Functions}\\[4pt]
+\large by Christina Giannitsi and Michael T. Lacey}
+\author{Blueprint prepared from \texttt{SFBelow/main.tex} and \texttt{SFBelow/twoParameter.tex}}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+%  BEGIN CONTENT
+% =====================================================================
+
+\chapter{Overview and formalization plan}
+\label{ch:overview}
+
+This blueprint breaks the arguments of the paper into a dependency graph of
+definitions, lemmas and theorems, each small enough to be formalized
+separately in Lean~4 with Mathlib. References of the form
+\paperref{Theorem 2.1} point to the numbering of the paper. Every node has
+a proposed Lean name (\verb|\lean{...}|). Nodes that already exist in Mathlib
+are marked \mathlibok. All other names are declared, with type-checked statements,
+in the Lean project \texttt{SFBelow} described in Appendix~\ref{app:skeleton}.
+
+\section{The results to be formalized}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Paper & Blueprint & External input \\
+\midrule
+Martingale identity, constant $1/3$ & Thm.~2.1 & Thm.~\ref{thm:mart}, \ref{thm:mart-sharp} & none \\
+Weighted dyadic bound, $c=1/(32\cdot 384^2)$ & Thm.~3.1 & Thm.~\ref{thm:weighted-dyadic} & none \\
+Wavelet lower bound & Thm.~4.2 & Thm.~\ref{thm:wave} & Calder\'on--Zygmund (Thm.~\ref{thm:CZ}, proved here) \\
+Weighted wavelet lower bound & Thm.~4.16 & Thm.~\ref{thm:wave-weighted} & via Thm.~\ref{thm:wave} \\
+Two-parameter bound, $64/2025$ & Thm.~5.1 & Prop.~\ref{prop:sqrt-density}, Thm.~\ref{thm:S} & none \\
+Product sets give $1/9$ & Prop.~5.15 & Prop.~\ref{prop:products} & none \\
+Paraproduct and determinant identities & Prop.~5.16 & Prop.~\ref{prop:paraproduct-a}, \ref{prop:paraproduct}, Thm.~\ref{thm:det-finite} & none \\
+Upper bound $41/384$ for the best constant & Ex.~5.19 & Ex.~\ref{ex:below}, Cor.~\ref{cor:best-constant} & none \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Section~6 of the paper (history, Haar shift, open questions) contains no
+results that the theorems above depend on. It is not targeted; see
+Chapter~\ref{ch:not-targeted}.
+
+\section{Dependency structure}
+
+The chapters are largely independent:
+\begin{itemize}
+\item Chapter~\ref{ch:infrastructure} (dyadic intervals and cubes, dyadic
+  Lebesgue differentiation, maximal dyadic families, the $A_2$ transfer
+  inequality, lattice sums) is used by all later chapters.
+\item Chapter~\ref{ch:martingales} (\paperref{Section 2}) is self-contained
+  modulo Mathlib's conditional expectation and martingale convergence. Its
+  \emph{abstract core identity} (Proposition~\ref{prop:core-identity}) is
+  reused in Chapter~\ref{ch:weighted-dyadic}.
+\item Chapter~\ref{ch:weighted-dyadic} (\paperref{Section 3}) uses
+  Chapters~\ref{ch:infrastructure} and~\ref{ch:martingales}.
+\item Chapter~\ref{ch:wavelets} (\paperref{Section 4}) uses
+  Chapter~\ref{ch:infrastructure} and the $L^2\Rightarrow L^4$ Calder\'on--Zygmund theorem
+  (Theorem~\ref{thm:CZ}), which the paper quotes and which is proved here as well. The main
+  line of the chapter is stated \emph{relative} to the conclusion of that theorem (the
+  predicate \texttt{UniformL4Bound}).
+\item Chapter~\ref{ch:two-parameter} (\paperref{Sections 5.1--5.4}) uses
+  only Chapter~\ref{ch:infrastructure} and elementary real analysis.
+\item Chapter~\ref{ch:sharpness} (\paperref{Section 5.5}) uses the
+  definitions of Chapters~\ref{ch:weighted-dyadic}
+  and~\ref{ch:two-parameter}.
+\end{itemize}
+
+\section{Global formalization conventions}
+\label{sec:conventions}
+
+\begin{enumerate}
+\item \textbf{Ambient spaces.} $\R^n$ is modelled by \texttt{Fin n → ℝ}. Its Mathlib norm
+  is the \emph{sup norm}, so metric balls are cubes:
+  \texttt{Metric.closedBall x r} is the closed cube of center $x$ and side
+  $2r$, of volume $(2r)^n$ (\texttt{Real.volume\_pi\_closedBall}). The
+  decay hypotheses on wavelets are stated with this norm; since all norms on
+  $\R^n$ are equivalent, this changes only constants. Chapters~\ref{ch:weighted-dyadic}
+  and~\ref{ch:sharpness} work on $\R$, and Chapter~\ref{ch:two-parameter} on
+  $\R\times\R$, which also carries the max norm and the product Lebesgue measure.
+\item \textbf{Dyadic objects are data.} A dyadic interval is a pair
+  $(m,k)\in\Z^2$ and a dyadic cube a pair $(m,k)\in\Z\times\Z^n$, rather than a
+  set. This makes equality decidable, makes countability automatic, and
+  lets families be indexed by types.
+\item \textbf{Extended nonnegative values.} All square functions are
+  $\ennr$-valued (\texttt{ℝ≥0∞}): a square function is a \texttt{tsum} of
+  \texttt{ENNReal.ofReal} terms, and its integrals are \texttt{lintegral}s.
+  This removes all summability side conditions and makes Tonelli a single lemma
+  (\texttt{MeasureTheory.lintegral\_tsum}). It also makes the paper's
+  ``extended nonnegative'' statements (e.g.\ $w(V)=\infty$ in
+  \paperref{Theorem 3.1}) literal.
+\item \textbf{Division-free inequalities.} Weighted estimates are stated as
+  $c\,w(V)\le [w]\int_V(\cdots)\,w$ and the $A_2$ transfer inequality as
+  $|E|^2\,w(B)\le [w]\,|B|^2\,w(E)$, all in $\ennr$.
+\item \textbf{Weights} are measurable $w\colon X\to\ennr$ with $0<w<\infty$
+  almost everywhere, and $w(E)=\int_E w$. Local integrability of $w$ and $w^{-1}$ is not
+  needed in the division-free formulation.
+\item \textbf{Measurability.} Sets are Borel measurable (\texttt{MeasurableSet}).
+  A Lebesgue measurable set differs from a Borel set by a null set, and every
+  statement here is invariant under null modifications, so this loses nothing.
+\item \textbf{Martingale indexing.} In Lean the differences are shifted:
+  \texttt{d n} $=f_{n+1}-f_n$, which is the paper's $d_{n+1}$, and the conditioning
+  $\sigma$-algebra for \texttt{d n} is $\cF_n$.
+\item \textbf{Constants.} Explicit constants of the paper are kept. A constant
+  ``$C_w$, changing from line to line'' becomes a separate existential
+  $\exists\,C$ in each lemma.
+\end{enumerate}
+
+\section{Suggested order of work}
+\begin{enumerate}
+\item Elementary, self-contained nodes: Lemmas~\ref{lem:local} (with
+  \ref{lem:Delta-Gamma}--\ref{lem:sqrt-concave}), \ref{lem:cubic-poly},
+  \ref{lem:cubic-algebra}, \ref{lem:rademacher}, \ref{lem:schur},
+  \ref{lem:scale-sum}, \ref{lem:choose-constants}.
+\item Dyadic infrastructure (Chapter~\ref{ch:infrastructure}).
+\item The martingale identity (Chapter~\ref{ch:martingales}).
+\item The weighted dyadic bound (Chapter~\ref{ch:weighted-dyadic}).
+\item The two-parameter bound (Chapter~\ref{ch:two-parameter}).
+\item Wavelets relative to \texttt{UniformL4Bound}, then the weighted wavelet
+  theorem (Chapter~\ref{ch:wavelets}).
+\item The Calder\'on--Zygmund input (Theorem~\ref{thm:CZ}).
+\item Product sets and the best constant (Chapter~\ref{ch:sharpness}).
+\end{enumerate}
+
+\section{Formalization status}
+\label{sec:status}
+Nodes whose statement and proof are formalized carry the tag \leanok. At present:
+\begin{itemize}
+\item \emph{Theorem 2.1} (Theorem~\ref{thm:mart}): identities \paperref{(2.2)}, \paperref{(2.3)}
+  and the lower bound $\tfrac13\PP(V)$, with every lemma of
+  Chapter~\ref{ch:martingales}: the abstract core identity
+  (Proposition~\ref{prop:core-identity}), L\'evy's theorem
+  (Lemma~\ref{lem:levy-application}), and the reduction from conditional symmetry
+  (Lemma~\ref{lem:cond-symm-third}). The sharpness of $1/3$
+  (Theorem~\ref{thm:mart-sharp}) is also formalized, via the local dyadic martingale
+  (Definition~\ref{def:local-filtration}, Lemmas~\ref{lem:partition-condexp}
+  and~\ref{lem:local-martingale-basic}). The second-moment bounds of \paperref{Section 3}
+  (Lemmas~\ref{lem:cond-orthogonality} and~\ref{lem:local-second-moment}) are proved as well.
+\item \emph{Theorem 3.1} (Theorem~\ref{thm:weighted-dyadic}), with every lemma of
+  Chapter~\ref{ch:weighted-dyadic}: stopping intervals (Lemma~\ref{lem:stopping-intervals}),
+  the identification of the local square function (Lemmas~\ref{lem:local-martingale}
+  and~\ref{lem:subtree-square}), the local first moment and the level set
+  (Lemmas~\ref{lem:local-first-moment}, \ref{lem:level-set}), and the weighted estimate
+  (Lemma~\ref{lem:weighted-local}). The interval versions of the maximal-family lemma and of
+  the $A_2$ transfer inequality (Lemmas~\ref{lem:maximal-dyadic-interval}
+  and~\ref{lem:A2-transfer-dyadic}) are proved, and so are their cube versions
+  (Lemmas~\ref{lem:maximal-dyadic} and~\ref{lem:A2-transfer}) and the rest of
+  Chapter~\ref{ch:infrastructure}: the dyadic cube API (Lemma~\ref{lem:dyadic-cube-basic}),
+  dyadic differentiation along cubes (Lemma~\ref{lem:dyadic-differentiation}), and the lattice
+  sums and tails (Lemmas~\ref{lem:lattice-sum}, \ref{lem:lattice-conv},
+  \ref{lem:tail-integral}).
+\item \emph{Section 4}: every node of Chapter~\ref{ch:wavelets}, including the
+  Calder\'on--Zygmund theorem (Theorem~\ref{thm:CZ}) with its dyadic decomposition, weak type
+  $(1,1)$ bound, interpolation and duality (Lemmas~\ref{lem:cz-differentiation}--%
+  \ref{lem:duality-four}). This includes the
+  kernel bounds and the uniform $L^4$ bound (Lemmas~\ref{lem:cz-kernel}, \ref{lem:uniform-L4}),
+  the projection bounds (Lemmas~\ref{lem:finite-projection}, \ref{lem:infinite-projection}),
+  the cubic estimate (Lemma~\ref{lem:wavelet-cubic}, with
+  Lemmas~\ref{lem:periodized-modulus}--\ref{lem:W3-bound}), large coefficients
+  (Lemma~\ref{lem:wavelet-large}), the master inequality (Lemma~\ref{lem:master}),
+  \emph{Theorem 4.2} (Theorem~\ref{thm:wave}), the pointwise and localization lemmas
+  (Lemmas~\ref{lem:sf-split}, \ref{lem:wavelet-pointwise}, \ref{lem:wavelet-local}), the
+  stopping cubes and Vitali selection (Lemmas~\ref{lem:wstopping}, \ref{lem:vitali-selection}),
+  and \emph{Theorem 4.16} (Theorem~\ref{thm:wave-weighted}). The Lean files are
+  \texttt{SFBelow/Wavelet.lean} and the modules in \texttt{SFBelow/Wavelet/}.
+\item \emph{Lemma 5.8} (Lemma~\ref{lem:local}) and every lemma it depends on
+  (Lemmas~\ref{lem:Psi-calculus}, \ref{lem:Delta-Gamma}, \ref{lem:sym-taylor}, \ref{lem:psd},
+  \ref{lem:qm-am}, \ref{lem:second-derivative}, \ref{lem:sqrt-concave}).
+\item \emph{Lemma 5.6}: the telescoping identity (Lemmas~\ref{lem:telescope-step}
+  and~\ref{lem:telescope}) and the decay of $\Phi$ (Lemma~\ref{lem:Phi-decay}), with the
+  supporting Lemmas~\ref{lem:dyadic-interval-basic}, \ref{lem:rect-basic}, \ref{lem:tiling-avg},
+  \ref{lem:rect-integrals} and~\ref{lem:discrete-telescope}.
+\item \emph{Lemma 5.6(ii)} (Lemma~\ref{lem:Phi-diag}), with dyadic Lebesgue differentiation in
+  $\R\times\R$ (Lemmas~\ref{lem:density-compare} and~\ref{lem:dyadic-differentiation-square}).
+  Lemma 5.6 is therefore fully formalized.
+\item \emph{Theorem 5.1} (Proposition~\ref{prop:sqrt-density} and Theorem~\ref{thm:S}): the
+  constant $64/2025$ for the two-parameter Haar square function is fully formalized. This includes
+  Haar orthonormality and Bessel's inequality (Lemmas~\ref{lem:dyadic-interval-nest},
+  \ref{lem:haar-values}, \ref{lem:haar-orthonormal}, \ref{lem:bessel}), the formula for the
+  coefficients (Lemma~\ref{lem:coefficient-t}), the formula for $A$ (Lemma~\ref{lem:A-formula}),
+  and the box bound with its limits (Lemmas~\ref{lem:box-bound}, \ref{lem:box-bound-limit}).
+\item \emph{Section 5.5}: Corollary 5.13 (Corollary~\ref{cor:oneparam}), via the
+  one-parameter cubic telescope (Lemma~\ref{lem:oneparam-telescope}), dyadic differentiation
+  in $\R$ (Lemma~\ref{lem:dyadic-differentiation-interval}) and the Haar coefficients of
+  indicators (Lemmas~\ref{lem:dyadic-interval-avg}, \ref{lem:haar-coeff-indicator});
+  Proposition 5.15 (Proposition~\ref{prop:products}); Proposition 5.16(a)
+  (Proposition~\ref{prop:paraproduct-a}); the determinant formula of Proposition 5.16(c) when
+  only finitely many determinant terms are nonzero (Theorem~\ref{thm:det-finite}, with
+  Lemmas~\ref{lem:telescope-profile}, \ref{lem:cubic-mixed}, \ref{lem:Phi3-bounds},
+  \ref{lem:box-sums}); Example 5.19 (Example~\ref{ex:below}, with
+  Lemmas~\ref{lem:interval-density}, \ref{lem:two-products}, \ref{lem:example-minors}); and
+  the bounds $\tfrac{64}{2025}\le c_*\le\tfrac{41}{384}$ (Corollary~\ref{cor:best-constant});
+  and the trilinear identity, Lemma 5.12 (Lemma~\ref{lem:trilinear}, with
+  Lemmas~\ref{lem:dyadic-avg-L1} and~\ref{lem:trilinear-step}). Every result of
+  \paperref{Sections 5.1--5.5} stated in the Lean project is therefore proved. The general forms
+  of \paperref{Proposition 5.16(b), (c)} are not stated (see the notes to
+  Proposition~\ref{prop:paraproduct}).
+\end{itemize}
+These proofs depend only on the standard axioms
+(\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}); the Lean project contains
+no \texttt{sorry}. The definitions used by these results are also marked.
+
+\section{Deviations from the paper}
+\label{sec:deviations}
+The blueprint follows the paper's proofs. A few steps are rearranged to fit
+Mathlib better; none of these changes the mathematics.
+\begin{enumerate}
+\item The martingale identity is split into an abstract core
+  (Proposition~\ref{prop:core-identity}), which takes the almost sure convergence
+  $f_n\to\1_V$ as a hypothesis, and L\'evy's upward theorem. In
+  Chapter~\ref{ch:weighted-dyadic} the convergence comes from dyadic
+  Lebesgue differentiation instead. This avoids proving that dyadic intervals generate the
+  Borel $\sigma$-algebra.
+\item The second-moment bound of \paperref{Section 3} is proved in an
+  integrated form (Lemma~\ref{lem:cond-orthogonality}), without conditional
+  expectations of sums.
+\item The paper invokes the Lebesgue differentiation theorem to show that the
+  stopping cubes of \paperref{Theorem 4.16} cover $V$. Doing this with dyadic
+  cubes needs $\tau<3^{-n}$. This holds for the paper's choice of $\tau_0$, and it is
+  recorded explicitly (Lemma~\ref{lem:wavelet-local}).
+\item In Chapter~\ref{ch:martingales} the bounded test functions $g$ of the pull-out and
+  orthogonality lemmas are only required to be bounded almost surely, since conditional
+  expectations are defined only up to null sets (Lemmas~\ref{lem:mart-pullout},
+  \ref{lem:mart-orthogonality}, \ref{lem:cond-orthogonality}).
+\item The integral form of Taylor's formula \paperref{(5.10)} is replaced by a
+  monotonicity argument (Lemma~\ref{lem:sym-taylor}).
+\item In \paperref{Lemma 5.6(ii)} the paper uses completeness of the product Haar system.
+  Here dyadic Lebesgue differentiation and Fatou's lemma are used instead
+  (Lemma~\ref{lem:Phi-diag}). Bessel's inequality replaces Parseval in
+  Theorem~\ref{thm:S}. As a result, completeness of the Haar system is never needed.
+\item The deduction of \paperref{(5.3)} from \paperref{(5.2)} uses AM--GM with a fixed weight,
+  $\sqrt q\le\tfrac4{45}+\tfrac{45}{16}q$, in place of Cauchy--Schwarz (Theorem~\ref{thm:S}).
+\item Tail integrals are estimated with the cruder exponent $N-n-1$
+  (Lemma~\ref{lem:tail-integral}). This is harmless because the wavelets decay rapidly.
+\item Corollary 5.13 is proved by telescoping $\int(E^{(k)}\1_E)^3$ over the scales
+  (Lemma~\ref{lem:oneparam-telescope}), the one-parameter analogue of
+  Lemma~\ref{lem:telescope}, instead of from the trilinear identity
+  (Lemma~\ref{lem:trilinear}).
+\item The telescoping identity is formalized for any profile $\varphi$ with
+  $|\varphi(x)|\le x$ on $[0,1]$ (Lemma~\ref{lem:telescope-profile}). For $\varphi(x)=x^3$
+  the mixed second difference is $|R|\Delta^3_R=9a_R^2q_R-\tfrac32|R|t_R\det_R$
+  (Lemma~\ref{lem:cubic-mixed}). This proves the determinant formula of
+  \paperref{Proposition 5.16(c)} directly when only finitely many terms $t_R\det_R$ are nonzero
+  (Theorem~\ref{thm:det-finite}), without Lemma~\ref{lem:trilinear} or
+  \paperref{Proposition 5.16(b)}.
+\item In the proof of \paperref{Theorem 4.2}, the master inequality (Lemma~\ref{lem:master})
+  is proved with finite truncations $g=\sum_{\cF}a_Iw_I$ of the small-coefficient part and an
+  error $\varepsilon\to0$, instead of the infinite projection onto all small coefficients. The
+  cubic estimate then applies directly to $g$, and no $L^3$ limit is needed.
+\item The Calder\'on--Zygmund theorem (Theorem~\ref{thm:CZ}) is proved for kernels that are
+  symmetric and satisfy a qualitative integrability condition, which makes the duality step
+  $\int(Tg)h=\int g(Th)$ an application of Fubini. Both conditions hold for the kernels
+  $K_\varepsilon$, and the constant depends only on $n$, $A$, $B$. The size condition is not
+  needed, and Marcinkiewicz interpolation is used only at $p=\frac43$
+  (Lemma~\ref{lem:marcinkiewicz}).
+\item Wavelet systems force $n\ge1$ (\texttt{WaveletSystem.n\_pos}); the covering lemma for
+  wavelet stopping cubes is stated under \texttt{[NeZero n]} (Lemma~\ref{lem:wstopping}).
+\item In \paperref{Lemma 4.20} the constants are chosen with wider margins
+  (Lemma~\ref{lem:weighted-constants}): both error terms are at most $\eta/100$, and the final
+  step uses $a\le2(b+e)$ instead of the exact constant $\frac{13-4\sqrt3}{64}$
+  (Lemma~\ref{lem:local-step3}).
+\item In \paperref{Lemma 4.19(ii)} the coefficient bound uses decay of order $3n+1$ and the
+  vanishing of $g$ near $x$ directly, without a tail integral
+  (Lemma~\ref{lem:wavelet-pointwise}).
+\item Example 5.19 is derived from Theorem~\ref{thm:det-finite} instead of by summing $a_R^2q_R$
+  over all rectangles. For a union of two products, $\det_{I\times J}$ is a product of two
+  $2\times2$ minors (Lemma~\ref{lem:two-products}). Only four rectangles carry a nonzero
+  determinant term (Lemma~\ref{lem:example-minors}).
+\end{enumerate}
+
+% =====================================================================
+\chapter{Common infrastructure}
+\label{ch:infrastructure}
+
+\section{Dyadic intervals}
+
+\begin{definition}[Dyadic intervals]
+\label{def:dyadic-interval}
+\lean{SFBelow.DyadicInterval, SFBelow.DyadicInterval.toSet, SFBelow.DyadicInterval.length, SFBelow.DyadicInterval.left, SFBelow.DyadicInterval.right, SFBelow.DyadicInterval.parent, SFBelow.DyadicInterval.ancestor, SFBelow.DyadicInterval.containing}
+\leanok
+A \emph{dyadic interval} is a pair $I=(m,k)\in\Z^2$, the \emph{scale} and the \emph{position}.
+Its underlying set is $[k2^m,(k+1)2^m)$ and its length is $|I|=2^m$. Its
+\emph{children} are $I_-=(m-1,2k)$ (the left half) and $I_+=(m-1,2k+1)$ (the right half).
+These are the paper's $I_\pm$ in Section~3 and $I_{\mathrm l},I_{\mathrm r}$ in
+Section~5. The parent is $(m+1,\lfloor k/2\rfloor)$, and the $j$-th ancestor is
+$I^{(j)}=(m+j,\lfloor k/2^j\rfloor)$. For $x\in\R$ and $m\in\Z$, $I_m(x)=(m,\lfloor x/2^m\rfloor)$
+is the dyadic interval of length $2^m$ containing $x$. $\cD$ denotes the set
+of all dyadic intervals.
+\end{definition}
+
+\begin{definition}[Densities]
+\label{def:density}
+\lean{SFBelow.DyadicInterval.density}
+\leanok
+For $V\subseteq\R$ and a dyadic interval $I$, $q_I=q_I(V)=|V\cap I|/|I|$.
+\end{definition}
+
+\begin{lemma}[Basic properties of dyadic intervals]
+\label{lem:dyadic-interval-basic}
+\lean{SFBelow.DyadicInterval.length_pos, SFBelow.DyadicInterval.length_left, SFBelow.DyadicInterval.length_right, SFBelow.DyadicInterval.measurableSet_toSet, SFBelow.DyadicInterval.volume_toSet, SFBelow.DyadicInterval.mem_toSet_iff, SFBelow.DyadicInterval.mem_containing, SFBelow.DyadicInterval.containing_eq_of_mem, SFBelow.DyadicInterval.disjoint_of_scale_eq, SFBelow.DyadicInterval.toSet_eq_union, SFBelow.DyadicInterval.disjoint_left_right}
+\leanok
+\uses{def:dyadic-interval, def:density}
+\begin{enumerate}
+\item $|I|>0$, $|I_\pm|=\tfrac12|I|$, and the Lebesgue measure of $I$ is $|I|$.
+\item $x\in I$ if and only if $\operatorname{pos}(I)\le x/|I|<\operatorname{pos}(I)+1$. In particular
+  $x\in I_m(x)$, and $x\in I$ implies $I_{\operatorname{scale}(I)}(x)=I$.
+\item Distinct intervals of the same scale are disjoint.
+\item $I=I_-\sqcup I_+$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{def:dyadic-interval}
+(a) is \texttt{Real.volume\_Ico} and $2^{m-1}=2^m/2$. (b): divide the defining inequalities by
+$|I|>0$. Then $k=\lfloor x/2^m\rfloor$ if and only if $k\le x/2^m<k+1$
+(\texttt{Int.floor\_eq\_iff}). (c): a common point $x$ gives $I=I_m(x)=J$ by (b). (d): the
+endpoints satisfy $2k\cdot2^{m-1}=k2^m$, and the two halves are disjoint by (c).
+\end{proof}
+
+\begin{lemma}[Nestedness]
+\label{lem:dyadic-interval-nest}
+\lean{SFBelow.DyadicInterval.left_mem_toSet, SFBelow.DyadicInterval.left_subset, SFBelow.DyadicInterval.right_subset, SFBelow.DyadicInterval.containing_ancestor, SFBelow.DyadicInterval.toSet_subset_ancestor, SFBelow.DyadicInterval.eq_of_subset_of_scale_eq, SFBelow.DyadicInterval.disjoint_or_subset, SFBelow.DyadicInterval.subset_left_or_right}
+\leanok
+\uses{lem:dyadic-interval-basic}
+\begin{enumerate}
+\item $I\subseteq I^{(j)}$ for all $j\ge0$. Two intervals of the same scale with $I\subseteq J$ are equal.
+\item If $\operatorname{scale}(I)\le\operatorname{scale}(J)$, then $I\cap J=\emptyset$ or
+  $I\subseteq J$. In the second case $J=I^{(j)}$ with
+  $j=\operatorname{scale}(J)-\operatorname{scale}(I)$.
+\item If $J\subseteq I$ and $\operatorname{scale}(J)<\operatorname{scale}(I)$, then $J\subseteq I_-$ or
+  $J\subseteq I_+$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic}
+(a) For $x\in I$, $\lfloor x/2^{m+j}\rfloor=\lfloor\lfloor x/2^m\rfloor/2^j\rfloor$
+(\texttt{Int.floor\_div\_natCast}), so $I_{m+j}(x)=I^{(j)}$ and hence $x\in I^{(j)}$. If $I\subseteq J$ have
+the same scale, the left endpoint $x$ of $I$ gives $I=I_m(x)=J$. (b) $J$ and $I^{(j)}$ have the same
+scale, so they are equal or disjoint by Lemma~\ref{lem:dyadic-interval-basic}(c). (c) Apply (b)
+to $J$ and each half of $I$. If both were disjoint from $J$, the left endpoint of $J$ would not lie
+in $I=I_-\cup I_+$.
+\end{proof}
+
+\begin{lemma}[Averaging over the halves]
+\label{lem:dyadic-interval-avg}
+\lean{SFBelow.DyadicInterval.density_eq_avg_children}
+\leanok
+\uses{lem:dyadic-interval-basic}
+For measurable $V\subseteq\R$, $q_I=\tfrac12(q_{I_-}+q_{I_+})$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic}
+Additivity of Lebesgue measure on the disjoint union $I=I_-\sqcup I_+$.
+\end{proof}
+
+\begin{lemma}[Densities of intervals]
+\label{lem:interval-density}
+\lean{SFBelow.DyadicInterval.density_Ico, SFBelow.DyadicInterval.density_eq_one_of_subset, SFBelow.DyadicInterval.density_eq_zero_of_disjoint, SFBelow.DyadicInterval.subset_or_disjoint_Ico_int, SFBelow.DyadicInterval.disjoint_left_of_mid_le, SFBelow.DyadicInterval.disjoint_right_of_le_mid, SFBelow.DyadicInterval.mid_cases}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+Let $I=[x_0,x_1)$ be a dyadic interval with midpoint $c$, and let $a<b$.
+\begin{enumerate}
+\item $q_I([a,b))=\max\bigl(\min(b,x_1)-\max(a,x_0),0\bigr)/|I|$. If $I\subseteq A$ then
+  $q_I(A)=1$, and if $I\cap A=\emptyset$ then $q_I(A)=0$.
+\item If $|I|\le1$ and $a,b\in\Z$, then $I\subseteq[a,b)$ or $I\cap[a,b)=\emptyset$.
+\item If $c\le a$ then $I_-\cap[a,b)=\emptyset$. If $b\le c$ then $I_+\cap[a,b)=\emptyset$.
+\item If $I=[k2^{e+1},(k+1)2^{e+1})$ with $e\ge0$, then $c=(2k+1)2^e$ is an integer.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+(a) $[a,b)\cap[x_0,x_1)=[\max(a,x_0),\min(b,x_1))$ (\texttt{Set.Ico\_inter\_Ico}); then use
+\texttt{Real.volume\_Ico}. (b) $I$ lies in its ancestor of length $1$, which is $[n,n+1)$ for
+an integer $n$, and such an interval lies in $[a,b)$ or misses it. (c) $I_-=[x_0,c)$ and
+$I_+=[c,x_1)$. (d) This is the left endpoint of $I_+$.
+\end{proof}
+
+\begin{remark}
+In Lean and Mathlib, \texttt{/} on \texttt{ℤ} is Euclidean division
+(\texttt{Int.ediv}). For a positive divisor it coincides with floor division,
+so \texttt{parent} and \texttt{ancestor} are correct for negative positions.
+The paper allows any binary dyadic grid in Section~3. The proof uses only
+nestedness, the two equal children, and the existence of arbitrarily large and small
+intervals, so it carries over verbatim to any such grid. The blueprint formalizes the
+standard grid.
+\end{remark}
+
+\section{Dyadic cubes}
+
+\begin{definition}[Dyadic cubes]
+\label{def:dyadic-cube}
+\lean{SFBelow.DyadicCube, SFBelow.DyadicCube.toSet, SFBelow.DyadicCube.side, SFBelow.DyadicCube.center, SFBelow.DyadicCube.ancestor, SFBelow.DyadicCube.containing, SFBelow.DyadicCube.dilate}
+\leanok
+A \emph{dyadic cube} in $\R^n$ is a pair $Q=(m,k)\in\Z\times\Z^n$. Its set is
+$\prod_{i}[k_i2^m,(k_i+1)2^m)$, its side is $\ell(Q)=2^m$, its volume is $|Q|=\ell(Q)^n$,
+and its center is $c_Q=(k+\tfrac12)2^m$. Ancestors $Q^{(j)}$ and the cube
+$Q_m(x)\ni x$ are defined coordinatewise. For $\lambda>0$, $\lambda Q$ denotes the
+\emph{closed} cube with center $c_Q$ and side $\lambda\ell(Q)$. In the sup norm this is
+the closed ball $\bar B(c_Q,\lambda\ell(Q)/2)$.
+\end{definition}
+
+\begin{remark}
+In the paper $\lambda Q$ is the concentric cube, without specifying which boundary
+points it contains. Boundaries of cubes are Lebesgue-null and weights are absolutely
+continuous, so all measure-theoretic statements are unaffected. The only
+non-measure-theoretic use, ``points of $\lambda_{j-1}P$ are at distance
+$\ge\theta\ell(P)$ from the complement of $\lambda_jP$'', holds for closed cubes as
+well.
+\end{remark}
+
+\begin{lemma}[Basic properties of dyadic cubes]
+\label{lem:dyadic-cube-basic}
+\lean{SFBelow.DyadicCube.volume_toSet, SFBelow.DyadicCube.mem_containing, SFBelow.DyadicCube.disjoint_or_subset, SFBelow.DyadicCube.toSet_subset_ancestor, SFBelow.DyadicCube.toSet_subset_closedBall_center, SFBelow.DyadicCube.toSet_subset_closedBall_of_mem, SFBelow.DyadicCube.dilate_nine_subset}
+\leanok
+\uses{def:dyadic-cube, lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+\begin{enumerate}
+\item $|Q|=\ell(Q)^n$ and $x\in Q_m(x)$.
+\item Nestedness as in Lemma~\ref{lem:dyadic-interval-nest}(a). Moreover $Q\subseteq Q^{(j)}$ and $\ell(Q^{(j)})=2^j\ell(Q)$.
+\item $Q\subseteq\bar B(c_Q,\ell(Q)/2)$, and if $x\in Q$ then $Q\subseteq\bar B(x,\ell(Q))$.
+\item $9Q\subseteq 3Q^{(2)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+A dyadic cube is the product of the dyadic intervals $(m,k_i)$. (a) and (b)
+follow coordinatewise from Lemma~\ref{lem:dyadic-interval-basic}, with
+\texttt{MeasureTheory.Measure.pi\_pi} for the volume. (c) is coordinatewise. For
+(d), $\ell(Q^{(2)})=4\ell$ and
+$\norm{c_Q-c_{Q^{(2)}}}_\infty\le\tfrac12(4\ell-\ell)=\tfrac32\ell$, so the closed ball of
+radius $\tfrac92\ell$ about $c_Q$ lies inside the closed ball of radius
+$\tfrac92\ell+\tfrac32\ell=6\ell=\tfrac32\cdot4\ell$ about $c_{Q^{(2)}}$.
+\end{proof}
+
+\section{Lebesgue differentiation along dyadic cubes}
+
+\begin{theorem}[Mathlib: Lebesgue density theorem]
+\label{thm:mathlib-density}
+\lean{Besicovitch.ae_tendsto_measure_inter_div}
+\mathlibok
+Let $\mu$ be a locally finite measure on a finite-dimensional real normed space
+(more generally, on a space with the Besicovitch covering property), and let $s$ be any set.
+Then for $\mu$-a.e.\ $x\in s$,
+$\mu(s\cap\bar B(x,r))/\mu(\bar B(x,r))\to1$ as $r\to0^+$.
+\end{theorem}
+
+\begin{lemma}[Comparing densities in nested sets]
+\label{lem:density-compare}
+\lean{SFBelow.density_compare}
+\leanok
+Let $\mu$ be a measure, $V$ any set, and $S\subseteq B$ with $S$ measurable,
+$0<\mu(S)$, $\mu(B)<\infty$ and $\mu(B)=4\mu(S)$. Then
+\[
+1-4\Bigl(1-\frac{\mu(V\cap B)}{\mu(B)}\Bigr)\le\frac{\mu(V\cap S)}{\mu(S)}\le1 .
+\]
+(The factor $4$ is the case needed below; the same argument works for any ratio
+$\mu(B)/\mu(S)$.)
+\end{lemma}
+
+\begin{proof}
+\leanok
+Since $V\cap B\subseteq(V\cap S)\cup(B\setminus S)$, subadditivity gives
+$\mu(V\cap B)\le\mu(V\cap S)+\mu(B)-\mu(S)$ (\texttt{measure\_sdiff}). This uses no
+measurability of $V$. Divide by $\mu(S)=\mu(B)/4$.
+\end{proof}
+
+\begin{lemma}[Dyadic differentiation in $\R\times\R$]
+\label{lem:dyadic-differentiation-square}
+\lean{SFBelow.dyadicSquare, SFBelow.measurableSet_dyadicSquare, SFBelow.DyadicInterval.abs_sub_lt_length, SFBelow.dyadicSquare_subset_closedBall, SFBelow.volume_dyadicSquare, SFBelow.volume_closedBall_prod, SFBelow.tendsto_density_dyadicSquare_of_closedBall, SFBelow.ae_tendsto_density_dyadicSquare}
+\leanok
+\uses{thm:mathlib-density, lem:density-compare, lem:dyadic-interval-basic}
+Let $V\subseteq\R\times\R$ be any set, and let $Q_m(p)=I_m(p_1)\times I_m(p_2)$ be the dyadic
+square of side $2^m$ containing $p$. For a.e.\ $p\in V$,
+$|V\cap Q_m(p)|/|Q_m(p)|\to1$ as $m\to-\infty$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-density, lem:density-compare, lem:dyadic-interval-basic}
+Fix $p$ as in Theorem~\ref{thm:mathlib-density} with $s=V$, put $r=2^m$, and let
+$B=\bar B(p,r)$ for the max norm. Two points of a dyadic interval are less than its length
+apart, so $Q_m(p)\subseteq B$. Also $|B|=(2r)^2=4|Q_m(p)|$, computed with
+\texttt{closedBall\_prod\_same} and \texttt{Real.volume\_closedBall}. By
+Lemma~\ref{lem:density-compare},
+\[
+1\ge\frac{|V\cap Q_m(p)|}{|Q_m(p)|}\ge1-4\Bigl(1-\frac{|V\cap B|}{|B|}\Bigr)\longrightarrow1,
+\]
+because $r=2^m\to0^+$ as $m\to-\infty$ (\texttt{tendsto\_rpow\_atBot\_of\_base\_gt\_one}). The
+squeeze is carried out for the real parts (\texttt{ENNReal.tendsto\_toReal\_iff}).
+\end{proof}
+
+\begin{lemma}[Dyadic differentiation in $\R$]
+\label{lem:dyadic-differentiation-interval}
+\lean{SFBelow.DyadicInterval.ae_tendsto_density, SFBelow.DyadicInterval.tendsto_density_of_closedBall, SFBelow.DyadicInterval.containing_subset_closedBall}
+\leanok
+\uses{thm:mathlib-density, lem:dyadic-interval-basic, lem:density-compare}
+Let $V\subseteq\R$ be any set. For a.e.\ $x\in V$, $|V\cap I_m(x)|/|I_m(x)|\to1$ as
+$m\to-\infty$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-density, lem:dyadic-interval-basic, lem:density-compare}
+As in Lemma~\ref{lem:dyadic-differentiation-square}, using
+$I_m(x)\subseteq\bar B(x,2^m)=[x-2^m,x+2^m]$ and Lemma~\ref{lem:density-compare} with ratio
+$|\bar B(x,2^m)|/|I_m(x)|=2$.
+\end{proof}
+
+\begin{lemma}[Dyadic differentiation in $\R^n$]
+\label{lem:dyadic-differentiation}
+\lean{SFBelow.ae_tendsto_density_dyadicCube}
+\leanok
+\uses{thm:mathlib-density, lem:dyadic-cube-basic, lem:density-compare}
+Let $V\subseteq\R^n$ be any set. For a.e.\ $x\in V$,
+$|V\cap Q_m(x)|/|Q_m(x)|\to1$ as $m\to-\infty$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-density, lem:dyadic-cube-basic, lem:density-compare}
+The proof of Lemma~\ref{lem:dyadic-differentiation-square} applies verbatim. Use $Q_m(x)\subseteq\bar B(x,2^m)$
+(Lemma~\ref{lem:dyadic-cube-basic}(c)) and $|\bar B(x,2^m)|=2^n|Q_m(x)|$
+(\texttt{Real.volume\_pi\_closedBall}), and Lemma~\ref{lem:density-compare} with $4$ replaced
+by $2^n$.
+\end{proof}
+
+\begin{remark}
+An earlier version of this proof bounded $|Q\setminus V|\le|B\setminus V|\le|B|-|V\cap B|$.
+The last inequality can fail when $V$ is not measurable, and the statement allows arbitrary
+$V$. The inclusion $V\cap B\subseteq(V\cap S)\cup(B\setminus S)$ of
+Lemma~\ref{lem:density-compare} avoids the problem.
+\end{remark}
+
+\begin{corollary}[Convergence of dyadic averages]
+\label{cor:dyadic-averages-converge}
+\uses{lem:dyadic-differentiation, lem:dyadic-differentiation-interval, lem:dyadic-interval-basic}
+Let $V\subseteq\R$ be measurable. For Lebesgue-a.e.\ $x\in\R$,
+$q_{I_m(x)}(V)\to\1_V(x)$ as $m\to-\infty$. The analogous statements hold for dyadic
+cubes and for dyadic squares.
+\end{corollary}
+
+\begin{proof}
+\uses{lem:dyadic-differentiation, lem:dyadic-differentiation-interval}
+Apply Lemma~\ref{lem:dyadic-differentiation-interval} (or Lemma~\ref{lem:dyadic-differentiation}) to $V$ and to $\R\setminus V$, and use
+$q_I(V)+q_I(\R\setminus V)=1$.
+\end{proof}
+
+\section{Maximal dyadic families}
+
+\begin{lemma}[Maximal dyadic intervals]
+\label{lem:maximal-dyadic-interval}
+\lean{SFBelow.DyadicInterval.IsMaximal, SFBelow.DyadicInterval.ancestor_zero, SFBelow.DyadicInterval.ancestor_ancestor, SFBelow.DyadicInterval.eq_ancestor_of_subset, SFBelow.DyadicInterval.maximal_cover_disjoint}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+Statements (a)--(c) of Lemma~\ref{lem:maximal-dyadic} hold for dyadic intervals.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest}
+As in the proof of Lemma~\ref{lem:maximal-dyadic}. The identities $I^{(0)}=I$ and
+$(I^{(k)})^{(j)}=I^{(k+j)}$ follow from \texttt{containing\_ancestor} applied to the left endpoint
+of $I$. A dyadic interval $J\supseteq I$ of scale $\operatorname{scale}(I)+k$ equals $I^{(k)}$,
+since otherwise $J$ and $I^{(k)}$ would be disjoint intervals of the same scale both containing $I$.
+\end{proof}
+
+\begin{lemma}[Maximal dyadic families]
+\label{lem:maximal-dyadic}
+\lean{SFBelow.DyadicCube.IsMaximal, SFBelow.DyadicCube.maximal_cover_disjoint}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest, lem:dyadic-cube-basic}
+Let $p$ be a property of dyadic cubes in $\R^n$, $n\ge1$ (or of dyadic intervals),
+and suppose there is $M$ with $\operatorname{scale}(Q)\le M$ whenever $p(Q)$. Call $Q$
+\emph{maximal} if $p(Q)$ holds and $p(Q^{(j)})$ fails for every $j\ge1$. Then:
+\begin{enumerate}
+\item every $Q$ with $p(Q)$ is contained in a maximal cube;
+\item distinct maximal cubes are disjoint;
+\item the family of maximal cubes is countable.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:dyadic-interval-basic, lem:dyadic-interval-nest, lem:dyadic-cube-basic}
+(a) The set $\{j\in\N:p(Q^{(j)})\}$ contains $0$ and is bounded by
+$M-\operatorname{scale}(Q)$. Let $j^*$ be its maximum (\texttt{Nat.findGreatest}).
+Since $(Q^{(j)})^{(i)}=Q^{(i+j)}$ (iterated Euclidean division), $Q^{(j^*)}$ is
+maximal, and $Q\subseteq Q^{(j^*)}$ by Lemma~\ref{lem:dyadic-cube-basic}(b).
+(b) Let $Q\ne Q'$ be maximal with $\operatorname{scale}(Q)\le\operatorname{scale}(Q')$.
+By nestedness either $Q\cap Q'=\emptyset$, or $Q'=Q^{(j)}$ for some $j$. Here $j\ge1$,
+because $j=0$ would give $Q=Q'$ (using $n\ge1$). Then $Q'$ is a strict ancestor of $Q$
+with $p(Q')$, which contradicts maximality of $Q$. (c) The type of dyadic cubes is
+countable.
+\end{proof}
+
+\section{Weights and the \texorpdfstring{$A_2$}{A2} transfer inequality}
+
+\begin{definition}[Weights and $A_2$ characteristics]
+\label{def:weights}
+\lean{SFBelow.A2Dyadic, SFBelow.A2}
+\leanok
+A \emph{weight} is a measurable $w\colon X\to\ennr$ with $0<w<\infty$ a.e.; we write
+$w(E)=\int_E w$. On $\R$ the dyadic characteristic is
+\[
+[w]_{A_2^{\mathrm d}}=\sup_{I\in\cD}\frac{w(I)}{|I|}\cdot\frac1{|I|}\int_I w^{-1}\in\ennr.
+\]
+On $\R^n$, $[w]_{A_2}$ is the same supremum taken over all closed cubes
+$\bar B(x,r)$, $r>0$. Using open, closed or half-open cubes gives the same value.
+\end{definition}
+
+\begin{theorem}[Mathlib: H\"older and Cauchy--Schwarz]
+\label{thm:mathlib-holder}
+\lean{ENNReal.lintegral_mul_le_Lp_mul_Lq, MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg, NNReal.inner_le_Lp_mul_Lq_tsum}
+\mathlibok
+H\"older's inequality for lower Lebesgue integrals of $\ennr$-valued functions,
+for Bochner integrals of nonnegative real functions, and for sums.
+\end{theorem}
+
+\begin{lemma}[Mathlib: absolute continuity of weighted measures]
+\label{lem:weight-ac}
+\lean{MeasureTheory.withDensity_absolutelyContinuous}
+\mathlibok
+$\mathrm{vol}.\mathrm{withDensity}\,w\ll\mathrm{vol}$: Lebesgue-null sets are $w$-null.
+\end{lemma}
+
+\begin{lemma}[$A_2$ transfer inequality for dyadic intervals]
+\label{lem:A2-transfer-dyadic}
+\lean{SFBelow.lintegral_mul_sq_le, SFBelow.A2Dyadic_transfer}
+\leanok
+\uses{def:weights, thm:mathlib-holder}
+The inequality of Lemma~\ref{lem:A2-transfer} holds for dyadic intervals $B$ and
+$[w]_{A_2^{\mathrm d}}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-holder}
+The proof of Lemma~\ref{lem:A2-transfer}. Cauchy--Schwarz is used in the squared form
+$(\int fg)^2\le\int f^2\int g^2$ in $\ennr$ (\texttt{lintegral\_mul\_sq\_le}, from
+\texttt{ENNReal.lintegral\_mul\_le\_Lp\_mul\_Lq} with $p=q=2$), applied to $f=w^{1/2}$ and
+$g=(w^{-1})^{1/2}$, whose product is $1$ a.e.
+\end{proof}
+
+\begin{lemma}[$A_2$ transfer inequality]
+\label{lem:A2-transfer}
+\lean{SFBelow.A2_transfer}
+\leanok
+\uses{def:weights, thm:mathlib-holder, lem:A2-transfer-dyadic}
+Let $B$ be a dyadic interval (for $[w]_{A_2^{\mathrm d}}$) or a closed cube (for
+$[w]_{A_2}$), and let $E\subseteq B$ be measurable. Then
+\[
+|E|^2\,w(B)\le[w]\,|B|^2\,w(E)\qquad\text{in }\ennr.
+\]
+In particular, if $|E|>0$ then $w(E)\ge[w]^{-1}(|E|/|B|)^2\,w(B)$, which is
+\paperref{(4.15)} and the corresponding display in the proof of \paperref{Theorem 3.1}.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-holder}
+Since $0<w<\infty$ a.e., $w^{1/2}w^{-1/2}=1$ a.e. By Cauchy--Schwarz,
+$|E|=\int_E w^{1/2}w^{-1/2}\le w(E)^{1/2}\bigl(\int_E w^{-1}\bigr)^{1/2}$, so
+$|E|^2\le w(E)\int_B w^{-1}$. Multiplying by $w(B)$ and using
+$w(B)\int_B w^{-1}\le[w]\,|B|^2$, which is the definition multiplied by
+$|B|^2\in(0,\infty)$, gives the claim. No division and no finiteness of $w(B)$ is
+needed.
+\end{proof}
+
+\section{Lattice sums and tails}
+
+\begin{lemma}[Lattice sums]
+\label{lem:lattice-sum}
+\lean{SFBelow.lattice_sum_le}
+\leanok
+For $N>n$ there is $C_{n,N}$ such that
+$\sum_{k\in\Z^n}(1+\norm{a-k})^{-N}\le C_{n,N}$ for all $a\in\R^n$, and the series converges.
+\end{lemma}
+
+\begin{proof}
+\leanok
+For the sup norm, $1+\norm{x}_\infty\ge\prod_{i=1}^n(1+|x_i|)^{1/n}$, since a geometric
+mean is at most the maximum. Hence the summand is at most
+$\prod_i(1+|a_i-k_i|)^{-N/n}$. The sum of this product over $\Z^n$ factorizes, which
+can be done in $\ennr$ by induction on $n$ or with \texttt{ENNReal.tsum\_prod}. With
+$\beta=N/n>1$,
+$\sum_{j\in\Z}(1+|t-j|)^{-\beta}\le 2\sum_{j\ge0}(1+j)^{-\beta}<\infty$
+(\texttt{Real.summable\_nat\_rpow\_inv}).
+\end{proof}
+
+\begin{lemma}[Lattice convolution]
+\label{lem:lattice-conv}
+\lean{SFBelow.lattice_conv_le}
+\leanok
+\uses{lem:lattice-sum}
+For $N>n$ there is $C$ such that
+$\sum_{k\in\Z^n}(1+\norm{a-k})^{-N}(1+\norm{b-k})^{-N}\le C(1+\norm{a-b})^{-N}$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:lattice-sum}
+For each $k$, $\max(\norm{a-k},\norm{b-k})\ge\tfrac12\norm{a-b}$, so one of the
+two factors is at most $(1+\tfrac12\norm{a-b})^{-N}\le2^N(1+\norm{a-b})^{-N}$. Split the sum
+according to which factor this is, and bound the sum of the other factor by
+Lemma~\ref{lem:lattice-sum}.
+\end{proof}
+
+\begin{theorem}[Mathlib: integrability of $(1+\norm{x})^{-r}$]
+\label{thm:mathlib-japanese}
+\lean{integrable_one_add_norm}
+\mathlibok
+On a finite-dimensional space $E$, $x\mapsto(1+\norm{x})^{-r}$ is integrable if
+$r>\dim E$.
+\end{theorem}
+
+\begin{lemma}[Tail integrals]
+\label{lem:tail-integral}
+\lean{SFBelow.tail_integral_le}
+\leanok
+\uses{thm:mathlib-japanese}
+For $N>n+1$ there is $C$ such that
+$\int_{\norm{z}>R}(1+\norm{z})^{-N}\dd z\le C(1+R)^{-(N-n-1)}$ for all $R\ge0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{thm:mathlib-japanese}
+On $\{\norm z>R\}$,
+$(1+\norm z)^{-N}\le(1+R)^{-(N-n-1)}(1+\norm z)^{-(n+1)}$. The last function is
+integrable by Theorem~\ref{thm:mathlib-japanese}.
+\end{proof}
+
+\begin{remark}
+The paper uses the sharp tail $(1+R)^{n-N}$. The exponent $N-n-1$ suffices
+everywhere because the wavelets decay rapidly. The decay orders needed are stated
+in Lemmas~\ref{lem:wavelet-large} and~\ref{lem:wavelet-pointwise}.
+\end{remark}
+

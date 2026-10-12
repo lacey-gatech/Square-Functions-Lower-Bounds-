@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite it as below, together with the paper."
+title: "SFBelow: a Lean 4 formalization of \"Localized Lower Bounds for Square Functions of Indicator Functions\""
+type: software
+authors:
+  - family-names: Lacey
+    given-names: Michael T.
+    affiliation: "School of Mathematics, Georgia Institute of Technology"
+version: 0.1.0
+date-released: 2026-10-11
+license: Apache-2.0
+repository-code: "https://github.com/lacey-gatech/Square-Functions-Lower-Bounds-"
+keywords:
+  - Lean 4
+  - Mathlib
+  - formalization
+  - harmonic analysis
+  - square functions
+  - wavelets
+  - Calderón–Zygmund theory
+references:
+  - type: article
+    title: "Localized Lower Bounds for Square Functions of Indicator Functions"
+    authors:
+      - family-names: Giannitsi
+        given-names: Christina
+        affiliation: "School of Mathematics, Georgia Institute of Technology"
+      - family-names: Lacey
+        given-names: Michael T.
+        affiliation: "School of Mathematics, Georgia Institute of Technology"
+    status: preprint
