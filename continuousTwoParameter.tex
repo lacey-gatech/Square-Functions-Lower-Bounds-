@@ -293,8 +293,94 @@ through $\partial_su=\Delta_1u$ and $\partial_tu=\Delta_2u$, which allow the
 integrations by parts in Lemma~\ref{l:cont-mixed}, and through
 Lemma~\ref{l:cont-plancherel}. The square function obtained is the area
 function $A$, which averages the wavelet energy over a Gaussian window, as the
-dyadic square function averages it over $R$. For the pointwise square function
-$4\int_0^\infty\int_0^\infty|\nabla_1\nabla_2u_f(x;s,t)|^2\,ds\,dt$, which has the
-same $L^2$ norm, the weight $u$ in \eqref{e:cont-A} would be replaced by
-$\mathbf 1_V$, and the argument does not apply; we have not examined that case.
+dyadic square function averages it over $R$. The pointwise square function is
+discussed in the next subsection.
 \end{remark}
+
+\subsection{The pointwise square function}
+\label{ss:pointwise}
+The pointwise counterpart of $A$ evaluates the wavelet energy at the point itself:
+\[
+(Gf)^2(x)=4\int_0^\infty\!\!\int_0^\infty|\nabla_1\nabla_2u_f(x;s,t)|^2\,ds\,dt ,
+\]
+so that $\int(Gf)^2=\int(Af)^2=\|f\|_2^2$ by Lemma~\ref{l:cont-plancherel}. For
+$n_1=n_2=1$ this is the square function of the continuous wavelet transform with
+the tensor-product wavelet $\psi\otimes\psi$, $\psi=h_1'$. In the dyadic case the
+two square functions coincide, since $h_R^2=|R|^{-1}\mathbf 1_R$. Here they do
+not, and the localized bound for $G$ is a stronger statement than
+\eqref{e:cont-Sbelow}.
+
+\begin{lemma}\label{l:cont-pointwise-compare}
+$G f\leq 2\,Af$ pointwise; in particular $\int_V(G\mathbf 1_V)^2\leq4\int_V(A\mathbf 1_V)^2$.
+\end{lemma}
+
+\begin{proof}
+By the semigroup property, $\nabla_1\nabla_2u_f(\cdot\,;s,t)=(h_{s/2}\otimes h_{t/2})*
+\nabla_1\nabla_2u_f(\cdot\,;s/2,t/2)$, and $h_{s/2}\otimes h_{t/2}$ is a probability
+density, so Jensen's inequality gives
+$|\nabla_1\nabla_2u_f(x;s,t)|^2\leq\bigl((h_{s/2}\otimes h_{t/2})*|\nabla_1\nabla_2u_f(\cdot\,;s/2,t/2)|^2\bigr)(x)$.
+Integrate in $s,t$ and substitute $s'=s/2$, $t'=t/2$.
+\end{proof}
+
+We do not know whether $\int_V(G\mathbf 1_V)^2\geq c|V|$ holds with a positive
+constant. The proof of Theorem~\ref{t:cont-S} does not apply: the weight $u$ in
+\eqref{e:cont-A} would be replaced by $\mathbf 1_V$, which is not a function of
+$u$, and the identity of Lemma~\ref{l:cont-mixed} then has no integration by
+parts. The cubic method of Section~\ref{sec:wavelet_square_function} does not
+apply either, since the triple integral replacing $W_3$ in
+\eqref{e:wavelet-cubic-algebra} has no diagonal of positive measure. What can be
+said is the following. In one parameter the pointwise square function of an
+indicator has a closed form.
+
+\begin{lemma}\label{l:cont-pointwise-1d}
+Let $E=\bigcup_{j=1}^N[a_j,b_j]\subset\mathbb R$ be a finite union of disjoint
+intervals, $v=h_s*\mathbf 1_E$, and $g(x)^2=2\int_0^\infty|\partial_xv(x;s)|^2\,ds$,
+so that $\int g^2=|E|$. List the endpoints as $p_1,\dots,p_{2N}$ with signs
+$\varepsilon_i=+1$ at the $a_j$ and $-1$ at the $b_j$. Then for $x$ not an endpoint
+\begin{equation}\label{e:cont-pointwise-1d}
+g(x)^2=-\frac1{2\pi}\sum_{i,k=1}^{2N}\varepsilon_i\varepsilon_k
+\log\bigl((x-p_i)^2+(x-p_k)^2\bigr).
+\end{equation}
+For a single interval, $g(x)^2=\frac1\pi\log\frac{(x-a)^2+(x-b)^2}{2|x-a||x-b|}$ and
+\begin{equation}\label{e:cont-pointwise-interval}
+\int_a^bg^2\,dx=\Bigl(\frac12-\frac{\log2}\pi\Bigr)(b-a)\approx0.2794\,(b-a).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $\partial_x(h_s*\mathbf 1_{[a,b]})(x)=h_s(x-a)-h_s(x-b)$, we have
+$\partial_xv=\sum_i\varepsilon_ih_s(x-p_i)$, and
+$h_s(y)h_s(z)=(4\pi s)^{-1}e^{-(y^2+z^2)/4s}$. For $c,c'>0$ the substitution
+$s=1/\tau$ and Frullani's integral give
+$\int_0^\infty(4\pi s)^{-1}\bigl(e^{-c/4s}-e^{-c'/4s}\bigr)\,ds=\frac1{4\pi}\log\frac{c'}c$.
+As $\sum_i\varepsilon_i=0$, we may subtract $e^{-c_0/4s}$ with a fixed $c_0>0$ from
+every exponential in $|\partial_xv|^2=\sum_{i,k}\varepsilon_i\varepsilon_k
+(4\pi s)^{-1}e^{-c_{ik}/4s}$, $c_{ik}=(x-p_i)^2+(x-p_k)^2$, without changing the sum.
+Each term is then integrable on $(0,\infty)$, and integrating gives
+$\int_0^\infty|\partial_xv|^2\,ds=-\frac1{4\pi}\sum_{i,k}\varepsilon_i\varepsilon_k\log c_{ik}$,
+the terms with $\log c_0$ cancelling. For one interval the double sum has the
+three values $2(x-a)^2$, $2(x-b)^2$ and $(x-a)^2+(x-b)^2$, the last with weight
+$-2$. Finally, with $a=0$, $b=1$,
+$\int_0^1\log(x^2+(1-x)^2)\,dx=\frac\pi2-2$ and $\int_0^1\log(2x(1-x))\,dx=\log2-2$.
+\end{proof}
+
+For a product set the two-parameter question reduces to the one-parameter one:
+if $V=E\times F\subset\mathbb R\times\mathbb R$, then $\nabla_1\nabla_2u=v_E'\otimes v_F'$
+and $(G\mathbf 1_V)^2(x)=g_E(x_1)^2g_F(x_2)^2$, so
+\begin{equation}\label{e:cont-pointwise-product}
+\int_V(G\mathbf 1_V)^2\,dx=\int_Eg_E^2\int_Fg_F^2 ,
+\end{equation}
+which for a product of two intervals is $(\frac12-\frac{\log2}\pi)^2|V|\approx0.0780\,|V|$.
+Thus a positive lower bound for $G$, even for product sets only, requires the
+one-parameter bound $\int_Eg^2\geq c|E|$ for all $E\subset\mathbb R$ of finite
+measure. By Lemma~\ref{l:cont-oneparam} the corresponding statement for the
+one-parameter area function is the identity $\int_E(A_1\mathbf 1_E)^2=\frac13|E|$; for
+$g$ we know \eqref{e:cont-pointwise-interval}, and the interval is not extremal
+(adjoining small intervals near its endpoints lowers the ratio slightly). We leave
+the question open.
+% Numerical observations (not in the text): with (6.x) the ratio int_E g^2/|E| was
+% computed for unions of intervals (two intervals, intervals with holes, Cantor
+% stages, lacunary and random unions): all values lie in [0.278, 0.32]; the interval
+% gives 0.2794, and [0,1] with two symmetric satellites of length 0.019 at distance
+% 0.095 gives 0.2784. For unions of rectangles in R^2 the ratio int_V G^2/|V| was
+% never below the product-of-intervals value 0.0780; the set of Example 5.19 gives 0.0895.
