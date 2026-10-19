@@ -980,6 +980,22 @@ pointwise square function without the Gaussian averaging
 (Section~\ref{ss:pointwise}), and whether it holds for other continuous wavelets, are
 not settled here.
 
+\Para The two-parameter analogue of Theorem~\ref{t:wave} is also open: for the tensor
+products $\psi_I\otimes\psi_J$ of a compactly supported orthonormal wavelet with
+sufficiently many derivatives and vanishing moments, we do not know whether
+$\int_V(S\mathbf 1_V)^2\geq\eta|V|$. Neither method of this paper applies. The
+telescoping argument of Section~\ref{sec:two-parameter} (and of Section~\ref{sec:continuous})
+uses positive averaging operators; the projection onto the scaling space is not positive, so
+$P_m\otimes P_n\mathbf 1_V$ leaves $[0,1]$, and the first-order term $\int\Psi'(u)\,c$ of the
+mixed difference, which vanishes for the Haar system because $u$ is constant on the support of
+$c$, no longer vanishes. In the cubic argument of
+Section~\ref{sec:wavelet_square_function}, the triple products factorize,
+$\int w_Rw_{R'}w_{R''}=\int\psi_I\psi_{I'}\psi_{I''}\int\psi_J\psi_{J'}\psi_{J''}$, and
+distinct rectangles may share an index in one coordinate. The resulting terms are the
+paraproduct terms of Proposition~\ref{p:paraproduct}(b), which carry no sign, and there is no
+two-parameter version of Lemma~\ref{l:wavelet-large}. So the tensor-product case contains the
+obstruction of the Haar case, without the exact cancellation that saves the one-parameter case.
+
 \smallskip
 \textbf{Question:} What is the sharp constant in Theorem~\ref{t:S}? And for $d\geq3$, is there an absolute $\eta_d>0$ with
 $\int_U(S\mathbf 1_U)^2\,dx\geq\eta_d|U|$ for every measurable
