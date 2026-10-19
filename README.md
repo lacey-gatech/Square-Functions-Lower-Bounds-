@@ -227,8 +227,10 @@ theorem bestConstant_bounds :
 - **Proposition 5.16.** Part (a) is formalized. The determinant formula of part (c) is formalized
   when only finitely many determinant terms are nonzero, which suffices for Example 5.19. The
   general forms of parts (b) and (c) are not stated.
-- **Not formalized**: Section 6 (the continuous two-parameter square function, Theorem 6.3 and
-  Proposition 6.10), Section 7 (history and open questions), the exponent variant $x^{2+\gamma}$,
+- **Not formalized**: Section 6 (the continuous two-parameter square function: Theorem 6.3,
+  Proposition 6.10, and the lemmas of Section 6.6 on the pointwise square function, whose
+  localized bound the paper leaves open), Section 7 (history and open questions), the exponent
+  variant $x^{2+\gamma}$,
   and the $A_\infty$ generalization remarked after Theorem 4.15. None of the formalized theorems
   depends on them.
 
