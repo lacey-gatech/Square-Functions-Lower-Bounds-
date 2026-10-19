@@ -1,0 +1,300 @@
+\section{A continuous two-parameter square function}
+\label{sec:continuous}
+
+The proof of Theorem~\ref{t:S} uses neither the cubic cancellation nor the
+removal of large coefficients. It uses only that the dyadic averages
+$E_{m,n}$ are positive, commuting averaging operators in the two variables,
+together with a telescoping identity in the two scales. We now show that this
+argument has an exact continuous counterpart, for the continuous wavelet
+transform built from the heat semigroup in each variable. The dyadic averages
+become heat semigroups, the telescoping over dyadic scales becomes the
+fundamental theorem of calculus in the two heat times, and the local inequality
+(Lemma~\ref{l:local}) becomes a completed square. The constants are the same as
+in the dyadic case: $8/45$ in \eqref{e:sqrtq}, $64/2025$ in \eqref{e:Sbelow},
+and $1/9$ for product sets.
+
+\subsection{Setting and result}
+Let $n_1,n_2\geq1$ and write $x=(x_1,x_2)\in\mathbb R^{n_1}\times\mathbb R^{n_2}$.
+For $s>0$ let $h_s(y)=(4\pi s)^{-n/2}e^{-|y|^2/4s}$ be the heat kernel on
+$\mathbb R^n$ (with $n=n_1$ or $n=n_2$, as the variable requires), so that
+$e^{s\Delta}f=h_s*f$. For $f\in L^2(\mathbb R^{n_1}\times\mathbb R^{n_2})$ and
+$s,t>0$ put
+\[
+u_f(x;s,t)=\bigl(e^{s\Delta_1}e^{t\Delta_2}f\bigr)(x)
+=\bigl((h_s\otimes h_t)*f\bigr)(x),
+\]
+where $\Delta_1,\Delta_2$ are the Laplacians in $x_1$ and $x_2$. Write
+$\nabla_1\nabla_2u$ for the $n_1\times n_2$ matrix of mixed derivatives
+$\partial_{x_{1,i}}\partial_{x_{2,j}}u$, and $|\cdot|$, $\langle\cdot,\cdot\rangle$
+for the Frobenius norm and inner product of such matrices. In the scale
+variables $\sigma=\sqrt s$, $\tau=\sqrt t$,
+\[
+\sqrt{st}\,\nabla_1\nabla_2u_f(x;s,t)=f*(\psi_{\sigma}\otimes\psi_{\tau})(x),
+\qquad \psi=\nabla h_1,\quad \psi_\sigma(y)=\sigma^{-n}\psi(y/\sigma),
+\]
+is the continuous wavelet transform of $f$ with respect to the derivative of a
+Gaussian. The continuous analogue of the product square function of
+Section~\ref{sec:two-parameter} is the area function
+\[
+(Af)^2(x)=4\int_0^\infty\!\!\int_0^\infty
+\bigl((h_s\otimes h_t)*|\nabla_1\nabla_2u_f(\cdot\,;s,t)|^2\bigr)(x)\,ds\,dt .
+\]
+In the dyadic square function each coefficient $|\langle f,h_R\rangle|^2$ is
+spread uniformly over $R$; here the energy of the wavelet transform at
+$(y;s,t)$ is spread around $y$ with the Gaussian profile of the same scales.
+
+\begin{lemma}\label{l:cont-plancherel}
+For $f\in L^2(\mathbb R^{n_1}\times\mathbb R^{n_2})$,
+\[
+\int_0^\infty\!\!\int_0^\infty\!\int|\nabla_1\nabla_2u_f|^2\,dx\,ds\,dt
+=\tfrac14\|f\|_2^2,
+\qquad\text{hence}\qquad
+\int(Af)^2\,dx=\|f\|_2^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+On the Fourier side $\nabla_1\nabla_2u_f$ has entries
+$-\xi_{1,i}\xi_{2,j}e^{-s|\xi_1|^2-t|\xi_2|^2}\widehat f(\xi)$, so its Frobenius
+norm squared is $|\xi_1|^2|\xi_2|^2e^{-2s|\xi_1|^2-2t|\xi_2|^2}|\widehat f(\xi)|^2$.
+Since $\int_0^\infty|\xi_1|^2e^{-2s|\xi_1|^2}\,ds=\frac12$ for $\xi_1\neq0$, and
+likewise in $t$, Plancherel and Tonelli give the first identity. The second
+follows by Tonelli, as $h_s\otimes h_t$ has integral one.
+\end{proof}
+
+Throughout, $V\subset\mathbb R^{n_1}\times\mathbb R^{n_2}$ is measurable with
+$0<|V|<\infty$, and $u=u_{\mathbf 1_V}$, so that $0\leq u\leq1$. Since the heat
+kernels are even, Tonelli gives
+\begin{equation}\label{e:cont-A}
+\int_V(A\mathbf 1_V)^2\,dx
+=4\int_0^\infty\!\!\int_0^\infty\!\int u\,|\nabla_1\nabla_2u|^2\,dx\,ds\,dt ,
+\end{equation}
+the analogue of $A=\sum_Ra_R^2q_R$, with the local density $q_R$ replaced by
+the heat average $u$.
+
+\begin{theorem}\label{t:cont-S}
+Every measurable $V\subset\mathbb R^{n_1}\times\mathbb R^{n_2}$ of finite measure
+satisfies
+\begin{equation}\label{e:cont-sqrtq}
+\int_0^\infty\!\!\int_0^\infty\!\int\sqrt u\,|\nabla_1\nabla_2u|^2\,dx\,ds\,dt
+\ \geq\ \frac8{45}\int_0^\infty\!\!\int_0^\infty\!\int|\nabla_1\nabla_2u|^2\,dx\,ds\,dt
+=\frac2{45}\,|V| ,
+\end{equation}
+and consequently
+\begin{equation}\label{e:cont-Sbelow}
+\int_V(A\mathbf 1_V)^2\,dx\ \geq\ \frac{64}{2025}\,|V|
+=\frac{64}{2025}\int(A\mathbf 1_V)^2\,dx .
+\end{equation}
+If $V=E\times F$ is a product set, then $\int_V(A\mathbf 1_V)^2\,dx=\frac19|V|$.
+\end{theorem}
+
+\noindent
+As in Section~\ref{sec:two-parameter}, \eqref{e:cont-Sbelow} follows from
+\eqref{e:cont-sqrtq} by Cauchy--Schwarz: by Lemma~\ref{l:cont-plancherel} and
+\eqref{e:cont-A},
+\[
+\frac2{45}|V|\leq\Bigl(\int\!\!\int\!\!\int|\nabla_1\nabla_2u|^2\Bigr)^{1/2}
+\Bigl(\int\!\!\int\!\!\int u|\nabla_1\nabla_2u|^2\Bigr)^{1/2}
+=\frac{|V|^{1/2}}2\cdot\frac12\Bigl(\int_V(A\mathbf 1_V)^2\Bigr)^{1/2}.
+\]
+
+\subsection{The one-parameter identity}
+The continuous analogue of Corollary~\ref{c:oneparam} is again an exact
+identity, with the same constant $1/3$ as in Theorem~\ref{t:mart}.
+
+\begin{lemma}\label{l:cont-oneparam}
+Let $E\subset\mathbb R^n$ be measurable with $|E|<\infty$ and
+$v(y;s)=(h_s*\mathbf 1_E)(y)$. Then
+\[
+\int_0^\infty\!\!\int v\,|\nabla v|^2\,dy\,ds=\frac16|E|,
+\qquad
+\int_0^\infty\!\!\int|\nabla v|^2\,dy\,ds=\frac12|E| .
+\]
+Equivalently, for the one-parameter area function
+$(A_1f)^2=2\int_0^\infty h_s*|\nabla(h_s*f)|^2\,ds$ one has
+$\int(A_1\mathbf 1_E)^2=|E|$ and $\int_E(A_1\mathbf 1_E)^2=\frac13|E|$.
+\end{lemma}
+
+\begin{proof}
+For $s$ in compact subsets of $(0,\infty)$ every derivative of $v$ is bounded and
+integrable in $y$, uniformly in $s$, because
+$\|\partial^\alpha h_s\|_1\leq C_\alpha s^{-|\alpha|/2}$. Since $\partial_sv=\Delta v$,
+\[
+\frac d{ds}\int v^3\,dy=3\int v^2\Delta v\,dy=-6\int v\,|\nabla v|^2\,dy .
+\]
+As $s\to0$, $v\to\mathbf 1_E$ in $L^1$, and $|a^3-b^3|\leq3|a-b|$ on $[0,1]$, so
+$\int v^3\to|E|$. As $s\to\infty$, $\int v^3\leq\|v\|_\infty^2|E|\leq
+(4\pi s)^{-n}|E|^3\to0$. Integrating in $s$ gives the first identity. The second
+is Plancherel, as in Lemma~\ref{l:cont-plancherel}. The statements about $A_1$
+follow as in \eqref{e:cont-A}.
+\end{proof}
+
+\subsection{A mixed derivative identity and the local inequality}
+
+\begin{lemma}\label{l:cont-mixed}
+Let $\Psi$ be four times continuously differentiable on an open interval
+containing $[0,1]$, with $\Psi(0)=\Psi'(0)=0$, and put
+$\Phi(s,t)=\int\Psi(u(x;s,t))\,dx$. Then $\Phi$ is finite and twice continuously
+differentiable on $(0,\infty)^2$, and with $P=\nabla_1u\otimes\nabla_2u$ and
+$Q=\nabla_1\nabla_2u$,
+\begin{equation}\label{e:cont-mixed}
+\partial_s\partial_t\Phi(s,t)=\int\Bigl[\Psi''''(u)\,|P|^2+4\Psi'''(u)\,\langle P,Q\rangle
++2\Psi''(u)\,|Q|^2\Bigr]dx .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $(s,t)$ in compact subsets of $(0,\infty)^2$, every derivative
+$\partial_x^\alpha u$ is bounded and integrable in $x$, uniformly in $(s,t)$,
+since $\partial_x^\alpha u=\partial^\alpha(h_s\otimes h_t)*\mathbf 1_V$; and
+$\partial_su=\Delta_1u$, $\partial_tu=\Delta_2u$. As $|\Psi(y)|\leq Cy$ on
+$[0,1]$, $\Phi$ is finite. These bounds justify differentiating under the
+integral sign, and in each integration by parts below the integrand is a
+derivative of a function in $W^{1,1}$, so no boundary terms arise. First,
+$\partial_t\Phi=\int\Psi'(u)\Delta_2u=-\int\Psi''(u)|\nabla_2u|^2$. Then
+\[
+\partial_s\partial_t\Phi=-\int\Bigl[\Psi'''(u)\,\Delta_1u\,|\nabla_2u|^2
++2\Psi''(u)\,\langle\nabla_2u,\nabla_2\Delta_1u\rangle\Bigr].
+\]
+Integrating by parts in $x_1$, the first term equals
+$\int\bigl[\Psi''''(u)|P|^2+2\Psi'''(u)\langle P,Q\rangle\bigr]$, and the second
+equals $\int\bigl[2\Psi'''(u)\langle P,Q\rangle+2\Psi''(u)|Q|^2\bigr]$.
+\end{proof}
+
+For $\varepsilon>0$ let
+$\Psi_\varepsilon(y)=(y+\varepsilon)^{5/2}-\varepsilon^{5/2}-\frac52\varepsilon^{3/2}y$.
+It satisfies the hypotheses of Lemma~\ref{l:cont-mixed}, is convex with
+$\Psi_\varepsilon\geq0$ on $[0,\infty)$, and $\Psi_\varepsilon(1)\to1$ as
+$\varepsilon\to0$.
+
+\begin{lemma}\label{l:cont-local}
+For $y\geq0$ and real $n_1\times n_2$ matrices $P,Q$, with $z=y+\varepsilon$,
+\begin{align*}
+\Psi_\varepsilon''''(y)|P|^2+4\Psi_\varepsilon'''(y)\langle P,Q\rangle
++2\Psi_\varepsilon''(y)|Q|^2
+&=\frac{15}{16}z^{-3/2}\Bigl[24z^2|Q|^2-|P-4zQ|^2\Bigr]\\
+&\leq\frac{45}2\,\sqrt z\,|Q|^2 .
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+$\Psi_\varepsilon''=\frac{15}4z^{1/2}$, $\Psi_\varepsilon'''=\frac{15}8z^{-1/2}$
+and $\Psi_\varepsilon''''=-\frac{15}{16}z^{-3/2}$, so the left side is
+$\frac{15}{16}z^{-3/2}\bigl[-|P|^2+8z\langle P,Q\rangle+8z^2|Q|^2\bigr]$; complete
+the square.
+\end{proof}
+
+This is the counterpart of Lemma~\ref{l:local}. The coefficient of $|P|^2$ is
+negative because $\Psi'''' <0$ for $\Psi(y)=y^{5/2}$; the term $|P|^2$ plays the
+role of the variable $\sigma$ eliminated in the proof of that lemma.
+
+\subsection{Proof of Theorem~\ref{t:cont-S}}
+Fix $\varepsilon\in(0,1)$, put $\Phi_\varepsilon(s,t)=\int\Psi_\varepsilon(u(x;s,t))\,dx$
+and
+\[
+\Gamma_\varepsilon=\int_0^\infty\!\!\int_0^\infty\!\int\sqrt{u+\varepsilon}\;
+|\nabla_1\nabla_2u|^2\,dx\,ds\,dt\ \leq\ \frac{\sqrt2}4|V| ,
+\]
+by Lemma~\ref{l:cont-plancherel}. For $0<a<b$ and $0<c<d$, the fundamental
+theorem of calculus, Lemma~\ref{l:cont-mixed} and Lemma~\ref{l:cont-local} give
+\[
+\Phi_\varepsilon(a,c)-\Phi_\varepsilon(a,d)-\Phi_\varepsilon(b,c)+\Phi_\varepsilon(b,d)
+=\int_a^b\!\!\int_c^d\partial_s\partial_t\Phi_\varepsilon\,dt\,ds
+\leq\frac{45}2\,\Gamma_\varepsilon .
+\]
+We need two limits, the counterparts of Lemma~\ref{l:telescope}(i) and (ii).
+First, $0\leq u(x;s,t)\leq\|h_s\|_\infty\|h_t\|_\infty|V|$ for all $x$. This bound
+tends to $0$ when $s\to\infty$ with $t$ fixed, or when $t\to\infty$ with $s$
+fixed. Since $\int u\,dx=|V|$
+and $\Psi_\varepsilon(y)/y\to0$ as $y\to0$, it follows that
+$\Phi_\varepsilon(s,t)\to0$ in either case. Second, as $a,c\to0$,
+$u(\cdot\,;a,c)\to\mathbf 1_V$ in $L^1$, and $\Psi_\varepsilon$ is Lipschitz on
+$[0,1]$, so $\Phi_\varepsilon(a,c)\to\Psi_\varepsilon(1)|V|$.
+
+Drop $\Phi_\varepsilon(b,d)\geq0$ and let $b,d\to\infty$ with $a,c$ fixed: then
+$\Phi_\varepsilon(a,c)\leq\frac{45}2\Gamma_\varepsilon$. Let $a,c\to0$:
+$\Psi_\varepsilon(1)|V|\leq\frac{45}2\Gamma_\varepsilon$. Finally let
+$\varepsilon\to0$; by dominated convergence, with dominating function
+$\sqrt2|\nabla_1\nabla_2u|^2$, $\Gamma_\varepsilon$ tends to the left side of
+\eqref{e:cont-sqrtq}. This proves \eqref{e:cont-sqrtq}, and with it
+\eqref{e:cont-Sbelow}.
+
+If $V=E\times F$, then $u=v_E(x_1;s)\,v_F(x_2;t)$ in the notation of
+Lemma~\ref{l:cont-oneparam}, and $\nabla_1\nabla_2u=\nabla v_E\otimes\nabla v_F$.
+By \eqref{e:cont-A} and Lemma~\ref{l:cont-oneparam},
+\[
+\int_V(A\mathbf 1_V)^2=4\Bigl(\int_0^\infty\!\!\int v_E|\nabla v_E|^2\Bigr)
+\Bigl(\int_0^\infty\!\!\int v_F|\nabla v_F|^2\Bigr)=4\cdot\frac{|E|}6\cdot\frac{|F|}6
+=\frac19|V| .
+\qquad\qed
+\]
+
+\subsection{A determinant identity}
+The cubic structure of Proposition~\ref{p:paraproduct}(c) also has an exact
+continuous counterpart. Let
+\[
+D=u\,\nabla_1\nabla_2u-\nabla_1u\otimes\nabla_2u=u^2\,\nabla_1\nabla_2\log u ,
+\]
+which vanishes identically when $V$ is a product set ($u>0$ everywhere, since the
+heat kernels are positive).
+
+\begin{proposition}\label{p:cont-det}
+The limit of
+$\int_a^b\int_c^d\int\langle D,\nabla_1\nabla_2u\rangle\,dx\,dt\,ds$ as $a,c\to0$
+and $b,d\to\infty$ exists, and
+\begin{equation}\label{e:cont-det}
+\int_V(A\mathbf 1_V)^2\,dx=\frac19|V|+\frac83\lim_{\substack{a,c\to0\\ b,d\to\infty}}
+\int_a^b\!\!\int_c^d\!\int\bigl\langle D,\nabla_1\nabla_2u\bigr\rangle\,dx\,dt\,ds .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{l:cont-mixed} with $\Psi(y)=y^3$. With $Q=\nabla_1\nabla_2u$ and
+$P=uQ-D$, the integrand in \eqref{e:cont-mixed} is
+$24\langle P,Q\rangle+12u|Q|^2=36u|Q|^2-24\langle D,Q\rangle$. Hence
+\[
+\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d)
+=\int_a^b\!\!\int_c^d\!\int\bigl(36u|Q|^2-24\langle D,Q\rangle\bigr)\,dx\,dt\,ds .
+\]
+The integral of $36u|Q|^2$ converges absolutely, to $9\int_V(A\mathbf 1_V)^2$ by
+\eqref{e:cont-A}. On the left, $\Phi(a,c)\to|V|$ as $a,c\to0$ and
+$\Phi(b,d)\to0$, as in the proof of Theorem~\ref{t:cont-S}. Moreover
+$\Phi(a,d)\to0$ as $d\to\infty$, uniformly in $a$: by Jensen's inequality,
+$\Phi(a,d)\leq\int(e^{d\Delta_2}\mathbf 1_V)^3\,dx$, and for almost every $x_1$
+the slice $V_{x_1}$ has finite measure and
+$\int(h_d*\mathbf 1_{V_{x_1}})^3\,dx_2\leq\|h_d\|_\infty^2|V_{x_1}|^3\to0$, so
+dominated convergence (with dominating function $|V_{x_1}|$) applies. Likewise
+$\Phi(b,c)\to0$ as $b\to\infty$, uniformly in $c$. Hence the integral of
+$\langle D,Q\rangle$ converges, and the limit gives
+$|V|=9\int_V(A\mathbf 1_V)^2-24\lim\int\!\!\int\!\!\int\langle D,Q\rangle$, which is
+\eqref{e:cont-det}.
+\end{proof}
+
+\begin{remark}
+\textbf{(a)} The exponent $5/2$ is not essential. For $\Psi(y)=y^{2+\gamma}$,
+$0<\gamma<1$, the same completion of the square gives
+$\partial_s\partial_t\Phi\leq\frac{2(2+\gamma)(1+\gamma)^2}{1-\gamma}
+\int u^\gamma|\nabla_1\nabla_2u|^2$, and with H\"older's inequality in place of
+Cauchy--Schwarz,
+\[
+\int_V(A\mathbf 1_V)^2\geq\Bigl(\frac{2(1-\gamma)}{(2+\gamma)(1+\gamma)^2}\Bigr)^{1/\gamma}|V| .
+\]
+For $\gamma=\frac12$ this is $\frac{64}{2025}$; the maximum over $\gamma$ is about
+$0.0332$, attained near $\gamma=0.30$, in line with the remark after the proof of
+Theorem~\ref{t:S}.
+
+\textbf{(b)} By Theorem~\ref{t:cont-S}, the best constant in \eqref{e:cont-Sbelow}
+lies between $64/2025$ and $1/9$. Unlike the dyadic case, we do not know a set
+with $\int_V(A\mathbf 1_V)^2<\frac19|V|$; by \eqref{e:cont-det} such a set must
+make the determinant term negative.
+
+\textbf{(c)} The argument depends on the heat semigroups through positivity,
+through $\partial_su=\Delta_1u$ and $\partial_tu=\Delta_2u$, which allow the
+integrations by parts in Lemma~\ref{l:cont-mixed}, and through
+Lemma~\ref{l:cont-plancherel}. The square function obtained is the area
+function $A$, which averages the wavelet energy over a Gaussian window, as the
+dyadic square function averages it over $R$. For the pointwise square function
+$4\int_0^\infty\int_0^\infty|\nabla_1\nabla_2u_f(x;s,t)|^2\,ds\,dt$, which has the
+same $L^2$ norm, the weight $u$ in \eqref{e:cont-A} would be replaced by
+$\mathbf 1_V$, and the argument does not apply; we have not examined that case.
+\end{remark}

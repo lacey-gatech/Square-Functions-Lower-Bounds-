@@ -5,7 +5,13 @@ The one-parameter results above rest on an exact cubic cancellation. For the
 product Haar system the same expansion of $\int\mathbf 1_V^3$ leaves
 interaction terms between three distinct rectangles, which we do not know how
 to control directly (Proposition~\ref{p:paraproduct} below records what
-survives of it). We instead prove the
+survives of it).
+A second difficulty arises. 
+The proofs above depend upon removing from consideration large Haar coefficients of 
+the set \( V \).  It would be ideal to advance this step to a two parameter statement, but 
+we did not find such a statement. 
+
+We instead prove the
 two-parameter lower bound by a different route: a telescoping identity for
 \emph{mixed second differences} of the function $x\mapsto x^{5/2}$, combined
 with an elementary pointwise inequality for that mixed difference.
@@ -358,13 +364,4 @@ a few rectangles on dyadic grids give values somewhat below $41/384$ (about
 $0.106$), and we have no reason to believe that any of these is optimal.
 Determining $c_*$ is an open problem.
 
-\begin{remark}[Numerical observations; not part of the proofs]
-We computed $A/|V|$ for many pixelated sets (unions of unit pixels in a
-$2^n\times2^n$ window), including the geometric tail of the scales beyond the
-window. For product sets, lattices, lines, wedges, discs, grids,
-Sierpi\'nski-type sets and random sets of several densities we found
-$A/|V|\geq1/9$ with equality for the product sets, so these families are far
-from extremal; the values below $1/9$ that we found all come from unions of a
-few rectangles. We also checked \eqref{e:determinant} and \eqref{e:sqrtq}
-numerically on such sets.
-\end{remark}
+%\begin{remark}[Numerical observations; not part of the proofs]We computed $A/|V|$ for many pixelated sets (unions of unit pixels in a $2^n\times2^n$ window), including the geometric tail of the scales beyond the window. For product sets, lattices, lines, wedges, discs, grids, Sierpi\'nski-type sets and random sets of several densities we found $A/|V|\geq1/9$ with equality for the product sets, so these families are far from extremal; the values below $1/9$ that we found all come from unions of a few rectangles. We also checked \eqref{e:determinant} and \eqref{e:sqrtq} numerically on such sets. \end{remark}
