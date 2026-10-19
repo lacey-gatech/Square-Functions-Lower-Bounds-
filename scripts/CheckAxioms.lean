@@ -31,6 +31,9 @@ Run with `lake env lean scripts/CheckAxioms.lean` after `lake build`.
 #print axioms SFBelow.Heat.lintegral_areaFunSq
 #print axioms SFBelow.Heat.sqrt_energy_bound
 #print axioms SFBelow.Heat.lower_bound
+#print axioms SFBelow.Heat.energy1_eq
+#print axioms SFBelow.Heat.lintegral_areaFun1Sq
+#print axioms SFBelow.Heat.setLIntegral_areaFun1Sq
 
 -- Sections 5.1–5.4: the two-parameter Haar square function (Lemmas 5.6, 5.8, Theorem 5.1)
 #print axioms SFBelow.TwoParameter.telescope

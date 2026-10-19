@@ -15,7 +15,7 @@ This repository contains a complete formalization, in [Lean 4](https://lean-lang
 
 **Status.** Every main result of Sections 2–5 of the paper is formalized, together with all the
 lemmas it depends on, including the Calderón–Zygmund theorem that the paper quotes as a black
-box, and Theorem 6.3 of Section 6 (the continuous two-parameter case) on $\mathbb R\times\mathbb R$.
+box, and Theorem 6.3 of Section 6 (the continuous two-parameter case) on $\mathbb R\times\mathbb R$, with Lemma 6.6 on $\mathbb R$.
 The project contains **no `sorry`**, and every main theorem depends only on the three standard axioms of Lean's logic
 (`propext`, `Classical.choice`, `Quot.sound`). This is checked
 automatically by continuous integration (see [Verifying the formalization](#verifying-the-formalization)).
@@ -24,8 +24,8 @@ automatically by continuous integration (see [Verifying the formalization](#veri
 |---|---|
 | Lean | `v4.34.1` |
 | Mathlib | tag `v4.34.1` (commit `d13f23b`), pinned in `lake-manifest.json` |
-| Size | 27 Lean files, about 14,600 lines |
-| Blueprint | [`SFBelow-Blueprint.pdf`](SFBelow-Blueprint.pdf), 228 pages |
+| Size | 28 Lean files, about 15,600 lines |
+| Blueprint | [`SFBelow-Blueprint.pdf`](SFBelow-Blueprint.pdf), 294 pages |
 
 ---
 
@@ -101,6 +101,7 @@ All declarations live in the namespace `SFBelow`. Paper numbering refers to `mai
 | Lemma 6.7 | Mixed derivative identity for $\Phi(s,t)=\int\Psi(u)$ | `Heat.hasDerivAt_PhiT_s`, `Heat.Phi_box` | `SFBelow/Heat/Mixed.lean` |
 | Lemma 6.9 | Completed square | `Heat.psi_eps_integrand_le` | `SFBelow/Heat/Main.lean` |
 | Thm 6.3 | Continuous two-parameter lower bound, $64/2025$ (on $\mathbb R\times\mathbb R$) | `Heat.sqrt_energy_bound`, `Heat.lower_bound` | `SFBelow/Heat/Main.lean` |
+| Lemma 6.6 | One-parameter heat identity (on $\mathbb R$): $\int_0^\infty\!\!\int v\lvert v'\rvert^2=\lvert E\rvert/6$, $\int_E(A_1\mathbf 1_E)^2=\lvert E\rvert/3$ | `Heat.energy1_eq`, `Heat.lintegral_areaFun1Sq`, `Heat.setLIntegral_areaFun1Sq` | `SFBelow/Heat/OneParam.lean` |
 
 The blueprint lists every intermediate lemma with its Lean name.
 
@@ -236,7 +237,7 @@ theorem bestConstant_bounds :
   kernel, its derivatives and the semigroup $u=(h_s\otimes h_t)*\mathbf 1_V$ are built from scratch
   (Mathlib has no heat-semigroup API). The energy identity (Lemma 6.1) is proved for indicators
   via the mixed-derivative identity with $\Psi(y)=y^2$ instead of by Fourier analysis.
-- **Not formalized**: in Section 6, the one-parameter identity (Lemma 6.6), the product-set value
+- **Not formalized**: in Section 6, the product-set value
   $1/9$, the determinant identity (Proposition 6.10) and Section 6.6; Section 7 (history and open
   questions, including the
   open two-parameter analogue of Theorem 4.2 for tensor products of smooth orthonormal wavelets),
@@ -279,7 +280,8 @@ from the paper* of the blueprint lists all of them.
 │   │   ├── Semigroup.lean          u = (h_s ⊗ h_t) * 1_V and its derivatives
 │   │   ├── Mixed.lean              Lemma 6.7 and the fundamental theorem of calculus in (s, t)
 │   │   ├── Limits.lean             limits of Φ; u → 1_V in L¹
-│   │   └── Main.lean               Lemma 6.1, Lemma 6.9, Theorem 6.3
+│   │   ├── Main.lean               Lemma 6.1, Lemma 6.9, Theorem 6.3
+│   │   └── OneParam.lean           Lemma 6.6: the one-parameter identity on ℝ
 │   └── TwoParameter/
 │       ├── Basic.lean              dyadic rectangles, densities, the two-parameter square function
 │       ├── Telescope.lean          Lemma 5.6

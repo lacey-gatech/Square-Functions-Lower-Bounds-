@@ -36,6 +36,7 @@ LEAN_FILES = [
     "SFBelow/Heat/Mixed.lean",
     "SFBelow/Heat/Limits.lean",
     "SFBelow/Heat/Main.lean",
+    "SFBelow/Heat/OneParam.lean",
     "SFBelow/TwoParameter/Basic.lean",
     "SFBelow/TwoParameter/LocalInequality.lean",
     "SFBelow/TwoParameter/Telescope.lean",

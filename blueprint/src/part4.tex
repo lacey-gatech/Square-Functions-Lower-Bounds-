@@ -1166,10 +1166,94 @@ non-integrable function is $0$, and all the inequalities used have a nonnegative
 a case split suffices.
 \end{proof}
 
+
+\section{The one-parameter identity (paper, Lemma 6.6)}
+
+The one-parameter version of the machinery above, on $\R$: for a measurable $E\subset\R$ of
+finite measure, $v(y;s)=(h_s*\1_E)(y)$ and $v_a=\partial^a v$ (Lean: \lname{D1}), the moments
+$\Phi_k(s)=\int v^k\,dy$ (\lname{Phi1}), and the one-parameter area function
+$(A_1\1_E)^2(x)=2\int_0^\infty h_s*|\partial v|^2\,ds$ (\lname{areaFun1Sq}).
+
+\begin{lemma}[The semigroup $v$]
+\label{lem:heat-oneparam-semigroup}
+\lean{SFBelow.Heat.integrable_D1, SFBelow.Heat.continuous_D1, SFBelow.Heat.D1_zero_nonneg, SFBelow.Heat.D1_zero_le_one, SFBelow.Heat.integral_D1_zero, SFBelow.Heat.abs_D1_le, SFBelow.Heat.D1_dominated, SFBelow.Heat.hasDerivAt_D1_x, SFBelow.Heat.hasDerivAt_D1_s, SFBelow.Heat.measurable_D1_st, SFBelow.Heat.integrable_D1_pow_mul_sq}
+\leanok
+\uses{lem:heat-kernel}
+For $s>0$: $0\le v\le1$, $\int v=|E|$, $v_a$ is continuous and integrable with
+$|v_a|\le C_as^{-(a+1)/2}$, $|v_a(\cdot;s)|\le Cv(\cdot;2s_1)$ for $s\in[s_0,s_1]$,
+$\partial_yv_a=v_{a+1}$, $\partial_sv_a=v_{a+2}$, $(s,y)\mapsto v_a(y;s)$ is measurable, and
+$v^kv_1^2$ is integrable.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-kernel}
+As in Lemma~\ref{lem:heat-semigroup}, with one convolution variable.
+\end{proof}
+
+\begin{lemma}[Limits of the moments]
+\label{lem:heat-oneparam-limits}
+\lean{SFBelow.Heat.tendsto_D1_zero_L1, SFBelow.Heat.tendsto_Phi1_zero, SFBelow.Heat.tendsto_Phi1_atTop}
+\leanok
+\uses{lem:heat-oneparam-semigroup}
+$v\to\1_E$ in $L^1$ as $s\to0^+$; $\Phi_k(s)\to|E|$ as $s\to0^+$ for $k\ge1$; and
+$\Phi_k(s)\to0$ as $s\to\infty$ for $k\ge2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-oneparam-semigroup}
+The $L^1$ limit is as in Lemma~\ref{lem:heat-limits}. Then $|a^k-b^k|\le k|a-b|$ on $[0,1]$
+gives $|\Phi_k(s)-|E||\le k\|v-\1_E\|_1$. At infinity,
+$\Phi_k(s)\le\|v\|_\infty^{k-1}|E|\le(Cs^{-1/2})^{k-1}|E|$.
+\end{proof}
+
+\begin{lemma}[The derivative of the moments]
+\label{lem:heat-oneparam-deriv}
+\lean{SFBelow.Heat.hasDerivAt_Phi1, SFBelow.Heat.continuousOn_integral_D1_pow_mul_sq}
+\leanok
+\uses{lem:heat-oneparam-semigroup}
+For $k\ge0$ and $s>0$,
+$\frac d{ds}\Phi_{k+2}(s)=(k+2)\int v^{k+1}v_2=-(k+2)(k+1)\int v^kv_1^2$, and
+$s\mapsto\int v^kv_1^2$ is continuous on $(0,\infty)$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-oneparam-semigroup}
+Differentiate under the integral sign (dominated by $Cv(\cdot;4s)$ on $[s/2,2s]$) using
+$\partial_sv=v_2$, then integrate by parts in $y$ with
+\lname{integral\_mul\_deriv\_eq\_deriv\_mul\_of\_integrable}: all three products are integrable
+on $\R$, so no boundary terms arise.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 6.6}]
+\label{lem:heat-oneparam}
+\lean{SFBelow.Heat.energy1_eq, SFBelow.Heat.energy1_sq, SFBelow.Heat.energy1_mul_sq, SFBelow.Heat.lintegral_areaFun1Sq_eq, SFBelow.Heat.setLIntegral_areaFun1Sq_eq, SFBelow.Heat.lintegral_areaFun1Sq, SFBelow.Heat.setLIntegral_areaFun1Sq}
+\leanok
+\uses{lem:heat-oneparam-limits, lem:heat-oneparam-deriv}
+For $k\ge0$, $\int_0^\infty\!\int v^kv_1^2\,dy\,ds=\frac{|E|}{(k+2)(k+1)}$; in particular
+$\int_0^\infty\!\int|\partial v|^2=\tfrac12|E|$ and $\int_0^\infty\!\int v|\partial v|^2=\tfrac16|E|$.
+Consequently $\int(A_1\1_E)^2=|E|$ and $\int_E(A_1\1_E)^2=\tfrac13|E|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-oneparam-limits, lem:heat-oneparam-deriv}
+By Lemma~\ref{lem:heat-oneparam-deriv} and the fundamental theorem of calculus,
+$\int_a^b\!\int v^kv_1^2=\frac{\Phi_{k+2}(a)-\Phi_{k+2}(b)}{(k+2)(k+1)}$ for $0<a\le b$; let
+$a\to0$, $b\to\infty$ along $[1/(n+1),n+1]$ by monotone convergence and
+Lemma~\ref{lem:heat-oneparam-limits}. The statements about $A_1$ are Tonelli: $\int h_s=1$,
+and $\int_Eh_s(x-y)\,dx=v(y;s)$ by the symmetry of $h_s$. The second identity of the paper
+(Plancherel) is thus obtained as the case $k=0$ of the same argument, without Fourier analysis.
+\leannotes Only $n=1$ is formalized. The paper's two identities are stated in Lean with the
+$s$-integral as a lower integral of \texttt{ENNReal.ofReal} of the inner Bochner integral.
+\end{proof}
+
 \begin{remark}
-Not formalized from \paperref{Section 6}: the one-parameter identity (Lemma 6.6), the value
-$1/9$ for product sets, the determinant identity (Proposition 6.10), and Section~6.6 on the
-pointwise square function. They are listed in Chapter~\ref{ch:not-targeted}.
+Not formalized from \paperref{Section 6}: the value $1/9$ for product sets, the determinant
+identity (Proposition 6.10), and Section~6.6 on the pointwise square function. They are listed
+in Chapter~\ref{ch:not-targeted}.
 \end{remark}
 
 % =====================================================================
@@ -1179,8 +1263,8 @@ pointwise square function. They are listed in Chapter~\ref{ch:not-targeted}.
 The following parts of the paper are not part of the dependency graph.
 \begin{itemize}
 \item From \paperref{Section 6} (Chapter~\ref{ch:continuous} formalizes Theorem 6.3 on
-  $\R\times\R$): the case $\R^{n_1}\times\R^{n_2}$ with $n_1+n_2>2$, the one-parameter identity
-  (Lemma 6.6) and the value $1/9$ for product sets, the determinant identity (Proposition 6.10),
+  $\R\times\R$ and Lemma 6.6 on $\R$): the case $\R^{n_1}\times\R^{n_2}$ with $n_1+n_2>2$
+  (and $n>1$ in Lemma 6.6), the value $1/9$ for product sets, the determinant identity (Proposition 6.10),
   and \paperref{Section 6.6} on the pointwise square function $G$ ($G\le2A$, the closed form in
   one parameter, the product-set reduction; the localized bound for $G$ is an open question).
 \item \paperref{Section 7}: the history of the Stein--Weiss distribution identity, the
@@ -1224,7 +1308,7 @@ File & Contents \\
 \texttt{SFBelow/Wavelet/LowerBound.lean} & Lemma 4.12, master inequality, Theorem 4.2 \\
 \texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.18 \\
 \texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.19, Theorem 4.15 \\
-\texttt{SFBelow/Heat.lean}, \texttt{SFBelow/Heat/*.lean} & Chapter~\ref{ch:continuous} (Section 6 on $\R\times\R$) \\
+\texttt{SFBelow/Heat.lean}, \texttt{SFBelow/Heat/*.lean} & Chapter~\ref{ch:continuous} (Section 6 on $\R\times\R$; \texttt{Heat/OneParam.lean} is Lemma 6.6 on $\R$) \\
 \texttt{SFBelow/TwoParameter/Basic.lean} & Sections~6.1--6.2 (rectangles, densities) \\
 \texttt{SFBelow/TwoParameter/LocalInequality.lean} & Section~6.3 (Lemma 5.8) \\
 \texttt{SFBelow/TwoParameter/Telescope.lean} & Section~6.2 (Lemma 5.6, general profiles) \\

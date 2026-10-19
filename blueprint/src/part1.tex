@@ -252,6 +252,7 @@ Product sets give $1/9$ & Prop.~5.15 & Prop.~\ref{prop:products} & none \\
 Paraproduct and determinant identities & Prop.~5.16 & Prop.~\ref{prop:paraproduct-a}, \ref{prop:paraproduct}, Thm.~\ref{thm:det-finite} & none \\
 Upper bound $41/384$ for the best constant & Ex.~5.19 & Ex.~\ref{ex:below}, Cor.~\ref{cor:best-constant} & none \\
 Continuous two-parameter bound, $64/2025$ & Thm.~6.3 & Thm.~\ref{thm:heat} (on $\R\times\R$) & none \\
+One-parameter heat identity, $1/3$ & Lemma~6.6 & Lemma~\ref{lem:heat-oneparam} (on $\R$) & none \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -385,8 +386,8 @@ Nodes whose statement and proof are formalized carry the tag \leanok. At present
   kernel and semigroup (Lemmas~\ref{lem:heat-kernel}, \ref{lem:heat-semigroup}), the mixed
   derivative identity (Lemma~\ref{lem:heat-mixed}), the profile $\Psi_\varepsilon$
   (Lemma~\ref{lem:heat-psi}), the limits (Lemma~\ref{lem:heat-limits}) and the energy identity
-  (Lemma~\ref{lem:heat-energy}). The Lean files are \texttt{SFBelow/Heat.lean} and
-  \texttt{SFBelow/Heat/}.
+  (Lemma~\ref{lem:heat-energy}); and \emph{Lemma 6.6} on $\R$ (Lemma~\ref{lem:heat-oneparam}).
+  The Lean files are \texttt{SFBelow/Heat.lean} and \texttt{SFBelow/Heat/}.
 \item \emph{Lemma 5.8} (Lemma~\ref{lem:local}) and every lemma it depends on
   (Lemmas~\ref{lem:Psi-calculus}, \ref{lem:Delta-Gamma}, \ref{lem:sym-taylor}, \ref{lem:psd},
   \ref{lem:qm-am}, \ref{lem:second-derivative}, \ref{lem:sqrt-concave}).

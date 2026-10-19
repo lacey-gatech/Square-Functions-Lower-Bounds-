@@ -16,6 +16,7 @@ import SFBelow.Heat.Semigroup
 import SFBelow.Heat.Mixed
 import SFBelow.Heat.Limits
 import SFBelow.Heat.Main
+import SFBelow.Heat.OneParam
 import SFBelow.TwoParameter.Basic
 import SFBelow.TwoParameter.LocalInequality
 import SFBelow.TwoParameter.Telescope
