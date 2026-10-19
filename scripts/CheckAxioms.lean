@@ -26,6 +26,12 @@ Run with `lake env lean scripts/CheckAxioms.lean` after `lake build`.
 #print axioms SFBelow.WaveletSystem.local_lemma
 #print axioms SFBelow.WaveletSystem.weighted_lower_bound
 
+-- Section 6: the continuous two-parameter square function (Theorem 6.3, on ℝ × ℝ)
+#print axioms SFBelow.Heat.energy_eq
+#print axioms SFBelow.Heat.lintegral_areaFunSq
+#print axioms SFBelow.Heat.sqrt_energy_bound
+#print axioms SFBelow.Heat.lower_bound
+
 -- Sections 5.1–5.4: the two-parameter Haar square function (Lemmas 5.6, 5.8, Theorem 5.1)
 #print axioms SFBelow.TwoParameter.telescope
 #print axioms SFBelow.TwoParameter.local_inequality

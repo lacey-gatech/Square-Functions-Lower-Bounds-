@@ -204,6 +204,11 @@
 \DeclareUnicodeCharacter{2070}{\ensuremath{^0}}
 \DeclareUnicodeCharacter{21D2}{\ensuremath{\Rightarrow}}
 \DeclareUnicodeCharacter{2297}{\ensuremath{\otimes}}
+\DeclareUnicodeCharacter{03C0}{\ensuremath{\pi}}
+\DeclareUnicodeCharacter{2287}{\ensuremath{\supseteq}}
+\DeclareUnicodeCharacter{22C6}{\ensuremath{\star}}
+\DeclareUnicodeCharacter{03BD}{\ensuremath{\nu}}
+\DeclareUnicodeCharacter{207A}{\ensuremath{^{+}}}
 
 \title{Blueprint for the Lean formalization of\\[4pt]
 \emph{Localized Lower Bounds for Square Functions\\ of Indicator Functions}\\[4pt]
@@ -246,13 +251,13 @@ Two-parameter bound, $64/2025$ & Thm.~5.1 & Prop.~\ref{prop:sqrt-density}, Thm.~
 Product sets give $1/9$ & Prop.~5.15 & Prop.~\ref{prop:products} & none \\
 Paraproduct and determinant identities & Prop.~5.16 & Prop.~\ref{prop:paraproduct-a}, \ref{prop:paraproduct}, Thm.~\ref{thm:det-finite} & none \\
 Upper bound $41/384$ for the best constant & Ex.~5.19 & Ex.~\ref{ex:below}, Cor.~\ref{cor:best-constant} & none \\
+Continuous two-parameter bound, $64/2025$ & Thm.~6.3 & Thm.~\ref{thm:heat} (on $\R\times\R$) & none \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Section~6 of the paper (the continuous two-parameter square function) and Section~7
-(history, Haar shift, open questions) are not targeted; see Chapter~\ref{ch:not-targeted}.
-No theorem above depends on them.
+Section~7 of the paper (history, Haar shift, open questions) is not targeted, nor are the parts
+of Section~6 listed in Chapter~\ref{ch:not-targeted}. No theorem above depends on them.
 
 \section{Dependency structure}
 
@@ -376,6 +381,12 @@ Nodes whose statement and proof are formalized carry the tag \leanok. At present
   stopping cubes and Vitali selection (Lemmas~\ref{lem:wstopping}, \ref{lem:vitali-selection}),
   and \emph{Theorem 4.15} (Theorem~\ref{thm:wave-weighted}). The Lean files are
   \texttt{SFBelow/Wavelet.lean} and the modules in \texttt{SFBelow/Wavelet/}.
+\item \emph{Section 6}: \emph{Theorem 6.3} on $\R\times\R$ (Theorem~\ref{thm:heat}), with the heat
+  kernel and semigroup (Lemmas~\ref{lem:heat-kernel}, \ref{lem:heat-semigroup}), the mixed
+  derivative identity (Lemma~\ref{lem:heat-mixed}), the profile $\Psi_\varepsilon$
+  (Lemma~\ref{lem:heat-psi}), the limits (Lemma~\ref{lem:heat-limits}) and the energy identity
+  (Lemma~\ref{lem:heat-energy}). The Lean files are \texttt{SFBelow/Heat.lean} and
+  \texttt{SFBelow/Heat/}.
 \item \emph{Lemma 5.8} (Lemma~\ref{lem:local}) and every lemma it depends on
   (Lemmas~\ref{lem:Psi-calculus}, \ref{lem:Delta-Gamma}, \ref{lem:sym-taylor}, \ref{lem:psd},
   \ref{lem:qm-am}, \ref{lem:second-derivative}, \ref{lem:sqrt-concave}).
@@ -466,6 +477,10 @@ Mathlib better; none of these changes the mathematics.
   $K_\varepsilon$, and the constant depends only on $n$, $A$, $B$. The size condition is not
   needed, and Marcinkiewicz interpolation is used only at $p=\frac43$
   (Lemma~\ref{lem:marcinkiewicz}).
+\item \paperref{Section 6} is formalized on $\R\times\R$ only (Chapter~\ref{ch:continuous}). The
+  energy identity (Lemma 6.1) is proved for indicators from the mixed derivative identity with
+  $\Psi(y)=y^2$ instead of by Fourier analysis, and the hypothesis $\Psi(0)=0$ of Lemma 6.7 is
+  made explicit (it is needed for $\Psi\circ u$ to be integrable).
 \item Wavelet systems force $n\ge1$ (\lname{WaveletSystem.n_pos}); the covering lemma for
   wavelet stopping cubes is stated under \texttt{[NeZero n]} (Lemma~\ref{lem:wstopping}).
 \item In \paperref{Lemma 4.19} the constants are chosen with wider margins
@@ -3720,23 +3735,215 @@ $\tfrac{41}{32}/12=\tfrac{41}{384}$.
 \end{proof}
 
 % =====================================================================
+\chapter{The continuous two-parameter square function (paper, Section 6)}
+\label{ch:continuous}
+
+The telescoping argument of Chapter~\ref{ch:two-parameter} is carried over to the heat
+semigroup. The Lean formalization treats the case $n_1=n_2=1$, that is, $\R\times\R$, where the
+mixed derivative $\partial_1\partial_2u$ is a scalar; the paper states the results on
+$\R^{n_1}\times\R^{n_2}$. Mathlib has no heat-semigroup API, so the heat kernel, its derivatives
+and the semigroup of an indicator are built from scratch.
+
+\section{The heat kernel and the semigroup}
+
+\begin{definition}[Heat kernel and semigroup]
+\label{def:heat}
+\lean{SFBelow.Heat.gauss, SFBelow.Heat.heatD, SFBelow.Heat.heat, SFBelow.Heat.D}
+\leanok
+Let $g(y)=(4\pi)^{-1/2}e^{-y^2/4}$ and $h_s(x)=s^{-1/2}g(x/\sqrt s)$, the heat kernel on $\R$.
+In Lean, $\partial_x^kh_s(x)=s^{-(k+1)/2}g^{(k)}(x/\sqrt s)$ is \texttt{heatD k s x}, and
+$h_s=\texttt{heatD 0}$. For a measurable $V\subseteq\R\times\R$ of finite measure,
+\[
+\texttt{D V a b s t x}=\int\partial^ah_s(x_1-y_1)\,\partial^bh_t(x_2-y_2)\,\1_V(y)\,dy
+=\partial_1^a\partial_2^b\bigl((h_s\otimes h_t)*\1_V\bigr)(x),
+\]
+so $u=\texttt{D V 0 0}$, $\partial_1u=\texttt{D V 1 0}$, $\partial_2u=\texttt{D V 0 1}$ and
+$Q=\partial_1\partial_2u=\texttt{D V 1 1}$.
+\end{definition}
+
+\begin{lemma}[The heat kernel]
+\label{lem:heat-kernel}
+\lean{SFBelow.Heat.heat_eq, SFBelow.Heat.integral_heat, SFBelow.Heat.hasDerivAt_heatD_x, SFBelow.Heat.hasDerivAt_heatD_s, SFBelow.Heat.heatD_bound, SFBelow.Heat.integrable_heatD, SFBelow.Heat.heat_le_heat}
+\leanok
+\uses{def:heat}
+$h_s(x)=(4\pi s)^{-1/2}e^{-x^2/4s}$ is positive, even, with $\int h_s=1$ and
+$h_s\le\sqrt{s_1/s_0}\,h_{s_1}$ for $s_0\le s\le s_1$. Moreover $\partial_x\partial_x^kh=\partial_x^{k+1}h$,
+$\partial_s\partial_x^kh=\partial_x^{k+2}h$ (the heat equation), and
+$|\partial_x^kh_s(x)|\le C_ks^{-k/2}h_{2s}(x)$; in particular $\partial_x^kh_s$ is integrable.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{def:heat}
+From $g'=-\tfrac y2g$ one gets by Leibniz $g^{(k+2)}=-\tfrac12\bigl(yg^{(k+1)}+(k+1)g^{(k)}\bigr)$, which
+is the heat equation after rescaling, and $g^{(k)}=p_kg$ with $p_k$ a polynomial of degree $k$,
+which gives the bound. The integral is \lname{integral\_gaussian}.
+\end{proof}
+
+\begin{lemma}[The semigroup of an indicator]
+\label{lem:heat-semigroup}
+\lean{SFBelow.Heat.D_zero_nonneg, SFBelow.Heat.D_zero_le_one, SFBelow.Heat.D_zero_le, SFBelow.Heat.integral_D_zero, SFBelow.Heat.continuous_D, SFBelow.Heat.abs_D_le, SFBelow.Heat.integrable_D, SFBelow.Heat.D_dominated, SFBelow.Heat.hasFDerivAt_D, SFBelow.Heat.hasDerivAt_D_s, SFBelow.Heat.hasDerivAt_D_t}
+\leanok
+\uses{def:heat, lem:heat-kernel}
+$0\le u\le\min\{1,(4\pi s)^{-1/2}(4\pi t)^{-1/2}|V|\}$ and $\int u=|V|$. Each
+$\partial_1^a\partial_2^bu$ is continuous, bounded by $Cs^{-(a+1)/2}t^{-(b+1)/2}$ and integrable;
+on compact $(s,t)$-boxes it is dominated by $C\,u(\cdot\,;2s_1,2t_1)$. Its $x$-derivative is
+given by $\texttt{D V (a+1) b}$ and $\texttt{D V a (b+1)}$, and $\partial_s\partial_1^a\partial_2^bu=
+\partial_1^{a+2}\partial_2^bu$, $\partial_t\partial_1^a\partial_2^bu=\partial_1^a\partial_2^{b+2}u$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-kernel}
+Differentiation under the integral sign (\lname{hasFDerivAt\_integral\_of\_dominated\_of\_fderiv\_le},
+\lname{hasDerivAt\_integral\_of\_dominated\_loc\_of\_deriv\_le}), with the Gaussian majorants of
+Lemma~\ref{lem:heat-kernel}; for $x$ in a unit ball one uses
+$h_{2s}(z+w)\le\sqrt2e^{1/8s}h_{4s}(z)$ for $|w|\le1$. The integrability and the value of $\int u$
+come from the convolution lemmas of Mathlib and $\int h_s=1$.
+\end{proof}
+
+\section{The mixed derivative identity}
+
+\begin{definition}[$\Phi$ and the square functions]
+\label{def:heat-Phi}
+\lean{SFBelow.Heat.Phi, SFBelow.Heat.PhiT, SFBelow.Heat.mixedIntegrand, SFBelow.Heat.PhiST, SFBelow.Heat.IsC4On, SFBelow.Heat.areaFunSq}
+\leanok
+\uses{def:heat}
+$\Phi(s,t)=\int\Psi(u(x;s,t))\,dx$, $\Phi_t=-\int\Psi''(u)(\partial_2u)^2$, and
+$\Phi_{st}=\int\Psi''''(u)P^2+4\Psi'''(u)PQ+2\Psi''(u)Q^2$ with $P=\partial_1u\,\partial_2u$. The
+structure \lname{IsC4On} records four derivatives $\Psi_1,\dots,\Psi_4$ of $\Psi$ on an open set
+containing $[0,1]$, with $\Psi_4$ continuous. The area function is
+$(A\1_V)^2(x)=4\int_0^\infty\!\!\int_0^\infty\bigl((h_s\otimes h_t)*Q^2\bigr)(x)\,ds\,dt$, valued
+in $\ennr$.
+\end{definition}
+
+\begin{lemma}[\paperref{Lemma 6.7}]
+\label{lem:heat-mixed}
+\lean{SFBelow.Heat.hasDerivAt_Phi_t, SFBelow.Heat.hasDerivAt_PhiT_s, SFBelow.Heat.continuousOn_PhiT, SFBelow.Heat.continuousOn_PhiST, SFBelow.Heat.Phi_box}
+\leanok
+\uses{def:heat-Phi, lem:heat-semigroup}
+If $\Psi$ is $C^4$ near $[0,1]$ with $\Psi(0)=0$, then $\partial_t\Phi=\Phi_t$,
+$\partial_s\Phi_t=\Phi_{st}$, both continuous in the differentiated variable, and for
+$0<a\le b$, $0<c\le d$,
+\[
+\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d)=\int_a^b\!\!\int_c^d\Phi_{st}\,dt\,ds .
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-semigroup}
+Differentiate under the integral sign using the majorants of Lemma~\ref{lem:heat-semigroup}, then
+integrate by parts on $\R\times\R$ in the directions $(0,1)$ and $(1,0)$
+(\lname{integral\_bilinear\_fderiv\_right\_eq\_neg\_left\_of\_integrable}: no compact support is
+needed, only integrability of the three products). The hypothesis $\Psi(0)=0$ gives
+$|\Psi(u)|\le Lu$, hence integrability of $\Psi\circ u$; without it the statement is false, as
+$\Psi(y)=1+y^2$ shows. The box identity is the fundamental theorem of calculus twice, using the
+symmetry $u_V(x;s,t)=u_{V'}(x';t,s)$ under the swap of coordinates.
+\end{proof}
+
+\begin{lemma}[The profile $\Psi_\varepsilon$ and \paperref{Lemma 6.9}]
+\label{lem:heat-psi}
+\lean{SFBelow.Heat.psiE, SFBelow.Heat.psiE_isC4On, SFBelow.Heat.psiE_le_linear, SFBelow.Heat.tendsto_psiE_div, SFBelow.Heat.psiE_lipschitz, SFBelow.Heat.tendsto_psiE_one, SFBelow.Heat.psi_eps_integrand_le}
+\leanok
+$\Psi_\varepsilon(y)=(y+\varepsilon)^{5/2}-\varepsilon^{5/2}-\tfrac52\varepsilon^{3/2}y$ is $C^\infty$ on
+$(-\varepsilon,\infty)$, convex and nonnegative on $[0,\infty)$ with $\Psi_\varepsilon(0)=\Psi_\varepsilon'(0)=0$,
+so $\Psi_\varepsilon(y)\le\Psi_\varepsilon(M)y/M$ on $[0,M]$, $\Psi_\varepsilon(M)/M\to0$, $\Psi_\varepsilon$ is
+Lipschitz on $[0,1]$, and $\Psi_\varepsilon(1)\to1$ as $\varepsilon\to0$. For $y\ge0$ and real $P,Q$,
+\[
+\Psi_\varepsilon''''(y)P^2+4\Psi_\varepsilon'''(y)PQ+2\Psi_\varepsilon''(y)Q^2\le\tfrac{45}2\sqrt{y+\varepsilon}\,Q^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+Calculus of \lname{Real.rpow}; the inequality is the completed square
+$\frac{15}{16}z^{-3/2}\bigl[24z^2Q^2-(P-4zQ)^2\bigr]$ with $z=y+\varepsilon$.
+\end{proof}
+
+\section{Limits and the energy identity}
+
+\begin{lemma}[Limits of $\Phi$]
+\label{lem:heat-limits}
+\lean{SFBelow.Heat.tendsto_Phi_atTop_s, SFBelow.Heat.tendsto_Phi_atTop_t, SFBelow.Heat.tendsto_Phi_atTop_prod, SFBelow.Heat.tendsto_D_zero_L1, SFBelow.Heat.tendsto_Phi_zero}
+\leanok
+\uses{def:heat-Phi, lem:heat-semigroup}
+Let $\Psi\ge0$ on $[0,1]$ with $\Psi(y)\le\Psi(M)y/M$ on $[0,M]$ and $\Psi(M)/M\to0$. Then
+$\Phi(s,t)\to0$ as $s\to\infty$, as $t\to\infty$, and as $(s,t)\to(\infty,\infty)$. Moreover
+$u\to\1_V$ in $L^1$ as $s,t\to0$, and if $\Psi$ is Lipschitz on $[0,1]$ with $\Psi(0)=0$ then
+$\Phi(s,t)\to\Psi(1)|V|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-semigroup}
+$0\le\Phi\le\Psi(M)|V|/M$ with $M=(4\pi s)^{-1/2}(4\pi t)^{-1/2}|V|$. For the $L^1$ limit,
+$u-\1_V=\int K(z)(\1_V(\cdot-z)-\1_V)\,dz$; approximate $\1_V$ in $L^1$ by a continuous
+compactly supported function, use uniform continuity for $|z|<\delta$ and the Gaussian tail
+$\int_{|z|\ge\delta}h_s\le\sqrt2e^{-\delta^2/8s}$ for the rest.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 6.1} for indicators, and \paperref{(6.2)}]
+\label{lem:heat-energy}
+\lean{SFBelow.Heat.energy_eq, SFBelow.Heat.lintegral_areaFunSq, SFBelow.Heat.setLIntegral_areaFunSq}
+\leanok
+\uses{lem:heat-mixed, lem:heat-limits}
+$\int_0^\infty\!\int_0^\infty\!\int Q^2\,dx\,dt\,ds=\tfrac14|V|$, $\int(A\1_V)^2=|V|$, and
+$\int_V(A\1_V)^2=4\int\!\!\int\!\!\int uQ^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-mixed, lem:heat-limits}
+Not by Fourier analysis: apply Lemma~\ref{lem:heat-mixed} with $\Psi(y)=y^2$, for which
+$\Phi_{st}=4\int Q^2$, and pass to the limit with Lemma~\ref{lem:heat-limits}, first $b,d\to\infty$
+with $a,c$ fixed and then $a,c\to0$ (monotone convergence over boxes). The two statements about
+$A$ are Tonelli, using the symmetry of the kernel and $\int_Vh_s(x_1-y_1)h_t(x_2-y_2)\,dx=u(y)$.
+\end{proof}
+
+\section{The theorem}
+
+\begin{theorem}[\paperref{Theorem 6.3}, on $\R\times\R$]
+\label{thm:heat}
+\lean{SFBelow.Heat.sqrt_energy_bound, SFBelow.Heat.lower_bound}
+\leanok
+\uses{lem:heat-mixed, lem:heat-psi, lem:heat-limits, lem:heat-energy}
+$\int_0^\infty\!\int_0^\infty\!\int\sqrt u\,Q^2\ge\tfrac2{45}|V|$, and
+$\int_V(A\1_V)^2\ge\tfrac{64}{2025}|V|$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-mixed, lem:heat-psi, lem:heat-limits, lem:heat-energy}
+For $\varepsilon>0$, Lemmas~\ref{lem:heat-mixed} and~\ref{lem:heat-psi} give
+$\Phi_\varepsilon(a,c)-\Phi_\varepsilon(a,d)-\Phi_\varepsilon(b,c)+\Phi_\varepsilon(b,d)\le\frac{45}2\Gamma_\varepsilon$,
+$\Gamma_\varepsilon=\int\!\!\int\!\!\int\sqrt{u+\varepsilon}\,Q^2\le\sqrt{1+\varepsilon}\,|V|/4$. Drop
+$\Phi_\varepsilon(b,d)\ge0$, let $b,d\to\infty$ and then $a,c\to0$ (Lemma~\ref{lem:heat-limits}):
+$\Psi_\varepsilon(1)|V|\le\frac{45}2\Gamma_\varepsilon$. Let $\varepsilon\to0$ by dominated convergence.
+Then (6.5) follows from (6.2) and Cauchy--Schwarz (Lemma~\ref{lem:A2-transfer-dyadic}'s
+\lname{lintegral\_mul\_sq\_le}) with Lemma~\ref{lem:heat-energy}.
+\leannotes Interval integrability of $\Phi_{st}$ is never proved: a Bochner integral of a
+non-integrable function is $0$, and all the inequalities used have a nonnegative right side, so
+a case split suffices.
+\end{proof}
+
+\begin{remark}
+Not formalized from \paperref{Section 6}: the one-parameter identity (Lemma 6.6), the value
+$1/9$ for product sets, the determinant identity (Proposition 6.10), and Section~6.6 on the
+pointwise square function. They are listed in Chapter~\ref{ch:not-targeted}.
+\end{remark}
+
+% =====================================================================
 \chapter{Material not targeted}
 \label{ch:not-targeted}
 
 The following parts of the paper are not part of the dependency graph.
 \begin{itemize}
-\item \paperref{Section 6}: the continuous two-parameter square function. The telescoping
-  argument of Chapter~\ref{ch:two-parameter} is carried over to the product area function of
-  the continuous wavelet transform with a Gaussian-derivative wavelet, that is, to the heat
-  semigroup $u=e^{s\Delta_1}e^{t\Delta_2}\1_V$ on $\R^{n_1}\times\R^{n_2}$, with the same
-  constants $64/2025$ and $1/9$ (\paperref{Theorem 6.3}) and a continuous determinant identity
-  (\paperref{Proposition 6.10}). A formalization would need the heat semigroup on $\R^n$
-  (Mathlib has the Gaussian and its Fourier transform, but no semigroup API), differentiation
-  under the integral sign in the heat times, and integration by parts on $\R^n$ for functions
-  in $W^{1,1}$; it is a natural next target. \paperref{Section 6.6} concerns the pointwise
-  square function $G$ (no Gaussian window): $G\le2A$ pointwise, a closed form for the
-  one-parameter square function of a finite union of intervals, and the product-set reduction.
-  The localized lower bound for $G$ is stated as an open question, so it is not a target.
+\item From \paperref{Section 6} (Chapter~\ref{ch:continuous} formalizes Theorem 6.3 on
+  $\R\times\R$): the case $\R^{n_1}\times\R^{n_2}$ with $n_1+n_2>2$, the one-parameter identity
+  (Lemma 6.6) and the value $1/9$ for product sets, the determinant identity (Proposition 6.10),
+  and \paperref{Section 6.6} on the pointwise square function $G$ ($G\le2A$, the closed form in
+  one parameter, the product-set reduction; the localized bound for $G$ is an open question).
 \item \paperref{Section 7}: the history of the Stein--Weiss distribution identity, the
   open questions (the sharp two-parameter constant, $d\ge3$ parameters, the Haar shift
   bounds, the two-parameter analogue of \paperref{Theorem 4.2} for tensor products of smooth
@@ -3778,6 +3985,7 @@ File & Contents \\
 \texttt{SFBelow/Wavelet/LowerBound.lean} & Lemma 4.12, master inequality, Theorem 4.2 \\
 \texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.18 \\
 \texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.19, Theorem 4.15 \\
+\texttt{SFBelow/Heat.lean}, \texttt{SFBelow/Heat/*.lean} & Chapter~\ref{ch:continuous} (Section 6 on $\R\times\R$) \\
 \texttt{SFBelow/TwoParameter/Basic.lean} & Sections~6.1--6.2 (rectangles, densities) \\
 \texttt{SFBelow/TwoParameter/LocalInequality.lean} & Section~6.3 (Lemma 5.8) \\
 \texttt{SFBelow/TwoParameter/Telescope.lean} & Section~6.2 (Lemma 5.6, general profiles) \\
@@ -3836,6 +4044,12 @@ import SFBelow.Wavelet.Cubic
 import SFBelow.Wavelet.LowerBound
 import SFBelow.Wavelet.Pointwise
 import SFBelow.Wavelet.Weighted
+import SFBelow.Heat
+import SFBelow.Heat.Kernel
+import SFBelow.Heat.Semigroup
+import SFBelow.Heat.Mixed
+import SFBelow.Heat.Limits
+import SFBelow.Heat.Main
 import SFBelow.TwoParameter.Basic
 import SFBelow.TwoParameter.LocalInequality
 import SFBelow.TwoParameter.Telescope
@@ -12640,6 +12854,3162 @@ theorem weighted_lower_bound :
         · exact lintegral_mono_set hsubV
 
 end WaveletSystem
+end SFBelow
+\end{verbatim}
+
+\paragraph{\normalsize\texttt{SFBelow/Heat.lean}}
+\begin{verbatim}
+import SFBelow.Infrastructure
+
+/-!
+# The continuous two-parameter square function (paper, Section 6)
+
+Definitions, on `ℝ × ℝ`.  The results are proved in `SFBelow.Heat.Kernel` (the heat kernel),
+`SFBelow.Heat.Semigroup` (the semigroup `u` and its derivatives), `SFBelow.Heat.Mixed`
+(Lemma 6.7), `SFBelow.Heat.Limits` (the limits of `Φ`) and `SFBelow.Heat.Main` (Theorem 6.3).  The heat kernel on `ℝ` is
+`h_s(x) = s^{-1/2} gauss(x/√s)` with `gauss(y) = (4π)^{-1/2} e^{-y²/4}`, so that
+`∂_x^k h_s(x) = s^{-(k+1)/2} gauss^{(k)}(x/√s)`; this is `heatD k s x`.  For a measurable
+`V ⊆ ℝ × ℝ` of finite measure, `D V a b s t x = ∫ ∂^a h_s(x₁ - y₁) ∂^b h_t(x₂ - y₂) 1_V(y) dy`
+is `∂₁^a ∂₂^b` of `u = (h_s ⊗ h_t) * 1_V`.
+-/
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal Real
+
+noncomputable section
+
+namespace SFBelow
+namespace Heat
+
+/-! ### The heat kernel on `ℝ` -/
+
+/-- The heat kernel at time `1`: `(4π)^{-1/2} e^{-y²/4}`. -/
+def gauss (y : ℝ) : ℝ := (4 * π) ^ (-(1 / 2 : ℝ)) * Real.exp (-(y ^ 2) / 4)
+
+/-- `∂_x^k h_s(x)` for the heat kernel `h_s(x) = s^{-1/2} gauss(x/√s)`. -/
+def heatD (k : ℕ) (s x : ℝ) : ℝ :=
+  s ^ (-((k : ℝ) + 1) / 2) * iteratedDeriv k gauss (x / Real.sqrt s)
+
+/-- The heat kernel `h_s`. -/
+abbrev heat (s x : ℝ) : ℝ := heatD 0 s x
+
+/-! ### The two-parameter heat semigroup of an indicator -/
+
+/-- `∂₁^a ∂₂^b ((h_s ⊗ h_t) * 1_V)`. -/
+def D (V : Set (ℝ × ℝ)) (a b : ℕ) (s t : ℝ) (x : ℝ × ℝ) : ℝ :=
+  ∫ y, heatD a s (x.1 - y.1) * heatD b t (x.2 - y.2) * V.indicator 1 y
+
+/-! ### The mixed derivative identity (Lemma 6.7) -/
+
+/-- `Φ(s,t) = ∫ Ψ(u(x; s, t)) dx`. -/
+def Phi (Ψ : ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) : ℝ := ∫ x, Ψ (D V 0 0 s t x)
+
+/-- `-∫ Ψ''(u) (∂₂u)²`, the `t`-derivative of `Φ`. -/
+def PhiT (Ψ2 : ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) : ℝ :=
+  -∫ x, Ψ2 (D V 0 0 s t x) * D V 0 1 s t x ^ 2
+
+/-- The integrand of `∂_s ∂_t Φ`: `Ψ''''(u) P² + 4 Ψ'''(u) P Q + 2 Ψ''(u) Q²` with
+`P = ∂₁u ∂₂u` and `Q = ∂₁∂₂u`. -/
+def mixedIntegrand (Ψ2 Ψ3 Ψ4 : ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) (x : ℝ × ℝ) : ℝ :=
+  Ψ4 (D V 0 0 s t x) * (D V 1 0 s t x * D V 0 1 s t x) ^ 2 +
+    4 * Ψ3 (D V 0 0 s t x) * (D V 1 0 s t x * D V 0 1 s t x) * D V 1 1 s t x +
+    2 * Ψ2 (D V 0 0 s t x) * D V 1 1 s t x ^ 2
+
+/-- `∂_s ∂_t Φ`. -/
+def PhiST (Ψ2 Ψ3 Ψ4 : ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) : ℝ :=
+  ∫ x, mixedIntegrand Ψ2 Ψ3 Ψ4 V s t x
+
+/-- Hypotheses on `Ψ`: four derivatives on an open set `U ⊇ [0, 1]`, the fourth continuous. -/
+structure IsC4On (Ψ Ψ1 Ψ2 Ψ3 Ψ4 : ℝ → ℝ) (U : Set ℝ) : Prop where
+  isOpen : IsOpen U
+  subset : Icc 0 1 ⊆ U
+  d1 : ∀ y ∈ U, HasDerivAt Ψ (Ψ1 y) y
+  d2 : ∀ y ∈ U, HasDerivAt Ψ1 (Ψ2 y) y
+  d3 : ∀ y ∈ U, HasDerivAt Ψ2 (Ψ3 y) y
+  d4 : ∀ y ∈ U, HasDerivAt Ψ3 (Ψ4 y) y
+  cont4 : ContinuousOn Ψ4 U
+
+/-! ### Limits of `Φ` -/
+
+/-! ### The square functions -/
+
+/-- `(A 1_V)²(x) = 4 ∫∫ ((h_s ⊗ h_t) * (∂₁∂₂u)²)(x) ds dt`. -/
+def areaFunSq (V : Set (ℝ × ℝ)) (x : ℝ × ℝ) : ℝ≥0∞ :=
+  4 * ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0,
+    ENNReal.ofReal (∫ y, heat s (x.1 - y.1) * heat t (x.2 - y.2) * D V 1 1 s t y ^ 2)
+
+end Heat
+end SFBelow
+\end{verbatim}
+
+\paragraph{\normalsize\texttt{SFBelow/Heat/Kernel.lean}}
+\begin{verbatim}
+import SFBelow.Heat
+
+/-!
+# The heat kernel on `ℝ` (Section 6)
+
+Derivatives, bounds and the heat equation for `h_s(x) = s^{-1/2} gauss(x/√s)`.
+-/
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal Real ContDiff
+
+noncomputable section
+
+namespace SFBelow
+namespace Heat
+
+theorem h1_gauss_contDiff : ContDiff ℝ ∞ gauss := by
+  unfold gauss; fun_prop
+
+theorem h1_hasDerivAt_g (k : ℕ) (y : ℝ) :
+    HasDerivAt (iteratedDeriv k gauss) (iteratedDeriv (k + 1) gauss y) y := by
+  rw [iteratedDeriv_succ]
+  exact (((contDiff_infty.mp h1_gauss_contDiff (k + 1)).differentiable_iteratedDeriv' k) y).hasDerivAt
+
+theorem h1_continuous_g (k : ℕ) : Continuous (iteratedDeriv k gauss) :=
+  (contDiff_infty.mp h1_gauss_contDiff k).continuous_iteratedDeriv' k
+
+theorem h1_gauss_pos (y : ℝ) : 0 < gauss y := by
+  unfold gauss; positivity
+
+theorem h1_hasDerivAt_gauss (y : ℝ) : HasDerivAt gauss (-(y / 2) * gauss y) y := by
+  unfold gauss
+  have h1 : HasDerivAt (fun y : ℝ => -(y ^ 2) / 4) (-(2 * y) / 4) y := by
+    have := ((hasDerivAt_pow 2 y).neg).div_const 4
+    simpa using this
+  have h2 := (h1.exp).const_mul ((4 * π) ^ (-(1 / 2 : ℝ)))
+  convert h2 using 1
+  ring
+
+theorem h1_g_one (y : ℝ) : iteratedDeriv 1 gauss y = -(y / 2) * gauss y := by
+  rw [iteratedDeriv_one]; exact (h1_hasDerivAt_gauss y).deriv
+
+theorem h1_g_rec (k : ℕ) (y : ℝ) :
+    iteratedDeriv (k + 2) gauss y =
+      -(1 / 2) * (y * iteratedDeriv (k + 1) gauss y + (k + 1) * iteratedDeriv k gauss y) := by
+  induction k generalizing y with
+  | zero =>
+    have hf : iteratedDeriv 1 gauss = fun y => -(y / 2) * gauss y := funext h1_g_one
+    have hd : HasDerivAt (fun y => -(y / 2) * gauss y)
+        (-(1 / 2) * gauss y + -(y / 2) * (-(y / 2) * gauss y)) y := by
+      exact (((hasDerivAt_id y).div_const 2).neg.mul (h1_hasDerivAt_gauss y)).congr_deriv
+        (by simp)
+    have := h1_hasDerivAt_g 1 y
+    rw [hf] at this
+    rw [this.unique hd, iteratedDeriv_zero, hf]
+    simp; ring
+  | succ k ih =>
+    have hf : iteratedDeriv (k + 2) gauss = fun y =>
+        -(1 / 2) * (y * iteratedDeriv (k + 1) gauss y + (k + 1) * iteratedDeriv k gauss y) :=
+      funext ih
+    have hd : HasDerivAt (fun y =>
+        -(1 / 2) * (y * iteratedDeriv (k + 1) gauss y + (k + 1) * iteratedDeriv k gauss y))
+        (-(1 / 2) * ((1 * iteratedDeriv (k + 1) gauss y + y * iteratedDeriv (k + 2) gauss y) +
+          (k + 1) * iteratedDeriv (k + 1) gauss y)) y := by
+      exact ((((hasDerivAt_id y).mul (h1_hasDerivAt_g (k + 1) y)).add
+        ((h1_hasDerivAt_g k y).const_mul ((k : ℝ) + 1))).const_mul (-(1 / 2 : ℝ))).congr_deriv
+        (by simp)
+    have := h1_hasDerivAt_g (k + 2) y
+    rw [hf] at this
+    rw [show k + 1 + 2 = k + 2 + 1 from rfl, this.unique hd]
+    push_cast; ring
+
+/-- Hermite structure: `gauss^{(k)} = p_k · gauss`. -/
+theorem h1_g_poly (k : ℕ) : ∃ p : Polynomial ℝ, ∀ y, iteratedDeriv k gauss y = p.eval y * gauss y := by
+  induction k with
+  | zero => exact ⟨1, fun y => by simp⟩
+  | succ k ih =>
+    obtain ⟨p, hp⟩ := ih
+    refine ⟨p.derivative - Polynomial.C (1 / 2) * Polynomial.X * p, fun y => ?_⟩
+    have hf : iteratedDeriv k gauss = fun y => p.eval y * gauss y := funext hp
+    have hd : HasDerivAt (fun y => p.eval y * gauss y)
+        (p.derivative.eval y * gauss y + p.eval y * (-(y / 2) * gauss y)) y :=
+      (p.hasDerivAt y).mul (h1_hasDerivAt_gauss y)
+    have := h1_hasDerivAt_g k y
+    rw [hf] at this
+    rw [this.unique hd]
+    simp; ring
+
+
+theorem heat_eq {s : ℝ} (hs : 0 < s) (x : ℝ) :
+    heat s x = (4 * π * s) ^ (-(1 / 2 : ℝ)) * Real.exp (-(x ^ 2) / (4 * s)) := by
+  simp only [heat, heatD, iteratedDeriv_zero, gauss]
+  rw [Real.mul_rpow (by positivity) hs.le, div_pow, Real.sq_sqrt hs.le]
+  have : -(((0:ℕ):ℝ) + 1) / 2 = -(1/2 : ℝ) := by norm_num
+  rw [this]
+  have h2 : -(x ^ 2 / s) / 4 = -(x ^ 2) / (4 * s) := by field_simp
+  rw [h2]; ring
+
+theorem heat_pos {s : ℝ} (hs : 0 < s) (x : ℝ) : 0 < heat s x := by
+  rw [heat_eq hs]; positivity
+
+theorem heat_even (s x : ℝ) : heat s (-x) = heat s x := by
+  simp only [heat, heatD, iteratedDeriv_zero, gauss, neg_div, neg_sq]
+
+theorem heat_le {s : ℝ} (hs : 0 < s) (x : ℝ) :
+    heat s x ≤ (4 * π * s) ^ (-(1 / 2 : ℝ)) := by
+  rw [heat_eq hs]
+  apply mul_le_of_le_one_right (by positivity)
+  rw [Real.exp_le_one_iff]
+  have : 0 ≤ x ^ 2 / (4 * s) := by positivity
+  rw [neg_div]; linarith
+
+theorem integral_heat {s : ℝ} (hs : 0 < s) : ∫ x, heat s x = 1 := by
+  simp_rw [heat_eq hs]
+  rw [integral_const_mul]
+  have : (fun x : ℝ => Real.exp (-(x ^ 2) / (4 * s))) = fun x => Real.exp (-(1 / (4 * s)) * x ^ 2) := by
+    funext x; congr 1; field_simp
+  rw [this, integral_gaussian]
+  have h2 : π / (1 / (4 * s)) = 4 * π * s := by field_simp
+  rw [h2, Real.sqrt_eq_rpow, ← Real.rpow_add (by positivity)]
+  norm_num
+
+theorem heat_le_heat {s₀ s s₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ ≤ s) (hs₁ : s ≤ s₁) (x : ℝ) :
+    heat s x ≤ Real.sqrt (s₁ / s₀) * heat s₁ x := by
+  have hs' : 0 < s := hs₀.trans_le hs
+  have hs₁' : 0 < s₁ := hs'.trans_le hs₁
+  rw [heat_eq hs', heat_eq hs₁']
+  have key : Real.sqrt (s₁ / s₀) * (4 * π * s₁) ^ (-(1 / 2 : ℝ)) = (4 * π * s₀) ^ (-(1 / 2 : ℝ)) := by
+    rw [Real.sqrt_eq_rpow, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity),
+      Real.div_rpow hs₁'.le hs₀.le, Real.mul_rpow (by positivity) hs₁'.le,
+      Real.mul_rpow (by positivity) hs₀.le]
+    have h1 : 0 < s₀ ^ (1 / 2 : ℝ) := by positivity
+    have h2 : 0 < s₁ ^ (1 / 2 : ℝ) := by positivity
+    have h3 : 0 < (4 * π) ^ (1 / 2 : ℝ) := by positivity
+    field_simp
+  rw [← mul_assoc, key]
+  apply mul_le_mul
+  · rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
+    apply inv_anti₀ (by positivity)
+    apply Real.rpow_le_rpow (by positivity) _ (by norm_num)
+    nlinarith [Real.pi_pos]
+  · rw [Real.exp_le_exp, neg_div, neg_div, neg_le_neg_iff]
+    apply div_le_div_of_nonneg_left (by positivity) (by positivity)
+    linarith
+  · positivity
+  · positivity
+
+theorem continuous_heatD (k : ℕ) {s : ℝ} (_hs : 0 < s) : Continuous (heatD k s) := by
+  unfold heatD
+  exact continuous_const.mul ((h1_continuous_g k).comp (continuous_id.div_const _))
+
+theorem hasDerivAt_heatD_x (k : ℕ) {s : ℝ} (hs : 0 < s) (x : ℝ) :
+    HasDerivAt (heatD k s) (heatD (k + 1) s x) x := by
+  unfold heatD
+  have h1 : HasDerivAt (fun x : ℝ => x / Real.sqrt s) (1 / Real.sqrt s) x := by
+    simpa using (hasDerivAt_id x).div_const (Real.sqrt s)
+  have h2 := ((h1_hasDerivAt_g k (x / Real.sqrt s)).comp x h1).const_mul (s ^ (-((k : ℝ) + 1) / 2))
+  refine h2.congr_deriv ?_
+  have hsq : Real.sqrt s ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
+  have : s ^ (-(((k + 1 : ℕ) : ℝ) + 1) / 2) = s ^ (-((k : ℝ) + 1) / 2) * (1 / Real.sqrt s) := by
+    rw [Real.sqrt_eq_rpow, one_div, ← Real.rpow_neg hs.le, ← Real.rpow_add hs]
+    congr 1; push_cast; ring
+  rw [this]; ring
+
+theorem hasDerivAt_heatD_s (k : ℕ) {s : ℝ} (hs : 0 < s) (x : ℝ) :
+    HasDerivAt (fun s => heatD k s x) (heatD (k + 2) s x) s := by
+  unfold heatD
+  have hsq : Real.sqrt s ≠ 0 := (Real.sqrt_pos.mpr hs).ne'
+  have h1 : HasDerivAt (fun s : ℝ => s ^ (-((k : ℝ) + 1) / 2))
+      ((-((k : ℝ) + 1) / 2) * s ^ (-((k : ℝ) + 1) / 2 - 1)) s :=
+    Real.hasDerivAt_rpow_const (Or.inl hs.ne')
+  have h2 : HasDerivAt (fun s : ℝ => x / Real.sqrt s)
+      ((0 * Real.sqrt s - x * (1 / (2 * Real.sqrt s))) / (Real.sqrt s) ^ 2) s :=
+    (hasDerivAt_const s x).div (Real.hasDerivAt_sqrt hs.ne') hsq
+  have h3 := (h1_hasDerivAt_g k (x / Real.sqrt s)).comp s h2
+  have h4 := h1.mul h3
+  refine h4.congr_deriv ?_
+  (try simp only [Function.comp_apply])
+  rw [h1_g_rec]
+  have e1 : s ^ (-((k : ℝ) + 1) / 2 - 1) = s ^ (-((k : ℝ) + 1) / 2) * s⁻¹ := by
+    rw [Real.rpow_sub_one hs.ne', div_eq_mul_inv]
+  have e2 : s ^ (-(((k + 2 : ℕ) : ℝ) + 1) / 2) = s ^ (-((k : ℝ) + 1) / 2) * s⁻¹ := by
+    rw [← Real.rpow_neg_one, ← Real.rpow_add hs]
+    congr 1; push_cast; ring
+  rw [e1, e2]
+  have hu : Real.sqrt s ^ 2 = s := Real.sq_sqrt hs.le
+  have hs_inv : s⁻¹ = (Real.sqrt s ^ 2)⁻¹ := by rw [hu]
+  rw [hs_inv]
+  field_simp
+  ring
+
+theorem h1_poly_bound (p : Polynomial ℝ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ y : ℝ, |p.eval y| ≤ M * Real.exp |y| := by
+  refine ⟨∑ i ∈ Finset.range (p.natDegree + 1), |p.coeff i| * (i.factorial : ℝ),
+    Finset.sum_nonneg (fun i _ => by positivity), fun y => ?_⟩
+  rw [Polynomial.eval_eq_sum_range, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul, abs_pow]
+  have h := Real.pow_div_factorial_le_exp |y| (abs_nonneg y) i
+  have hf : (0 : ℝ) < i.factorial := by positivity
+  rw [div_le_iff₀ hf] at h
+  calc |p.coeff i| * |y| ^ i ≤ |p.coeff i| * (Real.exp |y| * i.factorial) :=
+        mul_le_mul_of_nonneg_left h (abs_nonneg _)
+    _ = |p.coeff i| * i.factorial * Real.exp |y| := by ring
+
+theorem h1_exp_bound (y : ℝ) :
+    Real.exp |y| * Real.exp (-(y ^ 2) / 4) ≤ Real.exp 2 * Real.exp (-(y ^ 2) / 8) := by
+  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  nlinarith [sq_nonneg (|y| - 4), sq_abs y]
+
+theorem heatD_bound (k : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ s : ℝ, 0 < s → ∀ x : ℝ,
+    |heatD k s x| ≤ C * s ^ (-(k : ℝ) / 2) * heat (2 * s) x := by
+  obtain ⟨p, hp⟩ := h1_g_poly k
+  obtain ⟨M, hM0, hM⟩ := h1_poly_bound p
+  refine ⟨M * Real.exp 2 * (4 * π) ^ (-(1 / 2 : ℝ)) * (8 * π) ^ (1 / 2 : ℝ), by positivity,
+    fun s hs x => ?_⟩
+  have hs2 : 0 < 2 * s := by positivity
+  rw [heat_eq hs2, heatD, hp, gauss]
+  set y := x / Real.sqrt s with hy
+  have hy2 : y ^ 2 = x ^ 2 / s := by rw [hy, div_pow, Real.sq_sqrt hs.le]
+  have e1 : -(x ^ 2) / (4 * (2 * s)) = -(y ^ 2) / 8 := by rw [hy2]; field_simp; ring
+  have e2 : (4 * π * (2 * s)) ^ (-(1 / 2 : ℝ)) = (8 * π) ^ (-(1 / 2 : ℝ)) * s ^ (-(1 / 2 : ℝ)) := by
+    rw [← Real.mul_rpow (by positivity) hs.le]; congr 1; ring
+  have e3 : s ^ (-((k : ℝ) + 1) / 2) = s ^ (-(k : ℝ) / 2) * s ^ (-(1 / 2 : ℝ)) := by
+    rw [← Real.rpow_add hs]; congr 1; ring
+  have hc : (8 * π) ^ (1 / 2 : ℝ) * (8 * π) ^ (-(1 / 2 : ℝ)) = 1 := by
+    rw [← Real.rpow_add (by positivity)]; norm_num
+  rw [e1, e2, abs_mul, abs_mul, abs_of_pos (by positivity : 0 < s ^ (-((k : ℝ) + 1) / 2)),
+    abs_of_pos (by positivity : 0 < (4 * π) ^ (-(1 / 2 : ℝ)) * Real.exp (-(y ^ 2) / 4)), e3]
+  have hpos : 0 < s ^ (-(k : ℝ) / 2) * s ^ (-(1 / 2 : ℝ)) * (4 * π) ^ (-(1 / 2 : ℝ)) := by
+    positivity
+  have key : |p.eval y| * Real.exp (-(y ^ 2) / 4) ≤ M * Real.exp 2 * Real.exp (-(y ^ 2) / 8) :=
+    calc |p.eval y| * Real.exp (-(y ^ 2) / 4) ≤ M * Real.exp |y| * Real.exp (-(y ^ 2) / 4) :=
+          mul_le_mul_of_nonneg_right (hM y) (Real.exp_pos _).le
+      _ = M * (Real.exp |y| * Real.exp (-(y ^ 2) / 4)) := by ring
+      _ ≤ M * (Real.exp 2 * Real.exp (-(y ^ 2) / 8)) :=
+          mul_le_mul_of_nonneg_left (h1_exp_bound y) hM0
+      _ = _ := by ring
+  set K := s ^ (-(k : ℝ) / 2) * s ^ (-(1 / 2 : ℝ)) * (4 * π) ^ (-(1 / 2 : ℝ)) with hK
+  calc s ^ (-(k : ℝ) / 2) * s ^ (-(1 / 2 : ℝ)) * (|p.eval y| *
+        ((4 * π) ^ (-(1 / 2 : ℝ)) * Real.exp (-(y ^ 2) / 4)))
+        = K * (|p.eval y| * Real.exp (-(y ^ 2) / 4)) := by rw [hK]; ring
+    _ ≤ K * (M * Real.exp 2 * Real.exp (-(y ^ 2) / 8)) :=
+        mul_le_mul_of_nonneg_left key hpos.le
+    _ = _ := by
+        rw [hK]
+        linear_combination (-(s ^ (-(k : ℝ) / 2) * s ^ (-(1 / 2 : ℝ)) * (4 * π) ^ (-(1 / 2 : ℝ)) *
+          M * Real.exp 2 * Real.exp (-(y ^ 2) / 8))) * hc
+
+theorem h1_integrable_heat {s : ℝ} (hs : 0 < s) : Integrable (heat s) := by
+  have : heat s = fun x => (4 * π * s) ^ (-(1 / 2 : ℝ)) * Real.exp (-(1 / (4 * s)) * x ^ 2) := by
+    funext x; rw [heat_eq hs]; congr 2; field_simp
+  rw [this]
+  exact (integrable_exp_neg_mul_sq (by positivity)).const_mul _
+
+theorem integrable_heatD (k : ℕ) {s : ℝ} (hs : 0 < s) : Integrable (heatD k s) := by
+  obtain ⟨C, hC0, hC⟩ := heatD_bound k
+  refine Integrable.mono' ((h1_integrable_heat (by positivity : 0 < 2 * s)).const_mul
+    (C * s ^ (-(k : ℝ) / 2))) (continuous_heatD k hs).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => ?_)
+  rw [Real.norm_eq_abs]
+  exact hC s hs x
+
+end Heat
+end SFBelow
+\end{verbatim}
+
+\paragraph{\normalsize\texttt{SFBelow/Heat/Semigroup.lean}}
+\begin{verbatim}
+import SFBelow.Heat.Kernel
+
+/-!
+# The two-parameter heat semigroup of an indicator (Section 6)
+
+`u = (h_s ⊗ h_t) * 1_V` and its derivatives `D V a b`: bounds, integrability, differentiability in
+`x`, `s` and `t`.
+-/
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal Real Convolution
+
+noncomputable section
+
+namespace SFBelow
+namespace Heat
+
+theorem h2_heat_shift {s : ℝ} (hs : 0 < s) {z w : ℝ} (hw : |w| ≤ 1) :
+    heat (2 * s) (z + w) ≤ Real.sqrt 2 * Real.exp (1 / (8 * s)) * heat (4 * s) z := by
+  rw [heat_eq (by positivity), heat_eq (by positivity)]
+  have h1 : (4 * π * (2 * s)) ^ (-(1 / 2 : ℝ)) =
+      Real.sqrt 2 * (4 * π * (4 * s)) ^ (-(1 / 2 : ℝ)) := by
+    have h2' : (2 * (4 * π * (2 * s))) ^ (-(1 / 2 : ℝ)) =
+        2 ^ (-(1 / 2 : ℝ)) * (4 * π * (2 * s)) ^ (-(1 / 2 : ℝ)) :=
+      Real.mul_rpow (by norm_num) (by positivity)
+    rw [show 4 * π * (4 * s) = 2 * (4 * π * (2 * s)) by ring, h2', Real.sqrt_eq_rpow,
+      ← mul_assoc ((2 : ℝ) ^ (1 / 2 : ℝ)), ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
+    norm_num
+  have hw' := abs_le.1 hw
+  have h2 : Real.exp (-((z + w) ^ 2) / (4 * (2 * s))) ≤
+      Real.exp (1 / (8 * s)) * Real.exp (-(z ^ 2) / (4 * (4 * s))) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.2
+    have h4 : 1 / (8 * s) + -(z ^ 2) / (4 * (4 * s)) - (-((z + w) ^ 2) / (4 * (2 * s))) =
+        (2 + 2 * (z + w) ^ 2 - z ^ 2) / (16 * s) := by
+      field_simp
+      ring
+    have h3 : 0 ≤ (2 + 2 * (z + w) ^ 2 - z ^ 2) / (16 * s) := by
+      apply div_nonneg _ (by positivity)
+      nlinarith [sq_nonneg (z + 2 * w), hw'.1, hw'.2]
+    linarith
+  rw [h1]
+  calc _ ≤ Real.sqrt 2 * (4 * π * (4 * s)) ^ (-(1 / 2 : ℝ)) *
+        (Real.exp (1 / (8 * s)) * Real.exp (-(z ^ 2) / (4 * (4 * s)))) :=
+        mul_le_mul_of_nonneg_left h2 (by positivity)
+    _ = _ := by ring
+
+/-- Uniform bound on `heatD k s (z + w)` for `|w| ≤ 1`. -/
+theorem h2_heatD_shift (k : ℕ) {s : ℝ} (hs : 0 < s) : ∃ C : ℝ, 0 ≤ C ∧
+    ∀ z w : ℝ, |w| ≤ 1 → |heatD k s (z + w)| ≤ C * heat (4 * s) z := by
+  obtain ⟨C₀, hC₀, h₀⟩ := heatD_bound k
+  refine ⟨C₀ * s ^ (-(k : ℝ) / 2) * (Real.sqrt 2 * Real.exp (1 / (8 * s))),
+    by positivity, fun z w hw => ?_⟩
+  calc |heatD k s (z + w)| ≤ C₀ * s ^ (-(k : ℝ) / 2) * heat (2 * s) (z + w) := h₀ s hs _
+    _ ≤ C₀ * s ^ (-(k : ℝ) / 2) * (Real.sqrt 2 * Real.exp (1 / (8 * s)) * heat (4 * s) z) :=
+        mul_le_mul_of_nonneg_left (h2_heat_shift hs hw) (by positivity)
+    _ = _ := by ring
+
+/-- Uniform bound on `heatD k s` for `s ∈ [s₀, s₁]`. -/
+theorem h2_heatD_unif (k : ℕ) {s₀ s₁ : ℝ} (hs₀ : 0 < s₀) (_hs : s₀ ≤ s₁) : ∃ C : ℝ, 0 ≤ C ∧
+    ∀ s ∈ Icc s₀ s₁, ∀ z : ℝ, |heatD k s z| ≤ C * heat (2 * s₁) z := by
+  obtain ⟨C₀, hC₀, h₀⟩ := heatD_bound k
+  refine ⟨C₀ * s₀ ^ (-(k : ℝ) / 2) * Real.sqrt (2 * s₁ / (2 * s₀)), by positivity,
+    fun s hs' z => ?_⟩
+  have hspos : 0 < s := hs₀.trans_le hs'.1
+  calc |heatD k s z| ≤ C₀ * s ^ (-(k : ℝ) / 2) * heat (2 * s) z := h₀ s hspos _
+    _ ≤ C₀ * s₀ ^ (-(k : ℝ) / 2) * (Real.sqrt (2 * s₁ / (2 * s₀)) * heat (2 * s₁) z) := by
+        refine mul_le_mul (mul_le_mul_of_nonneg_left ?_ hC₀)
+          (heat_le_heat (by positivity) (by linarith [hs'.1]) (by linarith [hs'.2]) z)
+          (heat_pos (by positivity) _).le (by positivity)
+        exact Real.rpow_le_rpow_of_nonpos hs₀ hs'.1 (by
+          have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+          linarith)
+    _ = _ := by ring
+
+variable {V : Set (ℝ × ℝ)} (hV : MeasurableSet V) (hfin : volume V ≠ ∞)
+include hV hfin
+
+omit hV hfin in
+/-- The product kernel is integrable in `y`. -/
+theorem h2_integrable_kernel (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    Integrable (fun y : ℝ × ℝ => heatD a s (x.1 - y.1) * heatD b t (x.2 - y.2)) :=
+  ((integrable_heatD a hs).comp_sub_left x.1).mul_prod ((integrable_heatD b ht).comp_sub_left x.2)
+
+theorem h2_integrable_ind : Integrable (V.indicator (1 : ℝ × ℝ → ℝ)) :=
+  (integrableOn_const hfin).integrable_indicator hV
+
+theorem h2_integrable (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    Integrable (fun y : ℝ × ℝ =>
+      heatD a s (x.1 - y.1) * heatD b t (x.2 - y.2) * V.indicator 1 y) :=
+  (h2_integrable_kernel a b hs ht x).mul_bdd (c := 1)
+    (h2_integrable_ind hV hfin).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun y => by
+      simp only [Real.norm_eq_abs]
+      by_cases hy : y ∈ V <;> simp [hy])
+
+set_option linter.unusedSectionVars false in
+/-- `D` as a convolution. -/
+theorem h2_D_eq_conv (a b : ℕ) (s t : ℝ) :
+    D V a b s t = (V.indicator (1 : ℝ × ℝ → ℝ) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
+      fun z : ℝ × ℝ => heatD a s z.1 * heatD b t z.2) := by
+  funext x
+  simp only [D, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, Prod.fst_sub,
+    Prod.snd_sub]
+  congr 1; funext y; ring
+
+theorem integrable_D (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    Integrable (D V a b s t) := by
+  rw [h2_D_eq_conv hV hfin]
+  exact (h2_integrable_ind hV hfin).integrable_convolution _
+    ((integrable_heatD a hs).mul_prod (integrable_heatD b ht))
+
+theorem integral_D_zero {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫ x, D V 0 0 s t x = (volume V).toReal := by
+  have hg : Integrable (fun z : ℝ × ℝ => heatD 0 s z.1 * heatD 0 t z.2) volume :=
+    (integrable_heatD 0 hs).mul_prod (integrable_heatD 0 ht)
+  rw [h2_D_eq_conv hV hfin, integral_convolution (μ := volume) (ν := volume)
+    (ContinuousLinearMap.lsmul ℝ ℝ) (h2_integrable_ind hV hfin) hg]
+  have hp : ∫ x : ℝ × ℝ, heatD 0 s x.1 * heatD 0 t x.2 =
+      (∫ x, heatD 0 s x) * ∫ x, heatD 0 t x := integral_prod_mul _ _
+  rw [hp, integral_heat hs, integral_heat ht, integral_indicator_one hV]
+  simp [measureReal_def]
+
+theorem h2_integrable_const_ind (c : ℝ) :
+    Integrable (fun y : ℝ × ℝ => c * V.indicator 1 y) :=
+  (h2_integrable_ind hV hfin).const_mul c
+
+set_option linter.unusedSectionVars false in
+theorem h2_integral_const_ind (c : ℝ) :
+    ∫ y : ℝ × ℝ, c * V.indicator 1 y = c * (volume V).toReal := by
+  rw [integral_const_mul, integral_indicator_one hV, measureReal_def]
+
+omit hV hfin in
+theorem h2_ind_nonneg (y : ℝ × ℝ) : 0 ≤ V.indicator (1 : ℝ × ℝ → ℝ) y :=
+  Set.indicator_nonneg (fun _ _ => zero_le_one) y
+
+omit hV hfin in
+theorem h2_ind_le_one (y : ℝ × ℝ) : V.indicator (1 : ℝ × ℝ → ℝ) y ≤ 1 := by
+  by_cases hy : y ∈ V <;> simp [hy]
+
+omit hV hfin in
+theorem h2_abs_mul_ind_le {p q A B : ℝ} (hp : |p| ≤ A) (hq : |q| ≤ B) (y : ℝ × ℝ) :
+    |p * q * V.indicator 1 y| ≤ A * B * V.indicator 1 y := by
+  rw [abs_mul, abs_mul, abs_of_nonneg (h2_ind_nonneg y)]
+  exact mul_le_mul_of_nonneg_right
+    (mul_le_mul hp hq (abs_nonneg _) ((abs_nonneg _).trans hp)) (h2_ind_nonneg y)
+
+omit hV hfin in
+theorem h2_integral_kernel {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    ∫ y : ℝ × ℝ, heat s (x.1 - y.1) * heat t (x.2 - y.2) = 1 := by
+  have hp : ∫ y : ℝ × ℝ, heat s (x.1 - y.1) * heat t (x.2 - y.2) =
+      (∫ y, heat s (x.1 - y)) * ∫ y, heat t (x.2 - y) :=
+    integral_prod_mul (fun y => heat s (x.1 - y)) (fun y => heat t (x.2 - y))
+  rw [hp, integral_sub_left_eq_self, integral_sub_left_eq_self, integral_heat hs,
+    integral_heat ht, mul_one]
+
+set_option linter.unusedSectionVars false in
+theorem D_zero_nonneg {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    0 ≤ D V 0 0 s t x :=
+  integral_nonneg fun y => mul_nonneg (mul_nonneg (heat_pos hs _).le (heat_pos ht _).le)
+    (h2_ind_nonneg y)
+
+theorem D_zero_le_one {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    D V 0 0 s t x ≤ 1 := by
+  rw [← h2_integral_kernel hs ht x]
+  exact integral_mono (h2_integrable hV hfin 0 0 hs ht x) (h2_integrable_kernel 0 0 hs ht x)
+    fun y => mul_le_of_le_one_right (mul_nonneg (heat_pos hs _).le (heat_pos ht _).le)
+      (h2_ind_le_one y)
+
+theorem D_zero_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    D V 0 0 s t x ≤ (4 * π * s) ^ (-(1 / 2 : ℝ)) * (4 * π * t) ^ (-(1 / 2 : ℝ)) *
+      (volume V).toReal := by
+  rw [← h2_integral_const_ind hV hfin]
+  exact integral_mono (h2_integrable hV hfin 0 0 hs ht x) (h2_integrable_const_ind hV hfin _)
+    fun y => mul_le_mul_of_nonneg_right
+      (mul_le_mul (heat_le hs _) (heat_le ht _) (heat_pos ht _).le
+        (Real.rpow_nonneg (by positivity) _)) (h2_ind_nonneg y)
+
+omit hV hfin in
+theorem h2_pow_split {s : ℝ} (hs : 0 < s) (a : ℕ) :
+    s ^ (-(a : ℝ) / 2) * (4 * π * (2 * s)) ^ (-(1 / 2 : ℝ)) =
+      (8 * π) ^ (-(1 / 2 : ℝ)) * s ^ (-((a : ℝ) + 1) / 2) := by
+  rw [show 4 * π * (2 * s) = (8 * π) * s by ring, Real.mul_rpow (by positivity) hs.le,
+    show -((a : ℝ) + 1) / 2 = -(a : ℝ) / 2 + -(1 / 2 : ℝ) by ring, Real.rpow_add hs]
+  ring
+
+theorem abs_D_le (a b : ℕ) : ∃ C : ℝ, ∀ s t : ℝ, 0 < s → 0 < t → ∀ x,
+    |D V a b s t x| ≤ C * s ^ (-((a : ℝ) + 1) / 2) * t ^ (-((b : ℝ) + 1) / 2) := by
+  obtain ⟨C₁, hC₁, h₁⟩ := heatD_bound a
+  obtain ⟨C₂, hC₂, h₂⟩ := heatD_bound b
+  refine ⟨C₁ * (8 * π) ^ (-(1 / 2 : ℝ)) * (C₂ * (8 * π) ^ (-(1 / 2 : ℝ))) * (volume V).toReal,
+    fun s t hs ht x => ?_⟩
+  have hs2 : 0 < 2 * s := by positivity
+  have ht2 : 0 < 2 * t := by positivity
+  have key : |D V a b s t x| ≤ ∫ y : ℝ × ℝ,
+      (C₁ * s ^ (-(a : ℝ) / 2) * (4 * π * (2 * s)) ^ (-(1 / 2 : ℝ))) *
+        (C₂ * t ^ (-(b : ℝ) / 2) * (4 * π * (2 * t)) ^ (-(1 / 2 : ℝ))) * V.indicator 1 y := by
+    unfold D
+    rw [← Real.norm_eq_abs]
+    refine norm_integral_le_of_norm_le (h2_integrable_const_ind hV hfin _)
+      (Filter.Eventually.of_forall fun y => ?_)
+    simp only [Real.norm_eq_abs]
+    refine h2_abs_mul_ind_le ?_ ?_ y
+    · exact (h₁ s hs _).trans (mul_le_mul_of_nonneg_left (heat_le hs2 _) (by positivity))
+    · exact (h₂ t ht _).trans (mul_le_mul_of_nonneg_left (heat_le ht2 _) (by positivity))
+  rw [h2_integral_const_ind hV hfin] at key
+  refine key.trans (le_of_eq ?_)
+  rw [mul_assoc C₁, h2_pow_split hs, mul_assoc C₂, h2_pow_split ht]
+  ring
+
+theorem D_dominated (a b : ℕ) {s₀ s₁ t₀ t₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ ≤ s₁) (ht₀ : 0 < t₀)
+    (ht : t₀ ≤ t₁) : ∃ C : ℝ, ∀ s ∈ Icc s₀ s₁, ∀ t ∈ Icc t₀ t₁, ∀ x,
+      |D V a b s t x| ≤ C * D V 0 0 (2 * s₁) (2 * t₁) x := by
+  obtain ⟨C₁, hC₁, h₁⟩ := h2_heatD_unif a hs₀ hs
+  obtain ⟨C₂, hC₂, h₂⟩ := h2_heatD_unif b ht₀ ht
+  refine ⟨C₁ * C₂, fun s hs' t ht' x => ?_⟩
+  have hs1 : 0 < 2 * s₁ := by linarith
+  have ht1 : 0 < 2 * t₁ := by linarith
+  unfold D
+  rw [← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le ((h2_integrable hV hfin 0 0 hs1 ht1 x).const_mul _)
+    (Filter.Eventually.of_forall fun y => ?_)
+  simp only [Real.norm_eq_abs]
+  refine (h2_abs_mul_ind_le (h₁ s hs' _) (h₂ t ht' _) y).trans (le_of_eq ?_)
+  ring
+
+omit hV hfin in
+theorem h2_norm_smul_fst_le (c : ℝ) : ‖c • ContinuousLinearMap.fst ℝ ℝ ℝ‖ ≤ |c| := by
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_of_le_one_right (abs_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ)
+
+omit hV hfin in
+theorem h2_norm_smul_snd_le (c : ℝ) : ‖c • ContinuousLinearMap.snd ℝ ℝ ℝ‖ ≤ |c| := by
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_of_le_one_right (abs_nonneg _) (ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ)
+
+theorem hasFDerivAt_D (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    HasFDerivAt (D V a b s t)
+      (D V (a + 1) b s t x • ContinuousLinearMap.fst ℝ ℝ ℝ +
+        D V a (b + 1) s t x • ContinuousLinearMap.snd ℝ ℝ ℝ) x := by
+  obtain ⟨C₁, hC₁, h₁⟩ := h2_heatD_shift (a + 1) hs
+  obtain ⟨C₂, hC₂, h₂⟩ := h2_heatD_shift b ht
+  obtain ⟨C₃, hC₃, h₃⟩ := h2_heatD_shift a hs
+  obtain ⟨C₄, hC₄, h₄⟩ := h2_heatD_shift (b + 1) ht
+  have hs4 : 0 < 4 * s := by positivity
+  have ht4 : 0 < 4 * t := by positivity
+  let F : ℝ × ℝ → ℝ × ℝ → ℝ := fun x y =>
+    heatD a s (x.1 - y.1) * heatD b t (x.2 - y.2) * V.indicator 1 y
+  let F' : ℝ × ℝ → ℝ × ℝ → (ℝ × ℝ →L[ℝ] ℝ) := fun x y =>
+    (heatD (a + 1) s (x.1 - y.1) * heatD b t (x.2 - y.2) * V.indicator 1 y) •
+        ContinuousLinearMap.fst ℝ ℝ ℝ +
+      (heatD a s (x.1 - y.1) * heatD (b + 1) t (x.2 - y.2) * V.indicator 1 y) •
+        ContinuousLinearMap.snd ℝ ℝ ℝ
+  have hF : HasFDerivAt (fun x => ∫ y, F x y) (∫ y, F' x y) x := by
+    refine hasFDerivAt_integral_of_dominated_of_fderiv_le (s := Metric.ball x 1)
+      (bound := fun y => (C₁ * C₂ + C₃ * C₄) *
+        (heat (4 * s) (x.1 - y.1) * heat (4 * t) (x.2 - y.2) * V.indicator 1 y))
+      (Metric.ball_mem_nhds x one_pos) ?_ ?_ ?_ ?_ ?_ ?_
+    · exact Filter.Eventually.of_forall fun x' =>
+        (h2_integrable hV hfin a b hs ht x').aestronglyMeasurable
+    · exact h2_integrable hV hfin a b hs ht x
+    · exact ((h2_integrable hV hfin (a + 1) b hs ht x).smul_const _).aestronglyMeasurable.add
+        ((h2_integrable hV hfin a (b + 1) hs ht x).smul_const _).aestronglyMeasurable
+    · refine Filter.Eventually.of_forall fun y x' hx' => ?_
+      have hd := Metric.mem_ball.1 hx'
+      rw [Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at hd
+      have hx1 : |x'.1 - x.1| ≤ 1 := hd.1.le
+      have hx2 : |x'.2 - x.2| ≤ 1 := hd.2.le
+      have e1 : x'.1 - y.1 = (x.1 - y.1) + (x'.1 - x.1) := by ring
+      have e2 : x'.2 - y.2 = (x.2 - y.2) + (x'.2 - x.2) := by ring
+      have hA : |heatD (a + 1) s (x'.1 - y.1) * heatD b t (x'.2 - y.2) * V.indicator 1 y| ≤
+          (C₁ * heat (4 * s) (x.1 - y.1)) * (C₂ * heat (4 * t) (x.2 - y.2)) * V.indicator 1 y := by
+        refine h2_abs_mul_ind_le ?_ ?_ y
+        · rw [e1]; exact h₁ _ _ hx1
+        · rw [e2]; exact h₂ _ _ hx2
+      have hB : |heatD a s (x'.1 - y.1) * heatD (b + 1) t (x'.2 - y.2) * V.indicator 1 y| ≤
+          (C₃ * heat (4 * s) (x.1 - y.1)) * (C₄ * heat (4 * t) (x.2 - y.2)) * V.indicator 1 y := by
+        refine h2_abs_mul_ind_le ?_ ?_ y
+        · rw [e1]; exact h₃ _ _ hx1
+        · rw [e2]; exact h₄ _ _ hx2
+      calc ‖F' x' y‖ ≤ ‖(heatD (a + 1) s (x'.1 - y.1) * heatD b t (x'.2 - y.2) * V.indicator 1 y) •
+            ContinuousLinearMap.fst ℝ ℝ ℝ‖ +
+            ‖(heatD a s (x'.1 - y.1) * heatD (b + 1) t (x'.2 - y.2) * V.indicator 1 y) •
+            ContinuousLinearMap.snd ℝ ℝ ℝ‖ := norm_add_le _ _
+        _ ≤ |heatD (a + 1) s (x'.1 - y.1) * heatD b t (x'.2 - y.2) * V.indicator 1 y| +
+            |heatD a s (x'.1 - y.1) * heatD (b + 1) t (x'.2 - y.2) * V.indicator 1 y| :=
+            add_le_add (h2_norm_smul_fst_le _) (h2_norm_smul_snd_le _)
+        _ ≤ _ := add_le_add hA hB
+        _ = _ := by ring
+    · exact (h2_integrable hV hfin 0 0 hs4 ht4 x).const_mul _
+    · refine Filter.Eventually.of_forall fun y x' _ => ?_
+      have d1 : HasFDerivAt (fun x : ℝ × ℝ => heatD a s (x.1 - y.1))
+          (heatD (a + 1) s (x'.1 - y.1) • ContinuousLinearMap.fst ℝ ℝ ℝ) x' :=
+        (hasDerivAt_heatD_x a hs _).comp_hasFDerivAt x' (hasFDerivAt_fst.sub_const y.1)
+      have d2 : HasFDerivAt (fun x : ℝ × ℝ => heatD b t (x.2 - y.2))
+          (heatD (b + 1) t (x'.2 - y.2) • ContinuousLinearMap.snd ℝ ℝ ℝ) x' :=
+        (hasDerivAt_heatD_x b ht _).comp_hasFDerivAt x' (hasFDerivAt_snd.sub_const y.2)
+      refine ((d1.mul d2).mul_const (V.indicator 1 y)).congr_fderiv ?_
+      refine ContinuousLinearMap.ext fun v => ?_
+      simp only [F', add_apply, smul_apply,
+        ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+      ring
+  have hF' : (∫ y, F' x y) = D V (a + 1) b s t x • ContinuousLinearMap.fst ℝ ℝ ℝ +
+      D V a (b + 1) s t x • ContinuousLinearMap.snd ℝ ℝ ℝ := by
+    simp only [F']
+    rw [integral_add ((h2_integrable hV hfin (a + 1) b hs ht x).smul_const _)
+      ((h2_integrable hV hfin a (b + 1) hs ht x).smul_const _), integral_smul_const,
+      integral_smul_const]
+    rfl
+  exact hF.congr_fderiv hF'
+
+theorem continuous_D (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    Continuous (D V a b s t) :=
+  continuous_iff_continuousAt.2 fun x => (hasFDerivAt_D hV hfin a b hs ht x).continuousAt
+
+omit hV hfin in
+theorem h2_ball_subset {s : ℝ} (hs : 0 < s) {σ : ℝ} (hσ : σ ∈ Metric.ball s (s / 2)) :
+    σ ∈ Icc (s / 2) (2 * s) := by
+  rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hσ
+  constructor <;> linarith [hσ.1, hσ.2]
+
+theorem hasDerivAt_D_s (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    HasDerivAt (fun s => D V a b s t x) (D V (a + 2) b s t x) s := by
+  obtain ⟨C₁, hC₁, h₁⟩ := h2_heatD_unif (a + 2) (half_pos hs) (by linarith : s / 2 ≤ 2 * s)
+  obtain ⟨C₂, hC₂, h₂⟩ := heatD_bound b
+  have hs4 : 0 < 2 * (2 * s) := by positivity
+  have ht2 : 0 < 2 * t := by positivity
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
+    (s := Metric.ball s (s / 2))
+    (F := fun σ y => heatD a σ (x.1 - y.1) * heatD b t (x.2 - y.2) * V.indicator 1 y)
+    (F' := fun σ y => heatD (a + 2) σ (x.1 - y.1) * heatD b t (x.2 - y.2) * V.indicator 1 y)
+    (bound := fun y => (C₁ * (C₂ * t ^ (-(b : ℝ) / 2))) *
+      (heat (2 * (2 * s)) (x.1 - y.1) * heat (2 * t) (x.2 - y.2) * V.indicator 1 y))
+    (Metric.ball_mem_nhds s (half_pos hs)) ?_ ?_ ?_ ?_ ?_ ?_
+  · exact key.2
+  · exact (eventually_gt_nhds hs).mono fun σ hσ =>
+      (h2_integrable hV hfin a b hσ ht x).aestronglyMeasurable
+  · exact h2_integrable hV hfin a b hs ht x
+  · exact (h2_integrable hV hfin (a + 2) b hs ht x).aestronglyMeasurable
+  · refine Filter.Eventually.of_forall fun y σ hσ => ?_
+    simp only [Real.norm_eq_abs]
+    refine (h2_abs_mul_ind_le (h₁ σ (h2_ball_subset hs hσ) _) (h₂ t ht _) y).trans
+      (le_of_eq ?_)
+    ring
+  · exact (h2_integrable hV hfin 0 0 hs4 ht2 x).const_mul _
+  · refine Filter.Eventually.of_forall fun y σ hσ => ?_
+    have hσpos : 0 < σ := (half_pos hs).trans_le (h2_ball_subset hs hσ).1
+    exact ((hasDerivAt_heatD_s a hσpos _).mul_const _).mul_const _
+
+theorem hasDerivAt_D_t (a b : ℕ) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    HasDerivAt (fun t => D V a b s t x) (D V a (b + 2) s t x) t := by
+  obtain ⟨C₁, hC₁, h₁⟩ := heatD_bound a
+  obtain ⟨C₂, hC₂, h₂⟩ := h2_heatD_unif (b + 2) (half_pos ht) (by linarith : t / 2 ≤ 2 * t)
+  have hs2 : 0 < 2 * s := by positivity
+  have ht4 : 0 < 2 * (2 * t) := by positivity
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
+    (s := Metric.ball t (t / 2))
+    (F := fun τ y => heatD a s (x.1 - y.1) * heatD b τ (x.2 - y.2) * V.indicator 1 y)
+    (F' := fun τ y => heatD a s (x.1 - y.1) * heatD (b + 2) τ (x.2 - y.2) * V.indicator 1 y)
+    (bound := fun y => ((C₁ * s ^ (-(a : ℝ) / 2)) * C₂) *
+      (heat (2 * s) (x.1 - y.1) * heat (2 * (2 * t)) (x.2 - y.2) * V.indicator 1 y))
+    (Metric.ball_mem_nhds t (half_pos ht)) ?_ ?_ ?_ ?_ ?_ ?_
+  · exact key.2
+  · exact (eventually_gt_nhds ht).mono fun τ hτ =>
+      (h2_integrable hV hfin a b hs hτ x).aestronglyMeasurable
+  · exact h2_integrable hV hfin a b hs ht x
+  · exact (h2_integrable hV hfin a (b + 2) hs ht x).aestronglyMeasurable
+  · refine Filter.Eventually.of_forall fun y τ hτ => ?_
+    simp only [Real.norm_eq_abs]
+    refine (h2_abs_mul_ind_le (h₁ s hs _) (h₂ τ (h2_ball_subset ht hτ) _) y).trans
+      (le_of_eq ?_)
+    ring
+  · exact (h2_integrable hV hfin 0 0 hs2 ht4 x).const_mul _
+  · refine Filter.Eventually.of_forall fun y τ hτ => ?_
+    have hτpos : 0 < τ := (half_pos ht).trans_le (h2_ball_subset ht hτ).1
+    exact (((hasDerivAt_heatD_s b hτpos _).const_mul _).mul_const _)
+
+end Heat
+end SFBelow
+\end{verbatim}
+
+\paragraph{\normalsize\texttt{SFBelow/Heat/Mixed.lean}}
+\begin{verbatim}
+import SFBelow.Heat.Semigroup
+
+/-!
+# The mixed derivative identity (Lemma 6.7)
+
+`∂_t Φ = -∫ Ψ''(u) (∂₂u)²` and `∂_s ∂_t Φ = ∫ Ψ''''(u) P² + 4 Ψ'''(u) P Q + 2 Ψ''(u) Q²`, with the
+fundamental theorem of calculus in the two heat times.  `Ψ(0) = 0` is needed for `Ψ ∘ u` to be
+integrable.
+-/
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal Real
+
+noncomputable section
+
+namespace SFBelow
+namespace Heat
+
+/-- Integration by parts on `ℝ × ℝ` in the direction `v`, scalar form. -/
+theorem h4_ibp {f g : ℝ × ℝ → ℝ} {f' g' : ℝ × ℝ → (ℝ × ℝ →L[ℝ] ℝ)} {fv gv : ℝ × ℝ → ℝ}
+    (v : ℝ × ℝ)
+    (hf : ∀ x, HasFDerivAt f (f' x) x) (hg : ∀ x, HasFDerivAt g (g' x) x)
+    (hfv : ∀ x, f' x v = fv x) (hgv : ∀ x, g' x v = gv x)
+    (h1 : Integrable (fun x => fv x * g x)) (h2 : Integrable (fun x => f x * gv x))
+    (h3 : Integrable (fun x => f x * g x)) :
+    ∫ x, f x * gv x = -∫ x, fv x * g x := by
+  have := integral_bilinear_hasFDerivAt_right_eq_neg_left_of_integrable (μ := volume)
+    (B := ContinuousLinearMap.mul ℝ ℝ) (v := v) (f' := f') (g' := g') (f := f) (g := g)
+    (by simpa [ContinuousLinearMap.mul_apply', hfv] using h1)
+    (by simpa [ContinuousLinearMap.mul_apply', hgv] using h2)
+    (by simpa [ContinuousLinearMap.mul_apply'] using h3)
+    (fun x _ => hf x) (fun x _ => hg x)
+  simpa [ContinuousLinearMap.mul_apply', hfv, hgv] using this
+
+theorem h4_mul_le {a b A B : ℝ} (ha : |a| ≤ A) (hb : |b| ≤ B) : |a * b| ≤ A * B := by
+  rw [abs_mul]
+  exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
+
+theorem h4_D_swap (V : Set (ℝ × ℝ)) (a b : ℕ) (s t : ℝ) (x : ℝ × ℝ) :
+    D V a b s t x = D (Prod.swap ⁻¹' V) b a t s x.swap := by
+  unfold D
+  rw [Measure.volume_eq_prod, ← integral_prod_swap]
+  congr 1
+  ext y
+  simp only [Set.indicator, Prod.fst_swap, Prod.snd_swap, Pi.one_apply]
+  rw [mul_comm (heatD b t _)]
+  rfl
+
+theorem h4_Phi_swap (Ψ : ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) :
+    Phi Ψ V s t = Phi Ψ (Prod.swap ⁻¹' V) t s := by
+  unfold Phi
+  rw [Measure.volume_eq_prod, ← integral_prod_swap]
+  congr 1
+  ext y
+  rw [h4_D_swap, Prod.swap_swap]
+
+theorem h4_PhiST_swap (Ψ2 Ψ3 Ψ4 : ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) :
+    PhiST Ψ2 Ψ3 Ψ4 V s t = PhiST Ψ2 Ψ3 Ψ4 (Prod.swap ⁻¹' V) t s := by
+  unfold PhiST
+  rw [Measure.volume_eq_prod, ← integral_prod_swap]
+  congr 1
+  ext y
+  unfold mixedIntegrand
+  rw [h4_D_swap V 0 0, h4_D_swap V 1 0, h4_D_swap V 0 1, h4_D_swap V 1 1, Prod.swap_swap]
+  ring
+
+variable {V : Set (ℝ × ℝ)} (hV : MeasurableSet V) (hfin : volume V ≠ ∞)
+include hV hfin
+
+theorem h4_bound_comp {Ψk : ℝ → ℝ} (hk : ContinuousOn Ψk (Icc 0 1)) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ s t : ℝ, 0 < s → 0 < t → ∀ x, |Ψk (D V 0 0 s t x)| ≤ M := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hk
+  refine ⟨max C 0, le_max_right _ _, fun s t hs ht x => ?_⟩
+  have := hC _ ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  rw [Real.norm_eq_abs] at this
+  exact this.trans (le_max_left _ _)
+
+theorem h4_cont_comp {Ψk : ℝ → ℝ} (hk : ContinuousOn Ψk (Icc 0 1)) {s t : ℝ} (hs : 0 < s)
+    (ht : 0 < t) : Continuous (fun x => Ψk (D V 0 0 s t x)) :=
+  hk.comp_continuous (continuous_D hV hfin 0 0 hs ht)
+    (fun x => ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩)
+
+/-- Uniform bound of `D a b` on a compact box. -/
+theorem h4_D_box (a b : ℕ) {s₀ s₁ t₀ t₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ ≤ s₁) (ht₀ : 0 < t₀)
+    (ht : t₀ ≤ t₁) : ∃ C : ℝ, 0 ≤ C ∧ ∀ s ∈ Icc s₀ s₁, ∀ t ∈ Icc t₀ t₁, ∀ x,
+      |D V a b s t x| ≤ C ∧ |D V a b s t x| ≤ C * D V 0 0 (2 * s₁) (2 * t₁) x := by
+  obtain ⟨C, hC⟩ := D_dominated hV hfin a b hs₀ hs ht₀ ht
+  refine ⟨max C 0, le_max_right _ _, fun s hs' t ht' x => ?_⟩
+  have h0 := D_zero_nonneg hV hfin (by linarith : 0 < 2 * s₁) (by linarith : 0 < 2 * t₁) x
+  have h1 := D_zero_le_one hV hfin (by linarith : 0 < 2 * s₁) (by linarith : 0 < 2 * t₁) x
+  have h2 := hC s hs' t ht' x
+  have h3 : C * D V 0 0 (2 * s₁) (2 * t₁) x ≤ max C 0 * D V 0 0 (2 * s₁) (2 * t₁) x :=
+    mul_le_mul_of_nonneg_right (le_max_left _ _) h0
+  refine ⟨h2.trans (h3.trans ?_), h2.trans h3⟩
+  calc max C 0 * D V 0 0 (2 * s₁) (2 * t₁) x ≤ max C 0 * 1 :=
+        mul_le_mul_of_nonneg_left h1 (le_max_right _ _)
+    _ = max C 0 := mul_one _
+
+omit hV hfin in
+theorem h4_integrable_bdd_mul_unused {g f : ℝ × ℝ → ℝ} {C : ℝ} (hg : Continuous g)
+    (hgb : ∀ x, |g x| ≤ C) (hf : Integrable f) : Integrable (fun x => g x * f x) :=
+  hf.bdd_mul hg.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => by rw [Real.norm_eq_abs]; exact hgb x)
+
+end Heat
+end SFBelow
+
+namespace SFBelow
+namespace Heat
+
+/-! ### A small calculus of bounded / dominated parametrised families -/
+
+/-- `f p` is continuous and `|f p x| ≤ C` uniformly for `p ∈ S`. -/
+structure h4_Bdd (S : Set ℝ) (f : ℝ → ℝ × ℝ → ℝ) : Prop where
+  cont : ∀ p ∈ S, Continuous (f p)
+  bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ S, ∀ x, |f p x| ≤ C
+
+/-- `f p` is continuous and `|f p x| ≤ C g x` uniformly for `p ∈ S`. -/
+structure h4_Dom (g : ℝ × ℝ → ℝ) (S : Set ℝ) (f : ℝ → ℝ × ℝ → ℝ) : Prop where
+  cont : ∀ p ∈ S, Continuous (f p)
+  bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ S, ∀ x, |f p x| ≤ C * g x
+
+variable {g : ℝ × ℝ → ℝ} {S : Set ℝ} {f h : ℝ → ℝ × ℝ → ℝ}
+
+theorem h4_Bdd.const (S : Set ℝ) (c : ℝ) : h4_Bdd S (fun _ _ => c) :=
+  ⟨fun _ _ => continuous_const, ⟨|c|, abs_nonneg _, fun _ _ _ => le_rfl⟩⟩
+
+theorem h4_Bdd.mul (hf : h4_Bdd S f) (hh : h4_Bdd S h) :
+    h4_Bdd S (fun p x => f p x * h p x) := by
+  obtain ⟨A, hA, hfA⟩ := hf.bound
+  obtain ⟨B, hB, hhB⟩ := hh.bound
+  exact ⟨fun p hp => (hf.cont p hp).mul (hh.cont p hp),
+    ⟨A * B, mul_nonneg hA hB, fun p hp x => h4_mul_le (hfA p hp x) (hhB p hp x)⟩⟩
+
+theorem h4_Bdd.add (hf : h4_Bdd S f) (hh : h4_Bdd S h) :
+    h4_Bdd S (fun p x => f p x + h p x) := by
+  obtain ⟨A, hA, hfA⟩ := hf.bound
+  obtain ⟨B, hB, hhB⟩ := hh.bound
+  exact ⟨fun p hp => (hf.cont p hp).add (hh.cont p hp),
+    ⟨A + B, add_nonneg hA hB, fun p hp x =>
+      (abs_add_le _ _).trans (add_le_add (hfA p hp x) (hhB p hp x))⟩⟩
+
+theorem h4_Bdd.sq (hf : h4_Bdd S f) : h4_Bdd S (fun p x => f p x ^ 2) := by
+  have e : (fun p x => f p x ^ 2) = fun p x => f p x * f p x := by funext p x; exact _root_.sq _
+  rw [e]; exact hf.mul hf
+
+theorem h4_Bdd.mul_dom (hf : h4_Bdd S f) (hh : h4_Dom g S h) :
+    h4_Dom g S (fun p x => f p x * h p x) := by
+  obtain ⟨A, hA, hfA⟩ := hf.bound
+  obtain ⟨B, hB, hhB⟩ := hh.bound
+  exact ⟨fun p hp => (hf.cont p hp).mul (hh.cont p hp),
+    ⟨A * B, mul_nonneg hA hB, fun p hp x => by
+      rw [mul_assoc]; exact h4_mul_le (hfA p hp x) (hhB p hp x)⟩⟩
+
+theorem h4_Dom.mul_bdd (hf : h4_Dom g S f) (hh : h4_Bdd S h) :
+    h4_Dom g S (fun p x => f p x * h p x) := by
+  have := hh.mul_dom hf
+  refine ⟨fun p hp => (hf.cont p hp).mul (hh.cont p hp), ?_⟩
+  obtain ⟨C, hC, hC'⟩ := this.bound
+  exact ⟨C, hC, fun p hp x => by rw [mul_comm]; exact hC' p hp x⟩
+
+theorem h4_Dom.add (hf : h4_Dom g S f) (hh : h4_Dom g S h) :
+    h4_Dom g S (fun p x => f p x + h p x) := by
+  obtain ⟨A, hA, hfA⟩ := hf.bound
+  obtain ⟨B, hB, hhB⟩ := hh.bound
+  exact ⟨fun p hp => (hf.cont p hp).add (hh.cont p hp),
+    ⟨A + B, add_nonneg hA hB, fun p hp x => by
+      rw [add_mul]; exact (abs_add_le _ _).trans (add_le_add (hfA p hp x) (hhB p hp x))⟩⟩
+
+theorem h4_Dom.neg (hf : h4_Dom g S f) : h4_Dom g S (fun p x => -f p x) := by
+  obtain ⟨A, hA, hfA⟩ := hf.bound
+  exact ⟨fun p hp => (hf.cont p hp).neg, ⟨A, hA, fun p hp x => by rw [abs_neg]; exact hfA p hp x⟩⟩
+
+theorem h4_Dom.bdd (hg : ∀ x, 0 ≤ g x ∧ g x ≤ 1) (hf : h4_Dom g S f) : h4_Bdd S f := by
+  obtain ⟨A, hA, hfA⟩ := hf.bound
+  exact ⟨hf.cont, ⟨A, hA, fun p hp x => (hfA p hp x).trans (by
+    calc A * g x ≤ A * 1 := mul_le_mul_of_nonneg_left (hg x).2 hA
+      _ = A := mul_one _)⟩⟩
+
+theorem h4_Dom.mul (hg : ∀ x, 0 ≤ g x ∧ g x ≤ 1) (hf : h4_Dom g S f) (hh : h4_Dom g S h) :
+    h4_Dom g S (fun p x => f p x * h p x) :=
+  (hf.bdd hg).mul_dom hh
+
+theorem h4_Dom.sq (hg : ∀ x, 0 ≤ g x ∧ g x ≤ 1) (hf : h4_Dom g S f) :
+    h4_Dom g S (fun p x => f p x ^ 2) := by
+  have e : (fun p x => f p x ^ 2) = fun p x => f p x * f p x := by funext p x; exact _root_.sq _
+  rw [e]; exact hf.mul hg hf
+
+theorem h4_Dom.integrable (hf : h4_Dom g S f) (hg : Integrable g) {p : ℝ} (hp : p ∈ S) :
+    Integrable (f p) := by
+  obtain ⟨C, hC, hfC⟩ := hf.bound
+  refine Integrable.mono' (hg.const_mul C) (hf.cont p hp).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => ?_)
+  rw [Real.norm_eq_abs]; exact hfC p hp x
+
+theorem h4_Dom.norm_le (hf : h4_Dom g S f) :
+    ∃ C : ℝ, ∀ p ∈ S, ∀ x, ‖f p x‖ ≤ C * g x := by
+  obtain ⟨C, -, hfC⟩ := hf.bound
+  exact ⟨C, fun p hp x => by rw [Real.norm_eq_abs]; exact hfC p hp x⟩
+
+variable {V : Set (ℝ × ℝ)} (hV : MeasurableSet V) (hfin : volume V ≠ ∞)
+include hV hfin
+
+theorem h4_g01 {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∀ x, 0 ≤ D V 0 0 s t x ∧ D V 0 0 s t x ≤ 1 :=
+  fun x => ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+
+/-- `D a b s' t`, `s' ∈ [s₀, s₁]`, is dominated by `D 0 0 (2 s₁) (2 t)`. -/
+theorem h4_Dom_D_s (a b : ℕ) {s₀ s₁ t : ℝ} (hs₀ : 0 < s₀) (hs : s₀ ≤ s₁) (ht : 0 < t) :
+    h4_Dom (D V 0 0 (2 * s₁) (2 * t)) (Icc s₀ s₁) (fun s' x => D V a b s' t x) := by
+  obtain ⟨C, hC, hC'⟩ := h4_D_box hV hfin a b hs₀ hs ht le_rfl
+  exact ⟨fun s' hs' => continuous_D hV hfin a b (hs₀.trans_le hs'.1) ht,
+    ⟨C, hC, fun s' hs' x => (hC' s' hs' t ⟨le_rfl, le_rfl⟩ x).2⟩⟩
+
+/-- `D a b s t'`, `t' ∈ [t₀, t₁]`, is dominated by `D 0 0 (2 s) (2 t₁)`. -/
+theorem h4_Dom_D_t (a b : ℕ) {s t₀ t₁ : ℝ} (hs : 0 < s) (ht₀ : 0 < t₀) (ht : t₀ ≤ t₁) :
+    h4_Dom (D V 0 0 (2 * s) (2 * t₁)) (Icc t₀ t₁) (fun t' x => D V a b s t' x) := by
+  obtain ⟨C, hC, hC'⟩ := h4_D_box hV hfin a b hs le_rfl ht₀ ht
+  exact ⟨fun t' ht' => continuous_D hV hfin a b hs (ht₀.trans_le ht'.1),
+    ⟨C, hC, fun t' ht' x => (hC' s ⟨le_rfl, le_rfl⟩ t' ht' x).2⟩⟩
+
+theorem h4_Bdd_comp {Ψk : ℝ → ℝ} (hk : ContinuousOn Ψk (Icc 0 1)) {S : Set ℝ} (σ τ : ℝ → ℝ)
+    (hσ : ∀ p ∈ S, 0 < σ p) (hτ : ∀ p ∈ S, 0 < τ p) :
+    h4_Bdd S (fun p x => Ψk (D V 0 0 (σ p) (τ p) x)) := by
+  obtain ⟨M, hM, hM'⟩ := h4_bound_comp hV hfin hk
+  exact ⟨fun p hp => h4_cont_comp hV hfin hk (hσ p hp) (hτ p hp),
+    ⟨M, hM, fun p hp x => hM' _ _ (hσ p hp) (hτ p hp) x⟩⟩
+
+variable {Ψ Ψ1 Ψ2 Ψ3 Ψ4 : ℝ → ℝ} {U : Set ℝ}
+
+omit hV hfin in
+theorem h4_contOn (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) :
+    ContinuousOn Ψ (Icc 0 1) ∧ ContinuousOn Ψ1 (Icc 0 1) ∧ ContinuousOn Ψ2 (Icc 0 1) ∧
+      ContinuousOn Ψ3 (Icc 0 1) ∧ ContinuousOn Ψ4 (Icc 0 1) :=
+  ⟨fun y hy => (h.d1 y (h.subset hy)).continuousAt.continuousWithinAt,
+   fun y hy => (h.d2 y (h.subset hy)).continuousAt.continuousWithinAt,
+   fun y hy => (h.d3 y (h.subset hy)).continuousAt.continuousWithinAt,
+   fun y hy => (h.d4 y (h.subset hy)).continuousAt.continuousWithinAt,
+   h.cont4.mono h.subset⟩
+
+theorem h4_mem_U (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    D V 0 0 s t x ∈ U :=
+  h.subset ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+
+theorem hasDerivAt_PhiT_s (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    HasDerivAt (fun s => PhiT Ψ2 V s t) (PhiST Ψ2 Ψ3 Ψ4 V s t) s := by
+  obtain ⟨-, -, hΨ2c, hΨ3c, hΨ4c⟩ := h4_contOn h
+  set S := Icc (s / 2) (2 * s) with hS
+  have hsS : s ∈ S := ⟨by linarith, by linarith⟩
+  have hSpos : ∀ s' ∈ S, 0 < s' := fun s' hs' => by linarith [hs'.1]
+  set g := D V 0 0 (2 * (2 * s)) (2 * t) with hg
+  have hg01 := h4_g01 hV hfin (by linarith : 0 < 2 * (2 * s)) (by linarith : 0 < 2 * t)
+  have hgi : Integrable g := integrable_D hV hfin 0 0 (by linarith) (by linarith)
+  have hD : ∀ a b, h4_Dom g S (fun s' x => D V a b s' t x) := fun a b =>
+    h4_Dom_D_s hV hfin a b (by linarith) (by linarith) ht
+  have hΨ : ∀ {Ψk : ℝ → ℝ}, ContinuousOn Ψk (Icc 0 1) →
+      h4_Bdd S (fun s' x => Ψk (D V 0 0 s' t x)) := fun hk =>
+    h4_Bdd_comp hV hfin hk (fun p => p) (fun _ => t) hSpos (fun _ _ => ht)
+  -- the integrand and its `s`-derivative
+  have hF : h4_Dom g S (fun s' x => Ψ2 (D V 0 0 s' t x) * D V 0 1 s' t x ^ 2) :=
+    (hΨ hΨ2c).mul_dom ((hD 0 1).sq hg01)
+  have hF' : h4_Dom g S (fun s' x => Ψ3 (D V 0 0 s' t x) * D V 2 0 s' t x * D V 0 1 s' t x ^ 2 +
+      Ψ2 (D V 0 0 s' t x) * (2 * D V 0 1 s' t x * D V 2 1 s' t x)) :=
+    (((hΨ hΨ3c).mul_dom (hD 2 0)).mul hg01 ((hD 0 1).sq hg01)).add
+      ((hΨ hΨ2c).mul_dom (((h4_Bdd.const S 2).mul_dom (hD 0 1)).mul hg01 (hD 2 1)))
+  obtain ⟨K, hK⟩ := hF'.norm_le
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume) (x₀ := s)
+    (F := fun s' x => Ψ2 (D V 0 0 s' t x) * D V 0 1 s' t x ^ 2)
+    (F' := fun s' x => Ψ3 (D V 0 0 s' t x) * D V 2 0 s' t x * D V 0 1 s' t x ^ 2 +
+      Ψ2 (D V 0 0 s' t x) * (2 * D V 0 1 s' t x * D V 2 1 s' t x))
+    (bound := fun x => K * g x) (Icc_mem_nhds (by linarith) (by linarith))
+    (by
+      filter_upwards [Ioi_mem_nhds hs] with s' hs'
+      exact ((h4_cont_comp hV hfin hΨ2c hs' ht).mul
+        ((continuous_D hV hfin 0 1 hs' ht).pow 2)).aestronglyMeasurable)
+    (hF.integrable hgi hsS)
+    ((hF'.cont s hsS).aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun x s' hs' => hK s' hs' x)
+    (hgi.const_mul K)
+    (Filter.Eventually.of_forall fun x s' hs' => by
+      have hs'0 := hSpos s' hs'
+      have h1 : HasDerivAt (fun s' => Ψ2 (D V 0 0 s' t x))
+          (Ψ3 (D V 0 0 s' t x) * D V 2 0 s' t x) s' :=
+        (h.d3 _ (h4_mem_U hV hfin h hs'0 ht x)).comp s' (hasDerivAt_D_s hV hfin 0 0 hs'0 ht x)
+      have h2 : HasDerivAt (fun s' => D V 0 1 s' t x ^ 2)
+          (2 * D V 0 1 s' t x * D V 2 1 s' t x) s' :=
+        ((hasDerivAt_D_s hV hfin 0 1 hs'0 ht x).pow 2).congr_deriv (by norm_num)
+      exact h1.mul h2)
+  refine key.2.neg.congr_deriv ?_
+  -- integration by parts in `x₁`
+  have hU := h4_mem_U hV hfin h hs ht
+  have e1 := h4_ibp ((1 : ℝ), (0 : ℝ))
+    (fun x => ((h.d4 _ (hU x)).comp_hasFDerivAt x (hasFDerivAt_D hV hfin 0 0 hs ht x)).mul
+      ((hasFDerivAt_D hV hfin 0 1 hs ht x).mul (hasFDerivAt_D hV hfin 0 1 hs ht x)))
+    (fun x => hasFDerivAt_D hV hfin 1 0 hs ht x)
+    (fv := fun x => Ψ4 (D V 0 0 s t x) * D V 1 0 s t x * (D V 0 1 s t x * D V 0 1 s t x) +
+      Ψ3 (D V 0 0 s t x) * (D V 0 1 s t x * D V 1 1 s t x + D V 0 1 s t x * D V 1 1 s t x))
+    (gv := fun x => D V 2 0 s t x)
+    (fun x => by simp; ring) (fun x => by simp)
+    ((((((hΨ hΨ4c).mul_dom (hD 1 0)).mul hg01 ((hD 0 1).mul hg01 (hD 0 1))).add
+      ((hΨ hΨ3c).mul_dom (((hD 0 1).mul hg01 (hD 1 1)).add
+        ((hD 0 1).mul hg01 (hD 1 1))))).mul hg01 (hD 1 0)).integrable hgi hsS)
+    ((((hΨ hΨ3c).mul_dom ((hD 0 1).mul hg01 (hD 0 1))).mul hg01 (hD 2 0)).integrable hgi hsS)
+    ((((hΨ hΨ3c).mul_dom ((hD 0 1).mul hg01 (hD 0 1))).mul hg01 (hD 1 0)).integrable hgi hsS)
+  have e2 := h4_ibp ((1 : ℝ), (0 : ℝ))
+    (fun x => ((h.d3 _ (hU x)).comp_hasFDerivAt x (hasFDerivAt_D hV hfin 0 0 hs ht x)).mul
+      (hasFDerivAt_D hV hfin 0 1 hs ht x))
+    (fun x => hasFDerivAt_D hV hfin 1 1 hs ht x)
+    (fv := fun x => Ψ3 (D V 0 0 s t x) * D V 1 0 s t x * D V 0 1 s t x +
+      Ψ2 (D V 0 0 s t x) * D V 1 1 s t x)
+    (gv := fun x => D V 2 1 s t x)
+    (fun x => by simp; ring) (fun x => by simp)
+    ((((((hΨ hΨ3c).mul_dom (hD 1 0)).mul hg01 (hD 0 1)).add
+      ((hΨ hΨ2c).mul_dom (hD 1 1))).mul hg01 (hD 1 1)).integrable hgi hsS)
+    ((((hΨ hΨ2c).mul_dom (hD 0 1)).mul hg01 (hD 2 1)).integrable hgi hsS)
+    ((((hΨ hΨ2c).mul_dom (hD 0 1)).mul hg01 (hD 1 1)).integrable hgi hsS)
+  simp only [Pi.mul_apply, Function.comp_apply] at e1 e2
+  have hA : Integrable (fun x => Ψ3 (D V 0 0 s t x) * D V 2 0 s t x * D V 0 1 s t x ^ 2) :=
+    (((hΨ hΨ3c).mul_dom (hD 2 0)).mul hg01 ((hD 0 1).sq hg01)).integrable hgi hsS
+  have hB : Integrable (fun x => Ψ2 (D V 0 0 s t x) *
+      (2 * D V 0 1 s t x * D V 2 1 s t x)) :=
+    ((hΨ hΨ2c).mul_dom (((h4_Bdd.const S 2).mul_dom (hD 0 1)).mul hg01 (hD 2 1))).integrable
+      hgi hsS
+  have i1 : Integrable (fun x => (Ψ4 (D V 0 0 s t x) * D V 1 0 s t x *
+      (D V 0 1 s t x * D V 0 1 s t x) + Ψ3 (D V 0 0 s t x) *
+      (D V 0 1 s t x * D V 1 1 s t x + D V 0 1 s t x * D V 1 1 s t x)) * D V 1 0 s t x) :=
+    (((((hΨ hΨ4c).mul_dom (hD 1 0)).mul hg01 ((hD 0 1).mul hg01 (hD 0 1))).add
+      ((hΨ hΨ3c).mul_dom (((hD 0 1).mul hg01 (hD 1 1)).add
+        ((hD 0 1).mul hg01 (hD 1 1))))).mul hg01 (hD 1 0)).integrable hgi hsS
+  have i2 : Integrable (fun x => (Ψ3 (D V 0 0 s t x) * D V 1 0 s t x * D V 0 1 s t x +
+      Ψ2 (D V 0 0 s t x) * D V 1 1 s t x) * D V 1 1 s t x) :=
+    (((((hΨ hΨ3c).mul_dom (hD 1 0)).mul hg01 (hD 0 1)).add
+      ((hΨ hΨ2c).mul_dom (hD 1 1))).mul hg01 (hD 1 1)).integrable hgi hsS
+  have hA' : (∫ x, Ψ3 (D V 0 0 s t x) * D V 2 0 s t x * D V 0 1 s t x ^ 2) =
+      -∫ x, (Ψ4 (D V 0 0 s t x) * D V 1 0 s t x * (D V 0 1 s t x * D V 0 1 s t x) +
+        Ψ3 (D V 0 0 s t x) * (D V 0 1 s t x * D V 1 1 s t x + D V 0 1 s t x * D V 1 1 s t x)) *
+        D V 1 0 s t x := by
+    rw [← e1]; congr 1; funext x; ring
+  have hB' : (∫ x, Ψ2 (D V 0 0 s t x) * (2 * D V 0 1 s t x * D V 2 1 s t x)) =
+      -(2 * ∫ x, (Ψ3 (D V 0 0 s t x) * D V 1 0 s t x * D V 0 1 s t x +
+        Ψ2 (D V 0 0 s t x) * D V 1 1 s t x) * D V 1 1 s t x) := by
+    rw [← mul_neg, ← e2, ← integral_const_mul]; congr 1; funext x; ring
+  rw [integral_add hA hB, hA', hB', ← integral_const_mul, neg_add, neg_neg, neg_neg,
+    ← integral_add i1 (i2.const_mul 2)]
+  unfold PhiST
+  congr 1; funext x; unfold mixedIntegrand; ring
+
+theorem continuousOn_PhiST (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) {t : ℝ} (ht : 0 < t) :
+    ContinuousOn (fun s => PhiST Ψ2 Ψ3 Ψ4 V s t) (Ioi 0) := by
+  obtain ⟨-, -, hΨ2c, hΨ3c, hΨ4c⟩ := h4_contOn h
+  intro s hs
+  have hs : 0 < s := hs
+  refine ContinuousAt.continuousWithinAt ?_
+  set S := Icc (s / 2) (2 * s) with hS
+  have hSn : S ∈ 𝓝 s := Icc_mem_nhds (by linarith) (by linarith)
+  have hSpos : ∀ s' ∈ S, 0 < s' := fun s' hs' => by linarith [hs'.1]
+  set g := D V 0 0 (2 * (2 * s)) (2 * t) with hg
+  have hg01 := h4_g01 hV hfin (by linarith : 0 < 2 * (2 * s)) (by linarith : 0 < 2 * t)
+  have hgi : Integrable g := integrable_D hV hfin 0 0 (by linarith) (by linarith)
+  have hD : ∀ a b, h4_Dom g S (fun s' x => D V a b s' t x) := fun a b =>
+    h4_Dom_D_s hV hfin a b (by linarith) (by linarith) ht
+  have hΨ : ∀ {Ψk : ℝ → ℝ}, ContinuousOn Ψk (Icc 0 1) →
+      h4_Bdd S (fun s' x => Ψk (D V 0 0 s' t x)) := fun hk =>
+    h4_Bdd_comp hV hfin hk (fun p => p) (fun _ => t) hSpos (fun _ _ => ht)
+  have hF : h4_Dom g S (fun s' x => mixedIntegrand Ψ2 Ψ3 Ψ4 V s' t x) :=
+    (((hΨ hΨ4c).mul_dom (((hD 1 0).mul hg01 (hD 0 1)).sq hg01)).add
+      ((((h4_Bdd.const S 4).mul (hΨ hΨ3c)).mul_dom ((hD 1 0).mul hg01 (hD 0 1))).mul hg01
+        (hD 1 1))).add
+      (((h4_Bdd.const S 2).mul (hΨ hΨ2c)).mul_dom ((hD 1 1).sq hg01))
+  obtain ⟨K, hK⟩ := hF.norm_le
+  unfold PhiST
+  refine continuousAt_of_dominated (bound := fun x => K * g x) ?_ ?_ (hgi.const_mul K) ?_
+  · filter_upwards [hSn] with s' hs' using (hF.cont s' hs').aestronglyMeasurable
+  · filter_upwards [hSn] with s' hs' using Filter.Eventually.of_forall fun x => hK s' hs' x
+  · refine Filter.Eventually.of_forall fun x => ?_
+    have hU := h4_mem_U hV hfin h hs ht x
+    have c00 : ContinuousAt (fun s' => D V 0 0 s' t x) s :=
+      (hasDerivAt_D_s hV hfin 0 0 hs ht x).continuousAt
+    have c10 : ContinuousAt (fun s' => D V 1 0 s' t x) s :=
+      (hasDerivAt_D_s hV hfin 1 0 hs ht x).continuousAt
+    have c01 : ContinuousAt (fun s' => D V 0 1 s' t x) s :=
+      (hasDerivAt_D_s hV hfin 0 1 hs ht x).continuousAt
+    have c11 : ContinuousAt (fun s' => D V 1 1 s' t x) s :=
+      (hasDerivAt_D_s hV hfin 1 1 hs ht x).continuousAt
+    have cΨ2 : ContinuousAt (fun s' => Ψ2 (D V 0 0 s' t x)) s :=
+      ContinuousAt.comp (f := fun s' => D V 0 0 s' t x) (h.d3 _ hU).continuousAt c00
+    have cΨ3 : ContinuousAt (fun s' => Ψ3 (D V 0 0 s' t x)) s :=
+      ContinuousAt.comp (f := fun s' => D V 0 0 s' t x) (h.d4 _ hU).continuousAt c00
+    have cΨ4 : ContinuousAt (fun s' => Ψ4 (D V 0 0 s' t x)) s :=
+      ContinuousAt.comp (f := fun s' => D V 0 0 s' t x) (h.cont4.continuousAt (h.isOpen.mem_nhds hU)) c00
+    unfold mixedIntegrand
+    exact ((cΨ4.mul ((c10.mul c01).pow 2)).add
+      (((continuousAt_const.mul cΨ3).mul (c10.mul c01)).mul c11)).add
+      ((continuousAt_const.mul cΨ2).mul (c11.pow 2))
+
+theorem continuousOn_PhiT (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) {s : ℝ} (hs : 0 < s) :
+    ContinuousOn (fun t => PhiT Ψ2 V s t) (Ioi 0) := by
+  obtain ⟨-, -, hΨ2c, -, -⟩ := h4_contOn h
+  intro t ht
+  have ht : 0 < t := ht
+  refine ContinuousAt.continuousWithinAt ?_
+  set S := Icc (t / 2) (2 * t) with hS
+  have hSn : S ∈ 𝓝 t := Icc_mem_nhds (by linarith) (by linarith)
+  have hSpos : ∀ t' ∈ S, 0 < t' := fun t' ht' => by linarith [ht'.1]
+  set g := D V 0 0 (2 * s) (2 * (2 * t)) with hg
+  have hg01 := h4_g01 hV hfin (by linarith : 0 < 2 * s) (by linarith : 0 < 2 * (2 * t))
+  have hgi : Integrable g := integrable_D hV hfin 0 0 (by linarith) (by linarith)
+  have hD : ∀ a b, h4_Dom g S (fun t' x => D V a b s t' x) := fun a b =>
+    h4_Dom_D_t hV hfin a b hs (by linarith) (by linarith)
+  have hΨ : ∀ {Ψk : ℝ → ℝ}, ContinuousOn Ψk (Icc 0 1) →
+      h4_Bdd S (fun t' x => Ψk (D V 0 0 s t' x)) := fun hk =>
+    h4_Bdd_comp hV hfin hk (fun _ => s) (fun p => p) (fun _ _ => hs) hSpos
+  have hF : h4_Dom g S (fun t' x => Ψ2 (D V 0 0 s t' x) * D V 0 1 s t' x ^ 2) :=
+    (hΨ hΨ2c).mul_dom ((hD 0 1).sq hg01)
+  obtain ⟨K, hK⟩ := hF.norm_le
+  unfold PhiT
+  refine ContinuousAt.neg ?_
+  refine continuousAt_of_dominated (bound := fun x => K * g x) ?_ ?_ (hgi.const_mul K) ?_
+  · filter_upwards [hSn] with t' ht' using (hF.cont t' ht').aestronglyMeasurable
+  · filter_upwards [hSn] with t' ht' using Filter.Eventually.of_forall fun x => hK t' ht' x
+  · refine Filter.Eventually.of_forall fun x => ?_
+    have hU := h4_mem_U hV hfin h hs ht x
+    have c00 : ContinuousAt (fun t' => D V 0 0 s t' x) t :=
+      (hasDerivAt_D_t hV hfin 0 0 hs ht x).continuousAt
+    have c01 : ContinuousAt (fun t' => D V 0 1 s t' x) t :=
+      (hasDerivAt_D_t hV hfin 0 1 hs ht x).continuousAt
+    have cΨ2 : ContinuousAt (fun t' => Ψ2 (D V 0 0 s t' x)) t :=
+      ContinuousAt.comp (f := fun t' => D V 0 0 s t' x) (h.d3 _ hU).continuousAt c00
+    exact cΨ2.mul (c01.pow 2)
+
+omit hV hfin in
+/-- `|Ψ y| ≤ L y` on `[0, 1]` when `Ψ 0 = 0`. -/
+theorem h4_Psi_lin (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) (h0 : Ψ 0 = 0) :
+    ∃ L : ℝ, ∀ y ∈ Icc (0 : ℝ) 1, |Ψ y| ≤ L * y := by
+  obtain ⟨-, hΨ1c, -, -, -⟩ := h4_contOn h
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hΨ1c
+  refine ⟨M, fun y hy => ?_⟩
+  have := (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := Ψ) (f' := Ψ1) (fun z hz => (h.d1 z (h.subset hz)).hasDerivWithinAt) hM
+    (left_mem_Icc.2 zero_le_one) hy
+  simpa [h0, Real.norm_eq_abs, abs_of_nonneg hy.1] using this
+
+/-- The `t`-derivative of `Φ`; this needs `Ψ 0 = 0` (otherwise `Ψ ∘ u` is not integrable). -/
+theorem hasDerivAt_Phi_t (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) (h0 : Ψ 0 = 0) {s t : ℝ} (hs : 0 < s)
+    (ht : 0 < t) : HasDerivAt (fun t => Phi Ψ V s t) (PhiT Ψ2 V s t) t := by
+  obtain ⟨hΨc, hΨ1c, hΨ2c, -, -⟩ := h4_contOn h
+  set S := Icc (t / 2) (2 * t) with hS
+  have htS : t ∈ S := ⟨by linarith, by linarith⟩
+  have hSpos : ∀ t' ∈ S, 0 < t' := fun t' ht' => by linarith [ht'.1]
+  set g := D V 0 0 (2 * s) (2 * (2 * t)) with hg
+  have hg01 := h4_g01 hV hfin (by linarith : 0 < 2 * s) (by linarith : 0 < 2 * (2 * t))
+  have hgi : Integrable g := integrable_D hV hfin 0 0 (by linarith) (by linarith)
+  have hD : ∀ a b, h4_Dom g S (fun t' x => D V a b s t' x) := fun a b =>
+    h4_Dom_D_t hV hfin a b hs (by linarith) (by linarith)
+  have hΨ : ∀ {Ψk : ℝ → ℝ}, ContinuousOn Ψk (Icc 0 1) →
+      h4_Bdd S (fun t' x => Ψk (D V 0 0 s t' x)) := fun hk =>
+    h4_Bdd_comp hV hfin hk (fun _ => s) (fun p => p) (fun _ _ => hs) hSpos
+  have hF' : h4_Dom g S (fun t' x => Ψ1 (D V 0 0 s t' x) * D V 0 2 s t' x) :=
+    (hΨ hΨ1c).mul_dom (hD 0 2)
+  obtain ⟨K, hK⟩ := hF'.norm_le
+  -- integrability of `Ψ ∘ u`
+  obtain ⟨L, hL⟩ := h4_Psi_lin h h0
+  have hFint : Integrable (fun x => Ψ (D V 0 0 s t x)) := by
+    refine Integrable.mono' ((integrable_D hV hfin 0 0 hs ht).const_mul L)
+      (h4_cont_comp hV hfin hΨc hs ht).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => ?_)
+    rw [Real.norm_eq_abs]
+    exact hL _ ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume) (x₀ := t)
+    (F := fun t' x => Ψ (D V 0 0 s t' x))
+    (F' := fun t' x => Ψ1 (D V 0 0 s t' x) * D V 0 2 s t' x)
+    (bound := fun x => K * g x) (Icc_mem_nhds (by linarith) (by linarith))
+    (by
+      filter_upwards [Ioi_mem_nhds ht] with t' ht'
+      exact (h4_cont_comp hV hfin hΨc hs ht').aestronglyMeasurable)
+    hFint
+    ((hF'.cont t htS).aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun x t' ht' => hK t' ht' x)
+    (hgi.const_mul K)
+    (Filter.Eventually.of_forall fun x t' ht' => by
+      have ht'0 := hSpos t' ht'
+      exact (h.d1 _ (h4_mem_U hV hfin h hs ht'0 x)).comp t' (hasDerivAt_D_t hV hfin 0 0 hs ht'0 x))
+  refine key.2.congr_deriv ?_
+  have hU := h4_mem_U hV hfin h hs ht
+  have e := h4_ibp ((0 : ℝ), (1 : ℝ))
+    (fun x => (h.d2 _ (hU x)).comp_hasFDerivAt x (hasFDerivAt_D hV hfin 0 0 hs ht x))
+    (fun x => hasFDerivAt_D hV hfin 0 1 hs ht x)
+    (fv := fun x => Ψ2 (D V 0 0 s t x) * D V 0 1 s t x)
+    (gv := fun x => D V 0 2 s t x)
+    (fun x => by simp) (fun x => by simp)
+    ((((hΨ hΨ2c).mul_dom (hD 0 1)).mul hg01 (hD 0 1)).integrable hgi htS)
+    (((hΨ hΨ1c).mul_dom (hD 0 2)).integrable hgi htS)
+    (((hΨ hΨ1c).mul_dom (hD 0 1)).integrable hgi htS)
+  simp only [Function.comp_apply] at e
+  rw [e]
+  unfold PhiT
+  congr 2; funext x; ring
+
+/-- Lemma 6.7, box form; this needs `Ψ 0 = 0` (otherwise `Φ` is not an integral of an
+integrable function). -/
+theorem Phi_box (h : IsC4On Ψ Ψ1 Ψ2 Ψ3 Ψ4 U) (h0 : Ψ 0 = 0) {a b c d : ℝ} (ha : 0 < a)
+    (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d) :
+    Phi Ψ V a c - Phi Ψ V a d - Phi Ψ V b c + Phi Ψ V b d =
+      ∫ s in a..b, ∫ t in c..d, PhiST Ψ2 Ψ3 Ψ4 V s t := by
+  have hV' : MeasurableSet (Prod.swap ⁻¹' V) := measurable_swap hV
+  have hfin' : volume (Prod.swap ⁻¹' V) ≠ ∞ := by
+    have : volume (Prod.swap ⁻¹' V) = volume V :=
+      (Measure.measurePreserving_swap (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
+        ).measure_preimage hV.nullMeasurableSet
+    rw [this]; exact hfin
+  have inner : ∀ s : ℝ, 0 < s →
+      ∫ t in c..d, PhiST Ψ2 Ψ3 Ψ4 V s t =
+        PhiT Ψ2 (Prod.swap ⁻¹' V) d s - PhiT Ψ2 (Prod.swap ⁻¹' V) c s := by
+    intro s hs
+    have e : ∫ t in c..d, PhiST Ψ2 Ψ3 Ψ4 V s t =
+        ∫ t in c..d, PhiST Ψ2 Ψ3 Ψ4 (Prod.swap ⁻¹' V) t s :=
+      intervalIntegral.integral_congr (fun t _ => h4_PhiST_swap Ψ2 Ψ3 Ψ4 V s t)
+    rw [e]
+    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun t => PhiT Ψ2 (Prod.swap ⁻¹' V) t s) (fun t ht => ?_) ?_
+    · rw [uIcc_of_le hcd] at ht
+      exact hasDerivAt_PhiT_s hV' hfin' h (hc.trans_le ht.1) hs
+    · refine ((continuousOn_PhiST hV' hfin' h hs).mono ?_).intervalIntegrable
+      rw [uIcc_of_le hcd]
+      exact fun t ht => hc.trans_le ht.1
+  rw [intervalIntegral.integral_congr (fun s hs => inner s (by
+    rw [uIcc_of_le hab] at hs; exact ha.trans_le hs.1))]
+  have hI : ∀ t : ℝ, 0 < t → IntervalIntegrable (fun s => PhiT Ψ2 (Prod.swap ⁻¹' V) t s)
+      volume a b := by
+    intro t ht
+    refine ((continuousOn_PhiT hV' hfin' h ht).mono ?_).intervalIntegrable
+    rw [uIcc_of_le hab]
+    exact fun s hs => ha.trans_le hs.1
+  have hFTC : ∀ t : ℝ, 0 < t → ∫ s in a..b, PhiT Ψ2 (Prod.swap ⁻¹' V) t s =
+      Phi Ψ (Prod.swap ⁻¹' V) t b - Phi Ψ (Prod.swap ⁻¹' V) t a := by
+    intro t ht
+    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun s => Phi Ψ (Prod.swap ⁻¹' V) t s) (fun s hs => ?_) (hI t ht)
+    rw [uIcc_of_le hab] at hs
+    exact hasDerivAt_Phi_t hV' hfin' h h0 ht (ha.trans_le hs.1)
+  rw [intervalIntegral.integral_sub (hI d (hc.trans_le hcd)) (hI c hc), hFTC d (hc.trans_le hcd),
+    hFTC c hc, h4_Phi_swap Ψ V a c, h4_Phi_swap Ψ V a d, h4_Phi_swap Ψ V b c,
+    h4_Phi_swap Ψ V b d]
+  ring
+
+end Heat
+end SFBelow
+\end{verbatim}
+
+\paragraph{\normalsize\texttt{SFBelow/Heat/Limits.lean}}
+\begin{verbatim}
+import SFBelow.Heat.Semigroup
+
+/-!
+# Limits of `Φ(s, t) = ∫ Ψ(u)` (Section 6)
+
+`Φ → 0` as a heat time tends to infinity, `u → 1_V` in `L¹`, and `Φ → Ψ(1) |V|` as both heat
+times tend to `0`.
+-/
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal Real
+
+noncomputable section
+
+namespace SFBelow
+namespace Heat
+
+theorem h3_heat_tail_pointwise {s δ : ℝ} (hs : 0 < s) (hδ : 0 ≤ δ) {z : ℝ} (hz : δ ≤ |z|) :
+    heat s z ≤ Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s)) * heat (2 * s) z := by
+  rw [heat_eq hs, heat_eq (by positivity)]
+  have h1 : (4 * π * (2 * s)) ^ (-(1 / 2 : ℝ)) = (2 : ℝ) ^ (-(1 / 2 : ℝ)) * (4 * π * s) ^ (-(1 / 2 : ℝ)) := by
+    rw [← Real.mul_rpow (by norm_num) (by positivity)]
+    congr 1; ring
+  have h2 : Real.sqrt 2 * (2 : ℝ) ^ (-(1 / 2 : ℝ)) = 1 := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add (by norm_num)]
+    norm_num
+  have h3 : Real.exp (-(z ^ 2) / (4 * s)) ≤ Real.exp (-(δ ^ 2) / (8 * s)) * Real.exp (-(z ^ 2) / (8 * s)) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.2
+    have : δ ^ 2 ≤ z ^ 2 := by
+      calc δ ^ 2 ≤ |z| ^ 2 := pow_le_pow_left₀ hδ hz 2
+        _ = z ^ 2 := sq_abs z
+    rw [← add_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  rw [h1]
+  have h4 : 0 ≤ (4 * π * s) ^ (-(1 / 2 : ℝ)) := by positivity
+  calc (4 * π * s) ^ (-(1 / 2 : ℝ)) * Real.exp (-(z ^ 2) / (4 * s))
+      ≤ (4 * π * s) ^ (-(1 / 2 : ℝ)) * (Real.exp (-(δ ^ 2) / (8 * s)) * Real.exp (-(z ^ 2) / (8 * s))) :=
+        mul_le_mul_of_nonneg_left h3 h4
+    _ = (Real.sqrt 2 * (2 : ℝ) ^ (-(1 / 2 : ℝ))) * ((4 * π * s) ^ (-(1 / 2 : ℝ)) *
+          (Real.exp (-(δ ^ 2) / (8 * s)) * Real.exp (-(z ^ 2) / (8 * s)))) := by rw [h2, one_mul]
+    _ = _ := by ring_nf
+
+theorem h3_measurableSet_tail (δ : ℝ) : MeasurableSet {z : ℝ | δ ≤ |z|} :=
+  measurableSet_le measurable_const measurable_abs
+
+/-- The Gaussian mass outside `[-δ, δ]`. -/
+theorem h3_heat_tail {s δ : ℝ} (hs : 0 < s) (hδ : 0 ≤ δ) :
+    ∫⁻ z, {z : ℝ | δ ≤ |z|}.indicator (fun z => ENNReal.ofReal (heat s z)) z ≤
+      ENNReal.ofReal (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s))) := by
+  have hint : Integrable (fun z => Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s)) * heat (2 * s) z) :=
+    (integrable_heatD 0 (by positivity)).const_mul _
+  calc ∫⁻ z, {z : ℝ | δ ≤ |z|}.indicator (fun z => ENNReal.ofReal (heat s z)) z
+      ≤ ∫⁻ z, ENNReal.ofReal (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s)) * heat (2 * s) z) := by
+        refine lintegral_mono fun z => ?_
+        by_cases hz : δ ≤ |z|
+        · rw [indicator_of_mem (show z ∈ {z : ℝ | δ ≤ |z|} from hz)]
+          exact ENNReal.ofReal_le_ofReal (h3_heat_tail_pointwise hs hδ hz)
+        · rw [indicator_of_notMem (show z ∉ {z : ℝ | δ ≤ |z|} from hz)]
+          exact zero_le
+    _ = ENNReal.ofReal (∫ z, Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s)) * heat (2 * s) z) := by
+        rw [ofReal_integral_eq_lintegral_ofReal hint]
+        exact Eventually.of_forall fun z => by
+          have := heat_pos (by positivity : 0 < 2 * s) z
+          positivity
+    _ = _ := by rw [integral_const_mul, integral_heat (by positivity), mul_one]
+
+/-- The tail mass tends to `0` as `s → 0⁺`. -/
+theorem h3_tendsto_tail {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun s : ℝ => Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s))) (𝓝[>] 0) (𝓝 0) := by
+  have h1 : Tendsto (fun s : ℝ => -(δ ^ 2) / (8 * s)) (𝓝[>] 0) atBot := by
+    have h2 : Tendsto (fun s : ℝ => (8 * s)⁻¹) (𝓝[>] 0) atTop := by
+      refine tendsto_inv_nhdsGT_zero.comp ?_
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+      · have := ((by fun_prop : Continuous fun s : ℝ => 8 * s).tendsto (0 : ℝ)).mono_left
+          (nhdsWithin_le_nhds (s := Ioi 0))
+        simpa using this
+      · filter_upwards [self_mem_nhdsWithin] with s hs
+        exact mul_pos (by norm_num : (0:ℝ) < 8) hs
+    have h3 := h2.const_mul_atTop (by positivity : (0 : ℝ) < δ ^ 2)
+    have h4 := tendsto_neg_atTop_atBot.comp h3
+    refine h4.congr fun s => ?_
+    simp only [Function.comp]
+    ring
+  have := (Real.tendsto_exp_atBot.comp h1).const_mul (Real.sqrt 2)
+  simpa using this
+
+
+variable {V : Set (ℝ × ℝ)} (hV : MeasurableSet V) (hfin : volume V ≠ ∞)
+include hV hfin
+
+
+theorem h3_integrable_indicator : Integrable (V.indicator (1 : ℝ × ℝ → ℝ)) :=
+  (integrable_indicator_iff hV).2 (integrableOn_const (by simpa using hfin))
+
+omit hV hfin in
+theorem h3_enorm_sub_le (a b c : ℝ) : ‖a - c‖ₑ ≤ ‖a - b‖ₑ + ‖b - c‖ₑ := by
+  rw [← edist_eq_enorm_sub, ← edist_eq_enorm_sub, ← edist_eq_enorm_sub]
+  exact edist_triangle a b c
+
+/-- Continuity of translation in `L¹` at `0`, for `1_V`. -/
+theorem h3_translate_small {η : ℝ} (hη : 0 < η) : ∃ δ > 0, ∀ z : ℝ × ℝ, ‖z‖ < δ →
+    ∫⁻ x, ‖V.indicator (1 : ℝ × ℝ → ℝ) (x - z) - V.indicator 1 x‖ₑ ≤ ENNReal.ofReal η := by
+  set f : ℝ × ℝ → ℝ := V.indicator 1 with hfdef
+  have hf : Integrable f := h3_integrable_indicator hV hfin
+  have hfm : Measurable f := measurable_const.indicator hV
+  obtain ⟨g, hgs, hfg, hgc, hgi⟩ := hf.exists_hasCompactSupport_integral_sub_le
+    (show (0 : ℝ) < η / 4 by positivity)
+  have hgm : Measurable g := hgc.measurable
+  set S := Metric.cthickening 1 (tsupport g) with hSdef
+  have hSc : IsCompact S := (hgs : IsCompact (tsupport g)).cthickening
+  have hSfin : volume S ≠ ∞ := hSc.measure_lt_top.ne
+  set ε' : ℝ := η / (2 * ((volume S).toReal + 1)) with hε'
+  have hε'pos : 0 < ε' := by positivity
+  obtain ⟨δ₀, hδ₀, hunif⟩ := Metric.uniformContinuous_iff.1
+    (hgs.uniformContinuous_of_continuous hgc) ε' hε'pos
+  refine ⟨min δ₀ 1, lt_min hδ₀ one_pos, fun z hz => ?_⟩
+  have hzδ : ‖z‖ < δ₀ := hz.trans_le (min_le_left _ _)
+  have hz1 : ‖z‖ ≤ 1 := (hz.trans_le (min_le_right _ _)).le
+  -- the three pieces
+  have hA : ∫⁻ x, ‖f (x - z) - g (x - z)‖ₑ ≤ ENNReal.ofReal (η / 4) := by
+    rw [lintegral_sub_right_eq_self (fun x => ‖f x - g x‖ₑ) z]
+    have := ofReal_integral_norm_eq_lintegral_enorm (hf.sub hgi)
+    simp only [Pi.sub_apply] at this
+    rw [← this]
+    exact ENNReal.ofReal_le_ofReal hfg
+  have hC : ∫⁻ x, ‖g x - f x‖ₑ ≤ ENNReal.ofReal (η / 4) := by
+    simp_rw [← enorm_neg (g _ - f _), neg_sub]
+    have := ofReal_integral_norm_eq_lintegral_enorm (hf.sub hgi)
+    simp only [Pi.sub_apply] at this
+    rw [← this]
+    exact ENNReal.ofReal_le_ofReal hfg
+  have hB : ∫⁻ x, ‖g (x - z) - g x‖ₑ ≤ ENNReal.ofReal (η / 2) := by
+    calc ∫⁻ x, ‖g (x - z) - g x‖ₑ ≤ ∫⁻ x, S.indicator (fun _ => ENNReal.ofReal ε') x := by
+          refine lintegral_mono fun x => ?_
+          by_cases hx : x ∈ S
+          · rw [indicator_of_mem hx, Real.enorm_eq_ofReal_abs]
+            refine ENNReal.ofReal_le_ofReal ?_
+            have := hunif (a := x - z) (b := x) (by simpa [dist_eq_norm] using hzδ)
+            rw [Real.dist_eq] at this
+            exact this.le
+          · rw [indicator_of_notMem hx]
+            have h1 : g x = 0 := by
+              apply image_eq_zero_of_notMem_tsupport
+              exact fun h => hx (Metric.self_subset_cthickening _ h)
+            have h2 : g (x - z) = 0 := by
+              apply image_eq_zero_of_notMem_tsupport
+              intro h
+              apply hx
+              refine Metric.mem_cthickening_of_dist_le x (x - z) 1 _ h ?_
+              simpa [dist_eq_norm] using hz1
+            simp [h1, h2]
+      _ = ENNReal.ofReal ε' * volume S := by
+          rw [lintegral_indicator_const hSc.measurableSet]
+      _ ≤ ENNReal.ofReal (η / 2) := by
+          rw [← ENNReal.ofReal_toReal hSfin, ← ENNReal.ofReal_mul hε'pos.le]
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [hε', div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+          have : 0 ≤ (volume S).toReal := ENNReal.toReal_nonneg
+          nlinarith
+  calc ∫⁻ x, ‖f (x - z) - f x‖ₑ
+      ≤ ∫⁻ x, (‖f (x - z) - g (x - z)‖ₑ + ‖g (x - z) - g x‖ₑ + ‖g x - f x‖ₑ) := by
+        refine lintegral_mono fun x => ?_
+        calc ‖f (x - z) - f x‖ₑ ≤ ‖f (x - z) - g x‖ₑ + ‖g x - f x‖ₑ := h3_enorm_sub_le _ _ _
+          _ ≤ ‖f (x - z) - g (x - z)‖ₑ + ‖g (x - z) - g x‖ₑ + ‖g x - f x‖ₑ :=
+            add_le_add (h3_enorm_sub_le (f (x - z)) (g (x - z)) (g x)) le_rfl
+    _ = (∫⁻ x, ‖f (x - z) - g (x - z)‖ₑ) + (∫⁻ x, ‖g (x - z) - g x‖ₑ) + ∫⁻ x, ‖g x - f x‖ₑ := by
+        have hm1 : Measurable fun x : ℝ × ℝ => ‖f (x - z) - g (x - z)‖ₑ :=
+          ((hfm.comp (measurable_id.sub_const z)).sub (hgm.comp (measurable_id.sub_const z))).enorm
+        have hm2 : Measurable fun x : ℝ × ℝ => ‖g (x - z) - g x‖ₑ :=
+          ((hgm.comp (measurable_id.sub_const z)).sub hgm).enorm
+        rw [lintegral_add_left (f := fun x => ‖f (x - z) - g (x - z)‖ₑ + ‖g (x - z) - g x‖ₑ)
+          (hm1.add hm2), lintegral_add_left hm1]
+    _ ≤ ENNReal.ofReal (η / 4) + ENNReal.ofReal (η / 2) + ENNReal.ofReal (η / 4) :=
+        add_le_add (add_le_add hA hB) hC
+    _ = ENNReal.ofReal η := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1; ring
+
+
+
+/-- The two-dimensional heat kernel. -/
+def h3_K (s t : ℝ) (z : ℝ × ℝ) : ℝ := heat s z.1 * heat t z.2
+
+omit hV hfin in
+theorem h3_K_nonneg {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (z : ℝ × ℝ) : 0 ≤ h3_K s t z :=
+  mul_nonneg (heat_pos hs _).le (heat_pos ht _).le
+
+omit hV hfin in
+theorem h3_K_measurable {s t : ℝ} (hs : 0 < s) (ht : 0 < t) : Measurable (h3_K s t) :=
+  ((continuous_heatD 0 hs).comp continuous_fst).measurable.mul
+    ((continuous_heatD 0 ht).comp continuous_snd).measurable
+
+omit hV hfin in
+theorem h3_K_integrable {s t : ℝ} (hs : 0 < s) (ht : 0 < t) : Integrable (h3_K s t) :=
+  (integrable_heatD 0 hs).mul_prod (integrable_heatD 0 ht)
+
+omit hV hfin in
+theorem h3_integral_K {s t : ℝ} (hs : 0 < s) (ht : 0 < t) : ∫ z, h3_K s t z = 1 := by
+  have := integral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ)) (heat s) (heat t)
+  refine this.trans ?_
+  rw [integral_heat hs, integral_heat ht, one_mul]
+
+omit hV hfin in
+theorem h3_lintegral_K {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫⁻ z, ENNReal.ofReal (h3_K s t z) = 1 := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (h3_K_integrable hs ht)
+    (Eventually.of_forall (h3_K_nonneg hs ht)), h3_integral_K hs ht, ENNReal.ofReal_one]
+
+omit hV hfin in
+theorem h3_abs_indicator_le (x : ℝ × ℝ) : ‖V.indicator (1 : ℝ × ℝ → ℝ) x‖ ≤ 1 := by
+  refine (norm_indicator_le_norm_self _ _).trans ?_
+  simp
+
+omit hfin in
+/-- `u(x) - 1_V(x) = ∫ K(z) (1_V(x - z) - 1_V(x)) dz`. -/
+theorem h3_D_sub {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    D V 0 0 s t x - V.indicator 1 x =
+      ∫ z, h3_K s t z * (V.indicator (1 : ℝ × ℝ → ℝ) (x - z) - V.indicator 1 x) := by
+  have hfm : Measurable (V.indicator (1 : ℝ × ℝ → ℝ)) := measurable_const.indicator hV
+  have h1 : D V 0 0 s t x = ∫ z, h3_K s t z * V.indicator (1 : ℝ × ℝ → ℝ) (x - z) := by
+    rw [← integral_sub_left_eq_self (fun z => h3_K s t z * V.indicator (1 : ℝ × ℝ → ℝ) (x - z))
+      volume x]
+    simp only [D, h3_K, Prod.fst_sub, Prod.snd_sub, sub_sub_cancel]
+  have hi1 : Integrable (fun z => h3_K s t z * V.indicator (1 : ℝ × ℝ → ℝ) (x - z)) := by
+    refine (h3_K_integrable hs ht).mono' ((h3_K_measurable hs ht).mul
+      (hfm.comp (measurable_const.sub measurable_id))).aestronglyMeasurable
+      (Eventually.of_forall fun z => ?_)
+    rw [norm_mul, Real.norm_of_nonneg (h3_K_nonneg hs ht z)]
+    exact mul_le_of_le_one_right (h3_K_nonneg hs ht z) (h3_abs_indicator_le _)
+  have hi2 : Integrable (fun z => h3_K s t z * V.indicator (1 : ℝ × ℝ → ℝ) x) :=
+    (h3_K_integrable hs ht).mul_const _
+  rw [h1, ← sub_eq_zero]
+  have : (∫ z, h3_K s t z * (V.indicator (1 : ℝ × ℝ → ℝ) (x - z) - V.indicator 1 x)) =
+      (∫ z, h3_K s t z * V.indicator (1 : ℝ × ℝ → ℝ) (x - z)) -
+        ∫ z, h3_K s t z * V.indicator (1 : ℝ × ℝ → ℝ) x := by
+    rw [← integral_sub hi1 hi2]
+    congr 1; ext z; ring
+  rw [this, integral_mul_const, h3_integral_K hs ht, one_mul]
+  ring
+
+omit hfin in
+theorem h3_enorm_D_sub {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    ‖D V 0 0 s t x - V.indicator 1 x‖ₑ ≤
+      ∫⁻ z, ENNReal.ofReal (h3_K s t z) *
+        ‖V.indicator (1 : ℝ × ℝ → ℝ) (x - z) - V.indicator 1 x‖ₑ := by
+  rw [h3_D_sub hV hs ht x]
+  refine (enorm_integral_le_lintegral_enorm _).trans (le_of_eq ?_)
+  congr 1; ext z
+  rw [enorm_mul, Real.enorm_of_nonneg (h3_K_nonneg hs ht z)]
+
+/-- The translation modulus `T(z) = ∫ |1_V(x - z) - 1_V(x)| dx`. -/
+def h3_T (V : Set (ℝ × ℝ)) (z : ℝ × ℝ) : ℝ≥0∞ :=
+  ∫⁻ x, ‖V.indicator (1 : ℝ × ℝ → ℝ) (x - z) - V.indicator 1 x‖ₑ
+
+omit hfin in
+theorem h3_lintegral_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫⁻ x, ‖D V 0 0 s t x - V.indicator 1 x‖ₑ ≤ ∫⁻ z, ENNReal.ofReal (h3_K s t z) * h3_T V z := by
+  have hfm : Measurable (V.indicator (1 : ℝ × ℝ → ℝ)) := measurable_const.indicator hV
+  refine (lintegral_mono fun x => h3_enorm_D_sub hV hs ht x).trans (le_of_eq ?_)
+  have hm : Measurable (Function.uncurry fun (x z : ℝ × ℝ) => ENNReal.ofReal (h3_K s t z) *
+      ‖V.indicator (1 : ℝ × ℝ → ℝ) (x - z) - V.indicator 1 x‖ₑ) :=
+    ((h3_K_measurable hs ht).comp measurable_snd).ennreal_ofReal.mul
+      ((hfm.comp (measurable_fst.sub measurable_snd)).sub (hfm.comp measurable_fst)).enorm
+  rw [lintegral_lintegral_swap hm.aemeasurable]
+  congr 1; ext z
+  rw [h3_T, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+
+omit hfin in
+theorem h3_lintegral_enorm_indicator : ∫⁻ x, ‖V.indicator (1 : ℝ × ℝ → ℝ) x‖ₑ = volume V := by
+  have : ∀ x, ‖V.indicator (1 : ℝ × ℝ → ℝ) x‖ₑ = V.indicator (fun _ => (1 : ℝ≥0∞)) x := by
+    intro x
+    by_cases hx : x ∈ V <;> simp [hx]
+  simp_rw [this]
+  rw [lintegral_indicator_const hV, one_mul]
+
+omit hfin in
+theorem h3_T_le (z : ℝ × ℝ) : h3_T V z ≤ 2 * volume V := by
+  have hfm : Measurable (V.indicator (1 : ℝ × ℝ → ℝ)) := measurable_const.indicator hV
+  calc h3_T V z ≤ ∫⁻ x, (‖V.indicator (1 : ℝ × ℝ → ℝ) (x - z)‖ₑ + ‖V.indicator (1 : ℝ × ℝ → ℝ) x‖ₑ) :=
+        lintegral_mono fun x => enorm_sub_le
+    _ = (∫⁻ x, ‖V.indicator (1 : ℝ × ℝ → ℝ) (x - z)‖ₑ) + ∫⁻ x, ‖V.indicator (1 : ℝ × ℝ → ℝ) x‖ₑ :=
+        lintegral_add_left (hfm.comp (measurable_id.sub_const z)).enorm _
+    _ = 2 * volume V := by
+        rw [lintegral_sub_right_eq_self (fun x => ‖V.indicator (1 : ℝ × ℝ → ℝ) x‖ₑ) z,
+          h3_lintegral_enorm_indicator hV, two_mul]
+
+
+
+omit hV hfin in
+theorem h3_lintegral_K_one {s : ℝ} (hs : 0 < s) : ∫⁻ w, ENNReal.ofReal (heat s w) = 1 := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_heatD 0 hs)
+    (Eventually.of_forall fun w => (heat_pos hs w).le), integral_heat hs, ENNReal.ofReal_one]
+
+omit hV hfin in
+/-- The mass of `K_{s,t}` where `δ ≤ |z₁|`. -/
+theorem h3_tail_prod_1 {s t δ : ℝ} (hs : 0 < s) (ht : 0 < t) (hδ : 0 ≤ δ) :
+    ∫⁻ z : ℝ × ℝ, ENNReal.ofReal (h3_K s t z) * {w : ℝ | δ ≤ |w|}.indicator (fun _ => (1 : ℝ≥0∞)) z.1 ≤
+      ENNReal.ofReal (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s))) := by
+  have hpt : ∀ z : ℝ × ℝ, ENNReal.ofReal (h3_K s t z) *
+      {w : ℝ | δ ≤ |w|}.indicator (fun _ => (1 : ℝ≥0∞)) z.1 =
+      {w : ℝ | δ ≤ |w|}.indicator (fun w => ENNReal.ofReal (heat s w)) z.1 *
+        ENNReal.ofReal (heat t z.2) := by
+    intro z
+    by_cases hz : z.1 ∈ {w : ℝ | δ ≤ |w|}
+    · rw [indicator_of_mem hz, indicator_of_mem hz, mul_one, h3_K,
+        ENNReal.ofReal_mul (heat_pos hs _).le]
+    · rw [indicator_of_notMem hz, indicator_of_notMem hz, mul_zero, zero_mul]
+  simp_rw [hpt]
+  have := lintegral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
+    (f := {w : ℝ | δ ≤ |w|}.indicator (fun w => ENNReal.ofReal (heat s w)))
+    (g := fun w => ENNReal.ofReal (heat t w))
+    ((continuous_heatD 0 hs).measurable.ennreal_ofReal.indicator (h3_measurableSet_tail δ)).aemeasurable
+    (continuous_heatD 0 ht).measurable.ennreal_ofReal.aemeasurable
+  refine this.trans_le ?_
+  rw [h3_lintegral_K_one ht, mul_one]
+  exact h3_heat_tail hs hδ
+
+omit hV hfin in
+theorem h3_tail_prod_2 {s t δ : ℝ} (hs : 0 < s) (ht : 0 < t) (hδ : 0 ≤ δ) :
+    ∫⁻ z : ℝ × ℝ, ENNReal.ofReal (h3_K s t z) * {w : ℝ | δ ≤ |w|}.indicator (fun _ => (1 : ℝ≥0∞)) z.2 ≤
+      ENNReal.ofReal (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * t))) := by
+  have hpt : ∀ z : ℝ × ℝ, ENNReal.ofReal (h3_K s t z) *
+      {w : ℝ | δ ≤ |w|}.indicator (fun _ => (1 : ℝ≥0∞)) z.2 =
+      ENNReal.ofReal (heat s z.1) *
+        {w : ℝ | δ ≤ |w|}.indicator (fun w => ENNReal.ofReal (heat t w)) z.2 := by
+    intro z
+    by_cases hz : z.2 ∈ {w : ℝ | δ ≤ |w|}
+    · rw [indicator_of_mem hz, indicator_of_mem hz, mul_one, h3_K,
+        ENNReal.ofReal_mul (heat_pos hs _).le]
+    · rw [indicator_of_notMem hz, indicator_of_notMem hz, mul_zero, mul_zero]
+  simp_rw [hpt]
+  have := lintegral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
+    (f := fun w => ENNReal.ofReal (heat s w))
+    (g := {w : ℝ | δ ≤ |w|}.indicator (fun w => ENNReal.ofReal (heat t w)))
+    (continuous_heatD 0 hs).measurable.ennreal_ofReal.aemeasurable
+    ((continuous_heatD 0 ht).measurable.ennreal_ofReal.indicator (h3_measurableSet_tail δ)).aemeasurable
+  refine this.trans_le ?_
+  rw [h3_lintegral_K_one hs, one_mul]
+  exact h3_heat_tail ht hδ
+
+/-- The main estimate: `∫ |u - 1_V| ≤ η + 2|V| (tail(s) + tail(t))` if `T ≤ η` on `‖z‖ < δ`. -/
+theorem h3_main_bound {s t : ℝ} (hs : 0 < s) (ht : 0 < t) {δ η : ℝ} (hδ : 0 < δ)
+    (hT : ∀ z : ℝ × ℝ, ‖z‖ < δ → h3_T V z ≤ ENNReal.ofReal η) :
+    ∫⁻ x, ‖D V 0 0 s t x - V.indicator 1 x‖ₑ ≤
+      ENNReal.ofReal η + 2 * volume V * (ENNReal.ofReal (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s))) +
+        ENNReal.ofReal (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * t)))) := by
+  set I : ℝ → ℝ≥0∞ := {w : ℝ | δ ≤ |w|}.indicator (fun _ => (1 : ℝ≥0∞)) with hI
+  have hIm : Measurable I := measurable_const.indicator (h3_measurableSet_tail δ)
+  have hKm : Measurable fun z => ENNReal.ofReal (h3_K s t z) := (h3_K_measurable hs ht).ennreal_ofReal
+  have hpt : ∀ z : ℝ × ℝ, h3_T V z ≤ ENNReal.ofReal η + 2 * volume V * (I z.1 + I z.2) := by
+    intro z
+    by_cases hz : ‖z‖ < δ
+    · exact (hT z hz).trans le_self_add
+    · have h1 : 1 ≤ I z.1 + I z.2 := by
+        rw [not_lt, Prod.norm_def, le_max_iff] at hz
+        rcases hz with hz | hz
+        · rw [hI, indicator_of_mem (show z.1 ∈ {w : ℝ | δ ≤ |w|} from hz)]
+          exact le_self_add
+        · rw [hI, indicator_of_mem (show z.2 ∈ {w : ℝ | δ ≤ |w|} from hz)]
+          exact le_add_self
+      calc h3_T V z ≤ 2 * volume V := h3_T_le hV z
+        _ = 2 * volume V * 1 := (mul_one _).symm
+        _ ≤ 2 * volume V * (I z.1 + I z.2) := mul_le_mul' le_rfl h1
+        _ ≤ _ := le_add_self
+  have hTm : Measurable (h3_T V) := by
+    have hfm : Measurable (V.indicator (1 : ℝ × ℝ → ℝ)) := measurable_const.indicator hV
+    exact Measurable.lintegral_prod_right'
+      (f := fun p : (ℝ × ℝ) × (ℝ × ℝ) => ‖V.indicator (1 : ℝ × ℝ → ℝ) (p.2 - p.1) - V.indicator 1 p.2‖ₑ)
+      ((hfm.comp (measurable_snd.sub measurable_fst)).sub (hfm.comp measurable_snd)).enorm
+  calc ∫⁻ x, ‖D V 0 0 s t x - V.indicator 1 x‖ₑ
+      ≤ ∫⁻ z, ENNReal.ofReal (h3_K s t z) * h3_T V z := h3_lintegral_le hV hs ht
+    _ ≤ ∫⁻ z, (ENNReal.ofReal η * ENNReal.ofReal (h3_K s t z) +
+          2 * volume V * (ENNReal.ofReal (h3_K s t z) * I z.1 + ENNReal.ofReal (h3_K s t z) * I z.2)) := by
+        refine lintegral_mono fun z => ?_
+        calc ENNReal.ofReal (h3_K s t z) * h3_T V z
+            ≤ ENNReal.ofReal (h3_K s t z) * (ENNReal.ofReal η + 2 * volume V * (I z.1 + I z.2)) :=
+              mul_le_mul' le_rfl (hpt z)
+          _ = _ := by ring
+    _ = ENNReal.ofReal η * (∫⁻ z, ENNReal.ofReal (h3_K s t z)) +
+          2 * volume V * ((∫⁻ z, ENNReal.ofReal (h3_K s t z) * I z.1) +
+            ∫⁻ z, ENNReal.ofReal (h3_K s t z) * I z.2) := by
+        have h2V : 2 * volume V ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top hfin
+        rw [lintegral_add_left (f := fun z => ENNReal.ofReal η * ENNReal.ofReal (h3_K s t z))
+          (hKm.const_mul _),
+          lintegral_const_mul' _ (fun z => ENNReal.ofReal (h3_K s t z)) ENNReal.ofReal_ne_top,
+          lintegral_const_mul' _ (fun z => ENNReal.ofReal (h3_K s t z) * I z.1 +
+            ENNReal.ofReal (h3_K s t z) * I z.2) h2V,
+          lintegral_add_left (f := fun z => ENNReal.ofReal (h3_K s t z) * I z.1)
+            (hKm.mul (hIm.comp measurable_fst))]
+    _ ≤ _ := by
+        rw [h3_lintegral_K hs ht, mul_one]
+        exact add_le_add le_rfl (mul_le_mul' le_rfl (add_le_add (h3_tail_prod_1 hs ht hδ.le)
+          (h3_tail_prod_2 hs ht hδ.le)))
+
+theorem h3_integral_abs_eq {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫ x, |D V 0 0 s t x - V.indicator 1 x| = (∫⁻ x, ‖D V 0 0 s t x - V.indicator 1 x‖ₑ).toReal := by
+  have hfm : Measurable (V.indicator (1 : ℝ × ℝ → ℝ)) := measurable_const.indicator hV
+  rw [integral_eq_lintegral_of_nonneg_ae (f := fun x => |D V 0 0 s t x - V.indicator 1 x|)
+    (Eventually.of_forall fun x => abs_nonneg _)
+    ((continuous_D hV hfin 0 0 hs ht).measurable.sub hfm).abs.aestronglyMeasurable]
+  simp_rw [← Real.enorm_eq_ofReal_abs]
+
+theorem h3_integral_abs_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) {δ η : ℝ} (hδ : 0 < δ) (hη : 0 ≤ η)
+    (hT : ∀ z : ℝ × ℝ, ‖z‖ < δ → h3_T V z ≤ ENNReal.ofReal η) :
+    ∫ x, |D V 0 0 s t x - V.indicator 1 x| ≤
+      η + 2 * (volume V).toReal * (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s)) +
+        Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * t))) := by
+  rw [h3_integral_abs_eq hV hfin hs ht]
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  refine (h3_main_bound hV hfin hs ht hδ hT).trans (le_of_eq ?_)
+  rw [ENNReal.ofReal_add hη (by positivity),
+    ENNReal.ofReal_mul (p := 2 * (volume V).toReal) (by positivity),
+    ENNReal.ofReal_mul (p := 2) zero_le_two, ENNReal.ofReal_toReal hfin, ENNReal.ofReal_ofNat,
+    ENNReal.ofReal_add (by positivity) (by positivity)]
+
+theorem tendsto_D_zero_L1 :
+    Tendsto (fun p : ℝ × ℝ => ∫ x, |D V 0 0 p.1 p.2 x - V.indicator 1 x|)
+      (𝓝[>] 0 ×ˢ 𝓝[>] 0) (𝓝 0) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hT⟩ := h3_translate_small hV hfin (show (0 : ℝ) < ε / 2 by positivity)
+  set c : ℝ := ε / (8 * ((volume V).toReal + 1)) with hc
+  have hcpos : 0 < c := by positivity
+  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), 0 < s ∧ Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * s)) < c :=
+    (eventually_mem_nhdsWithin (s := Ioi (0 : ℝ))).and
+      ((h3_tendsto_tail hδ).eventually (gt_mem_nhds hcpos))
+  filter_upwards [hev.prod_mk hev] with p hp
+  obtain ⟨⟨hs, hs'⟩, ⟨ht, ht'⟩⟩ := hp
+  have hle := h3_integral_abs_le hV hfin hs ht hδ (by positivity) hT
+  have h0 : 0 ≤ ∫ x, |D V 0 0 p.1 p.2 x - V.indicator 1 x| := integral_nonneg fun _ => abs_nonneg _
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]
+  have hv : 0 ≤ (volume V).toReal := ENNReal.toReal_nonneg
+  have hkey : 2 * (volume V).toReal * (Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * p.1)) +
+      Real.sqrt 2 * Real.exp (-(δ ^ 2) / (8 * p.2))) ≤ 4 * (volume V).toReal * c := by
+    nlinarith
+  have hc2 : 4 * (volume V).toReal * c < ε / 2 := by
+    rw [hc, mul_div_assoc', div_lt_iff₀ (by positivity)]
+    nlinarith
+  linarith
+
+
+
+/-! ### Limits of `Φ` at infinity -/
+
+variable {Ψ : ℝ → ℝ}
+
+theorem h3_continuous_Psi_D (hcont : ContinuousOn Ψ (Icc 0 1)) {s t : ℝ} (hs : 0 < s)
+    (ht : 0 < t) : Continuous (fun x => Ψ (D V 0 0 s t x)) :=
+  hcont.comp_continuous (continuous_D hV hfin 0 0 hs ht) fun x =>
+    ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+
+theorem h3_integrable_Psi_D (hΨ0 : ∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ Ψ y)
+    (hΨ : ∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, Ψ y ≤ Ψ M / M * y) (hcont : ContinuousOn Ψ (Icc 0 1))
+    {s t : ℝ} (hs : 0 < s) (ht : 0 < t) : Integrable (fun x => Ψ (D V 0 0 s t x)) := by
+  refine ((integrable_D hV hfin 0 0 hs ht).const_mul (Ψ 1 / 1)).mono'
+    (h3_continuous_Psi_D hV hfin hcont hs ht).aestronglyMeasurable (Eventually.of_forall fun x => ?_)
+  have hx : D V 0 0 s t x ∈ Icc (0 : ℝ) 1 :=
+    ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  rw [Real.norm_eq_abs, abs_of_nonneg (hΨ0 _ hx)]
+  exact hΨ 1 ⟨one_pos, le_rfl⟩ _ hx
+
+/-- `0 ≤ Φ(s,t) ≤ Ψ(M)/M · |V|` whenever `u ≤ M ≤ 1`. -/
+theorem h3_Phi_le (hΨ0 : ∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ Ψ y)
+    (hΨ : ∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, Ψ y ≤ Ψ M / M * y) (hcont : ContinuousOn Ψ (Icc 0 1))
+    {s t : ℝ} (hs : 0 < s) (ht : 0 < t) {M : ℝ} (hM : M ∈ Ioc (0 : ℝ) 1)
+    (hle : (4 * π * s) ^ (-(1 / 2 : ℝ)) * (4 * π * t) ^ (-(1 / 2 : ℝ)) * (volume V).toReal ≤ M) :
+    0 ≤ Phi Ψ V s t ∧ Phi Ψ V s t ≤ Ψ M / M * (volume V).toReal := by
+  constructor
+  · exact integral_nonneg fun x => hΨ0 _ ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  · unfold Phi
+    rw [← integral_D_zero hV hfin hs ht, ← integral_const_mul]
+    refine integral_mono (h3_integrable_Psi_D hV hfin hΨ0 hΨ hcont hs ht)
+      ((integrable_D hV hfin 0 0 hs ht).const_mul _) fun x => ?_
+    exact hΨ M hM _ ⟨D_zero_nonneg hV hfin hs ht x, (D_zero_le hV hfin hs ht x).trans hle⟩
+
+theorem h3_tendsto_aux (hΨ0 : ∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ Ψ y)
+    (hΨ : ∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, Ψ y ≤ Ψ M / M * y)
+    (hlim : Tendsto (fun M => Ψ M / M) (𝓝[>] 0) (𝓝 0)) (hcont : ContinuousOn Ψ (Icc 0 1))
+    {ι : Type*} {l : Filter ι} {s t : ι → ℝ} (hs : ∀ᶠ i in l, 0 < s i) (ht : ∀ᶠ i in l, 0 < t i)
+    {M : ι → ℝ} (hM0 : ∀ᶠ i in l, 0 < M i) (hMlim : Tendsto M l (𝓝 0))
+    (hle : ∀ᶠ i in l, (4 * π * s i) ^ (-(1 / 2 : ℝ)) * (4 * π * t i) ^ (-(1 / 2 : ℝ)) *
+      (volume V).toReal ≤ M i) :
+    Tendsto (fun i => Phi Ψ V (s i) (t i)) l (𝓝 0) := by
+  have hM1 : ∀ᶠ i in l, M i ≤ 1 := (hMlim.eventually_lt_const one_pos).mono fun i h => h.le
+  have h1 : Tendsto (fun i => Ψ (M i) / M i * (volume V).toReal) l (𝓝 0) := by
+    have := (hlim.comp (tendsto_nhdsWithin_iff.2 ⟨hMlim, hM0⟩)).mul_const (volume V).toReal
+    simpa using this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h1 ?_ ?_
+  · filter_upwards [hs, ht, hM0, hM1, hle] with i hs ht hM0 hM1 hle
+    exact (h3_Phi_le hV hfin hΨ0 hΨ hcont hs ht ⟨hM0, hM1⟩ hle).1
+  · filter_upwards [hs, ht, hM0, hM1, hle] with i hs ht hM0 hM1 hle
+    exact (h3_Phi_le hV hfin hΨ0 hΨ hcont hs ht ⟨hM0, hM1⟩ hle).2
+
+omit hV hfin in
+theorem h3_tendsto_rpow (c : ℝ) :
+    Tendsto (fun s : ℝ => (4 * π * s) ^ (-(1 / 2 : ℝ)) * c) atTop (𝓝 0) := by
+  have h := (tendsto_rpow_neg_atTop (y := (1 / 2 : ℝ)) (by norm_num)).comp
+    (tendsto_id.const_mul_atTop (by positivity : (0 : ℝ) < 4 * π))
+  simpa using h.mul_const c
+
+theorem tendsto_Phi_atTop_s (hΨ0 : ∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ Ψ y)
+    (hΨ : ∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, Ψ y ≤ Ψ M / M * y)
+    (hlim : Tendsto (fun M => Ψ M / M) (𝓝[>] 0) (𝓝 0)) (hcont : ContinuousOn Ψ (Icc 0 1))
+    {t : ℝ} (ht : 0 < t) : Tendsto (fun s => Phi Ψ V s t) atTop (𝓝 0) := by
+  refine h3_tendsto_aux hV hfin hΨ0 hΨ hlim hcont (eventually_gt_atTop 0) (Eventually.of_forall fun _ => ht)
+    (M := fun s => (4 * π * s) ^ (-(1 / 2 : ℝ)) * ((4 * π * t) ^ (-(1 / 2 : ℝ)) * (volume V).toReal + 1))
+    ?_ (h3_tendsto_rpow _) ?_
+  · filter_upwards [eventually_gt_atTop 0] with s hs
+    positivity
+  · filter_upwards [eventually_gt_atTop 0] with s hs
+    have : 0 ≤ (4 * π * s) ^ (-(1 / 2 : ℝ)) := by positivity
+    nlinarith
+
+theorem tendsto_Phi_atTop_t (hΨ0 : ∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ Ψ y)
+    (hΨ : ∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, Ψ y ≤ Ψ M / M * y)
+    (hlim : Tendsto (fun M => Ψ M / M) (𝓝[>] 0) (𝓝 0)) (hcont : ContinuousOn Ψ (Icc 0 1))
+    {s : ℝ} (hs : 0 < s) : Tendsto (fun t => Phi Ψ V s t) atTop (𝓝 0) := by
+  refine h3_tendsto_aux hV hfin hΨ0 hΨ hlim hcont (Eventually.of_forall fun _ => hs) (eventually_gt_atTop 0)
+    (M := fun t => (4 * π * t) ^ (-(1 / 2 : ℝ)) * ((4 * π * s) ^ (-(1 / 2 : ℝ)) * (volume V).toReal + 1))
+    ?_ (h3_tendsto_rpow _) ?_
+  · filter_upwards [eventually_gt_atTop 0] with t ht
+    positivity
+  · filter_upwards [eventually_gt_atTop 0] with t ht
+    have : 0 ≤ (4 * π * t) ^ (-(1 / 2 : ℝ)) := by positivity
+    nlinarith
+
+
+
+/-! ### `Φ(a, c) → Ψ(1) |V|` as `a, c → 0` -/
+
+omit hV hfin in
+theorem h3_L_nonneg {L : ℝ} (hΨ : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1,
+    |Ψ y - Ψ z| ≤ L * |y - z|) : 0 ≤ L := by
+  have := hΨ 0 ⟨le_rfl, zero_le_one⟩ 1 ⟨zero_le_one, le_rfl⟩
+  simp at this
+  exact (abs_nonneg _).trans this
+
+omit hV hfin in
+theorem h3_continuousOn_of_lip {L : ℝ} (hΨ : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1,
+    |Ψ y - Ψ z| ≤ L * |y - z|) : ContinuousOn Ψ (Icc 0 1) := by
+  have hL := h3_L_nonneg hΨ
+  refine (LipschitzOnWith.of_dist_le_mul (K := ⟨L, hL⟩) fun y hy z hz => ?_).continuousOn
+  rw [Real.dist_eq, Real.dist_eq]
+  exact hΨ y hy z hz
+
+omit hfin in
+theorem h3_integral_Psi_indicator (h0 : Ψ 0 = 0) :
+    ∫ x, Ψ (V.indicator 1 x) = Ψ 1 * (volume V).toReal := by
+  have : ∀ x, Ψ (V.indicator (1 : ℝ × ℝ → ℝ) x) = Ψ 1 * V.indicator 1 x := by
+    intro x
+    by_cases hx : x ∈ V <;> simp [hx, h0]
+  simp_rw [this]
+  rw [integral_const_mul, integral_indicator_one hV, measureReal_def]
+
+theorem h3_integrable_Psi_D_lip {L : ℝ} (hΨ : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1,
+    |Ψ y - Ψ z| ≤ L * |y - z|) (h0 : Ψ 0 = 0) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    Integrable (fun x => Ψ (D V 0 0 s t x)) := by
+  refine ((integrable_D hV hfin 0 0 hs ht).const_mul L).mono'
+    (h3_continuous_Psi_D hV hfin (h3_continuousOn_of_lip hΨ) hs ht).aestronglyMeasurable
+    (Eventually.of_forall fun x => ?_)
+  have hx : D V 0 0 s t x ∈ Icc (0 : ℝ) 1 :=
+    ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  have := hΨ _ hx 0 ⟨le_rfl, zero_le_one⟩
+  rw [h0, sub_zero, sub_zero, abs_of_nonneg hx.1] at this
+  rwa [Real.norm_eq_abs]
+
+theorem h3_Phi_sub_le {L : ℝ} (hΨ : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1,
+    |Ψ y - Ψ z| ≤ L * |y - z|) (h0 : Ψ 0 = 0) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    |Phi Ψ V s t - Ψ 1 * (volume V).toReal| ≤ L * ∫ x, |D V 0 0 s t x - V.indicator 1 x| := by
+  have hfm : Measurable (V.indicator (1 : ℝ × ℝ → ℝ)) := measurable_const.indicator hV
+  have hi1 := h3_integrable_Psi_D_lip hV hfin hΨ h0 hs ht
+  have hi2 : Integrable (fun x => Ψ (V.indicator (1 : ℝ × ℝ → ℝ) x)) := by
+    have : ∀ x, Ψ (V.indicator (1 : ℝ × ℝ → ℝ) x) = Ψ 1 * V.indicator 1 x := by
+      intro x
+      by_cases hx : x ∈ V <;> simp [hx, h0]
+    simp_rw [this]
+    exact (h3_integrable_indicator hV hfin).const_mul _
+  have hi3 : Integrable (fun x => |D V 0 0 s t x - V.indicator (1 : ℝ × ℝ → ℝ) x|) :=
+    ((integrable_D hV hfin 0 0 hs ht).sub (h3_integrable_indicator hV hfin)).abs
+  rw [← h3_integral_Psi_indicator hV h0, Phi, ← integral_sub hi1 hi2, ← integral_const_mul]
+  refine (abs_integral_le_integral_abs).trans (integral_mono (hi1.sub hi2).abs (hi3.const_mul L)
+    fun x => ?_)
+  have hx : D V 0 0 s t x ∈ Icc (0 : ℝ) 1 :=
+    ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  have hfx : V.indicator (1 : ℝ × ℝ → ℝ) x ∈ Icc (0 : ℝ) 1 := by
+    by_cases h : x ∈ V <;> simp [h]
+  exact hΨ _ hx _ hfx
+
+theorem tendsto_Phi_zero {L : ℝ} (hΨ : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1,
+    |Ψ y - Ψ z| ≤ L * |y - z|) (h0 : Ψ 0 = 0) :
+    Tendsto (fun p : ℝ × ℝ => Phi Ψ V p.1 p.2) (𝓝[>] 0 ×ˢ 𝓝[>] 0)
+      (𝓝 (Ψ 1 * (volume V).toReal)) := by
+  rw [← tendsto_sub_nhds_zero_iff]
+  have hlim := (tendsto_D_zero_L1 hV hfin).const_mul L
+  rw [mul_zero] at hlim
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [(eventually_mem_nhdsWithin (s := Ioi (0 : ℝ))).prod_mk
+    (eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)))] with p hp
+  rw [Real.norm_eq_abs]
+  exact h3_Phi_sub_le hV hfin hΨ h0 hp.1 hp.2
+
+/-! ### `Φ → 0` as both times go to infinity -/
+
+theorem tendsto_Phi_atTop_prod (hΨ0 : ∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ Ψ y)
+    (hΨ : ∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, Ψ y ≤ Ψ M / M * y)
+    (hlim : Tendsto (fun M => Ψ M / M) (𝓝[>] 0) (𝓝 0)) (hcont : ContinuousOn Ψ (Icc 0 1)) :
+    Tendsto (fun p : ℝ × ℝ => Phi Ψ V p.1 p.2) (atTop ×ˢ atTop) (𝓝 0) := by
+  have hpos : ∀ᶠ p : ℝ × ℝ in atTop ×ˢ atTop, 0 < p.1 ∧ 0 < p.2 :=
+    (eventually_gt_atTop 0).prod_mk (eventually_gt_atTop 0)
+  have h1 : Tendsto (fun p : ℝ × ℝ => (4 * π * p.1) ^ (-(1 / 2 : ℝ))) (atTop ×ˢ atTop) (𝓝 0) := by
+    have := (h3_tendsto_rpow 1).comp (tendsto_fst (f := (atTop : Filter ℝ)) (g := (atTop : Filter ℝ)))
+    simpa [Function.comp_def] using this
+  have h2 : Tendsto (fun p : ℝ × ℝ => (4 * π * p.2) ^ (-(1 / 2 : ℝ))) (atTop ×ˢ atTop) (𝓝 0) := by
+    have := (h3_tendsto_rpow 1).comp (tendsto_snd (f := (atTop : Filter ℝ)) (g := (atTop : Filter ℝ)))
+    simpa [Function.comp_def] using this
+  refine h3_tendsto_aux hV hfin hΨ0 hΨ hlim hcont (s := Prod.fst) (t := Prod.snd)
+    (hpos.mono fun p hp => hp.1) (hpos.mono fun p hp => hp.2)
+    (M := fun p => (4 * π * p.1) ^ (-(1 / 2 : ℝ)) * (4 * π * p.2) ^ (-(1 / 2 : ℝ)) *
+      (volume V).toReal + (4 * π * p.1) ^ (-(1 / 2 : ℝ))) ?_ ?_ ?_
+  · filter_upwards [hpos] with p hp
+    have ha : 0 < (4 * π * p.1) ^ (-(1 / 2 : ℝ)) :=
+      Real.rpow_pos_of_pos (mul_pos (by positivity) hp.1) _
+    have hb : 0 < (4 * π * p.2) ^ (-(1 / 2 : ℝ)) :=
+      Real.rpow_pos_of_pos (mul_pos (by positivity) hp.2) _
+    have := mul_nonneg (mul_nonneg ha.le hb.le) (ENNReal.toReal_nonneg (a := volume V))
+    linarith
+  · have := ((h1.mul h2).mul_const (volume V).toReal).add h1
+    simpa using this
+  · filter_upwards [hpos] with p hp
+    have ha : 0 < (4 * π * p.1) ^ (-(1 / 2 : ℝ)) :=
+      Real.rpow_pos_of_pos (mul_pos (by positivity) hp.1) _
+    linarith
+
+end Heat
+end SFBelow
+\end{verbatim}
+
+\paragraph{\normalsize\texttt{SFBelow/Heat/Main.lean}}
+\begin{verbatim}
+import SFBelow.Heat.Mixed
+import SFBelow.Heat.Limits
+
+/-!
+# The continuous two-parameter square function: Theorem 6.3
+
+The energy identity `∫∫∫ (∂₁∂₂u)² = |V|/4`, the identities for the area function `A`, the
+profile `Ψ_ε`, the completed square of Lemma 6.9, and the lower bounds (6.4) and (6.5).
+-/
+
+open MeasureTheory Filter Topology Set
+open scoped ENNReal Real
+
+noncomputable section
+
+namespace SFBelow
+namespace Heat
+
+/-! ### Joint continuity of the heat kernel -/
+
+theorem contDiff_gauss : ContDiff ℝ ⊤ gauss := by
+  unfold gauss
+  fun_prop
+
+theorem continuous_iteratedDeriv_gauss (k : ℕ) : Continuous (iteratedDeriv k gauss) :=
+  contDiff_gauss.continuous_iteratedDeriv k le_top
+
+theorem continuousOn_heatD_st (k : ℕ) :
+    ContinuousOn (fun p : ℝ × ℝ => heatD k p.1 p.2) (Ioi 0 ×ˢ univ) := by
+  unfold heatD
+  refine ContinuousOn.mul ?_ ?_
+  · exact ContinuousOn.rpow_const continuousOn_fst fun p hp => Or.inl (ne_of_gt hp.1)
+  · refine (continuous_iteratedDeriv_gauss k).comp_continuousOn ?_
+    refine ContinuousOn.div continuousOn_snd (continuousOn_fst.sqrt) fun p hp => ?_
+    exact (Real.sqrt_pos.mpr hp.1).ne'
+
+/-! ### The triple integrals as integrals over a product measure -/
+
+/-- The parameter set `(0,∞) × (0,∞) × ℝ²`. -/
+abbrev S : Set (ℝ × ℝ × (ℝ × ℝ)) := Ioi 0 ×ˢ Ioi 0 ×ˢ univ
+
+theorem measurableSet_S : MeasurableSet S :=
+  measurableSet_Ioi.prod (measurableSet_Ioi.prod MeasurableSet.univ)
+
+theorem volume_restrict_S :
+    (volume : Measure (ℝ × ℝ × (ℝ × ℝ))).restrict S =
+      (volume.restrict (Ioi 0)).prod ((volume.restrict (Ioi 0)).prod volume) := by
+  rw [Measure.volume_eq_prod, Measure.volume_eq_prod]
+  conv_rhs => rw [← Measure.restrict_univ (μ := (volume : Measure (ℝ × ℝ)))]
+  rw [Measure.prod_restrict, Measure.prod_restrict]
+
+theorem triple_eq (F : ℝ × ℝ × (ℝ × ℝ) → ℝ≥0∞) (hF : Measurable F) :
+    ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0, ∫⁻ x, F (s, t, x) = ∫⁻ p in S, F p := by
+  rw [volume_restrict_S, lintegral_prod _ hF.aemeasurable]
+  refine lintegral_congr fun s => ?_
+  exact (lintegral_prod _ (hF.comp measurable_prodMk_left).aemeasurable).symm
+
+/-- `heatD k` is jointly measurable in `(s, x)` (on all of `ℝ × ℝ`, with junk values for `s ≤ 0`). -/
+theorem measurable_heatD_st (k : ℕ) : Measurable (fun p : ℝ × ℝ => heatD k p.1 p.2) := by
+  unfold heatD
+  refine Measurable.mul ?_ ?_
+  · exact measurable_fst.pow_const _
+  · exact (continuous_iteratedDeriv_gauss k).measurable.comp (measurable_snd.div measurable_fst.sqrt)
+
+/-- `D V a b` is jointly measurable in `(s, t, x)`. -/
+theorem measurable_D_st (V : Set (ℝ × ℝ)) (hV : MeasurableSet V) (a b : ℕ) :
+    Measurable (fun p : ℝ × ℝ × (ℝ × ℝ) => D V a b p.1 p.2.1 p.2.2) := by
+  unfold D
+  have h : Measurable (fun q : (ℝ × ℝ × (ℝ × ℝ)) × (ℝ × ℝ) =>
+      heatD a q.1.1 (q.1.2.2.1 - q.2.1) * heatD b q.1.2.1 (q.1.2.2.2 - q.2.2) * V.indicator 1 q.2) := by
+    refine Measurable.mul (Measurable.mul ?_ ?_) ?_
+    · exact (measurable_heatD_st a).comp (measurable_fst.fst.prodMk (measurable_fst.snd.snd.fst.sub measurable_snd.fst))
+    · exact (measurable_heatD_st b).comp (measurable_fst.snd.fst.prodMk (measurable_fst.snd.snd.snd.sub measurable_snd.snd))
+    · exact (measurable_const.indicator hV).comp measurable_snd
+  exact h.stronglyMeasurable.integral_prod_right'.measurable
+
+/-- Iterated lintegrals of a function of `(u, ∂₁∂₂u)` as one integral over `S`. -/
+theorem triple_D (V : Set (ℝ × ℝ)) (hV : MeasurableSet V) (f : ℝ → ℝ → ℝ)
+    (hf : Measurable (Function.uncurry f)) :
+    ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0, ∫⁻ x, ENNReal.ofReal (f (D V 0 0 s t x) (D V 1 1 s t x)) =
+      ∫⁻ p in S, ENNReal.ofReal (f (D V 0 0 p.1 p.2.1 p.2.2) (D V 1 1 p.1 p.2.1 p.2.2)) :=
+  triple_eq (fun p => ENNReal.ofReal (f (D V 0 0 p.1 p.2.1 p.2.2) (D V 1 1 p.1 p.2.1 p.2.2)))
+    (ENNReal.measurable_ofReal.comp (hf.comp ((measurable_D_st V hV 0 0).prodMk (measurable_D_st V hV 1 1))))
+
+end Heat
+end SFBelow
+
+namespace SFBelow
+namespace Heat
+
+variable {V : Set (ℝ × ℝ)} (hV : MeasurableSet V) (hfin : volume V ≠ ∞)
+include hV hfin
+
+/-- `(∂₁∂₂u)²` is integrable. -/
+theorem integrable_D_sq {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    Integrable (fun x => D V 1 1 s t x ^ 2) := by
+  obtain ⟨C, hC⟩ := abs_D_le hV hfin 1 1
+  refine (integrable_D hV hfin 1 1 hs ht).mul_bdd (c := C * s ^ (-(((1:ℕ):ℝ) + 1) / 2) * t ^ (-(((1:ℕ):ℝ) + 1) / 2))
+    (continuous_D hV hfin 1 1 hs ht).aestronglyMeasurable (Eventually.of_forall fun x => ?_) |>.congr
+    (Eventually.of_forall fun x => by simp [sq])
+  rw [Real.norm_eq_abs]
+  exact hC s t hs ht x
+
+omit hV hfin in
+/-- The kernel `heat s (x₁ - y₁) heat t (x₂ - y₂)` as a function of `y`, for fixed `x`. -/
+theorem integrable_kernel {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    Integrable (fun y : ℝ × ℝ => heat s (x.1 - y.1) * heat t (x.2 - y.2)) := by
+  have h1 : Integrable (fun y : ℝ => heat s (x.1 - y)) :=
+    (integrable_heatD 0 hs).comp_sub_left x.1
+  have h2 : Integrable (fun y : ℝ => heat t (x.2 - y)) :=
+    (integrable_heatD 0 ht).comp_sub_left x.2
+  have := h1.mul_prod h2
+  rwa [← Measure.volume_eq_prod] at this
+
+omit hV hfin in
+/-- The kernel as a function of `x`, for fixed `y`. -/
+theorem integrable_kernel' {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (y : ℝ × ℝ) :
+    Integrable (fun x : ℝ × ℝ => heat s (x.1 - y.1) * heat t (x.2 - y.2)) := by
+  have h1 : Integrable (fun x : ℝ => heat s (x - y.1)) :=
+    (integrable_heatD 0 hs).comp_sub_right y.1
+  have h2 : Integrable (fun x : ℝ => heat t (x - y.2)) :=
+    (integrable_heatD 0 ht).comp_sub_right y.2
+  have := h1.mul_prod h2
+  rwa [← Measure.volume_eq_prod] at this
+
+omit hV hfin in
+theorem integral_kernel {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    ∫ y : ℝ × ℝ, heat s (x.1 - y.1) * heat t (x.2 - y.2) = 1 := by
+  rw [Measure.volume_eq_prod]
+  have := integral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
+    (fun a => heat s (x.1 - a)) (fun b => heat t (x.2 - b))
+  rw [this, integral_sub_left_eq_self (heat s) volume x.1, integral_sub_left_eq_self (heat t) volume x.2,
+    integral_heat hs, integral_heat ht, one_mul]
+
+omit hV hfin in
+theorem kernel_nonneg {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x y : ℝ × ℝ) :
+    0 ≤ heat s (x.1 - y.1) * heat t (x.2 - y.2) :=
+  mul_nonneg (heat_pos hs _).le (heat_pos ht _).le
+
+omit hV hfin in
+theorem kernel_le {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x y : ℝ × ℝ) :
+    heat s (x.1 - y.1) * heat t (x.2 - y.2) ≤ (4 * π * s) ^ (-(1 / 2 : ℝ)) * (4 * π * t) ^ (-(1 / 2 : ℝ)) :=
+  mul_le_mul (heat_le hs _) (heat_le ht _) (heat_pos ht _).le (by positivity)
+
+/-- The integrand of the area function is integrable in `y`. -/
+theorem integrable_kernel_D_sq {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : ℝ × ℝ) :
+    Integrable (fun y : ℝ × ℝ => heat s (x.1 - y.1) * heat t (x.2 - y.2) * D V 1 1 s t y ^ 2) := by
+  refine (integrable_D_sq hV hfin hs ht).bdd_mul (c := (4 * π * s) ^ (-(1 / 2 : ℝ)) * (4 * π * t) ^ (-(1 / 2 : ℝ)))
+    ?_ (Eventually.of_forall fun y => ?_)
+  · exact ((continuous_heatD 0 hs).comp (continuous_const.sub continuous_fst) |>.mul
+      ((continuous_heatD 0 ht).comp (continuous_const.sub continuous_snd))).aestronglyMeasurable
+  · rw [Real.norm_eq_abs, abs_of_nonneg (kernel_nonneg hs ht x y)]
+    exact kernel_le hs ht x y
+
+omit hfin in
+/-- `∫_V heat s (x₁ - y₁) heat t (x₂ - y₂) dx = u(y)`. -/
+theorem setIntegral_kernel (s t : ℝ) (y : ℝ × ℝ) :
+    ∫ x in V, heat s (x.1 - y.1) * heat t (x.2 - y.2) = D V 0 0 s t y := by
+  classical
+  rw [← integral_indicator hV]
+  unfold D
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  simp only [heat]
+  rw [Set.indicator_apply, Set.indicator_apply]
+  split_ifs <;> simp [← heat_even s (y.1 - x.1), ← heat_even t (y.2 - x.2), neg_sub]
+
+/-- The area function as one integral over `S`, for each `x`. -/
+theorem areaFunSq_eq (x : ℝ × ℝ) :
+    areaFunSq V x = 4 * ∫⁻ q in S, ENNReal.ofReal
+      (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) * D V 1 1 q.1 q.2.1 q.2.2 ^ 2) := by
+  unfold areaFunSq
+  congr 1
+  have e : ∀ s ∈ Ioi (0:ℝ), ∀ t ∈ Ioi (0:ℝ),
+      ENNReal.ofReal (∫ y, heat s (x.1 - y.1) * heat t (x.2 - y.2) * D V 1 1 s t y ^ 2) =
+        ∫⁻ y, ENNReal.ofReal (heat s (x.1 - y.1) * heat t (x.2 - y.2) * D V 1 1 s t y ^ 2) := by
+    intro s hs t ht
+    exact ofReal_integral_eq_lintegral_ofReal (integrable_kernel_D_sq hV hfin hs ht x)
+      (Eventually.of_forall fun y => mul_nonneg (kernel_nonneg hs ht x y) (sq_nonneg _))
+  rw [setLIntegral_congr_fun measurableSet_Ioi (fun s hs => setLIntegral_congr_fun measurableSet_Ioi
+    (fun t ht => e s hs t ht))]
+  exact triple_eq (fun q => ENNReal.ofReal (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) *
+    D V 1 1 q.1 q.2.1 q.2.2 ^ 2)) (by
+    refine ENNReal.measurable_ofReal.comp (Measurable.mul (Measurable.mul ?_ ?_) ((measurable_D_st V hV 1 1).pow_const 2))
+    · exact (measurable_heatD_st 0).comp (measurable_fst.prodMk (measurable_const.sub measurable_snd.snd.fst))
+    · exact (measurable_heatD_st 0).comp (measurable_snd.fst.prodMk (measurable_const.sub measurable_snd.snd.snd)))
+
+omit hfin in
+/-- The joint integrand `(x, q) ↦ K_q(x - y) (∂₁∂₂u)²(q)` is measurable. -/
+theorem measurable_joint :
+    Measurable (fun z : (ℝ × ℝ) × (ℝ × ℝ × (ℝ × ℝ)) => ENNReal.ofReal
+      (heat z.2.1 (z.1.1 - z.2.2.2.1) * heat z.2.2.1 (z.1.2 - z.2.2.2.2) * D V 1 1 z.2.1 z.2.2.1 z.2.2.2 ^ 2)) := by
+  refine ENNReal.measurable_ofReal.comp (Measurable.mul (Measurable.mul ?_ ?_)
+    (((measurable_D_st V hV 1 1).comp measurable_snd).pow_const 2))
+  · exact (measurable_heatD_st 0).comp (measurable_snd.fst.prodMk (measurable_fst.fst.sub measurable_snd.snd.snd.fst))
+  · exact (measurable_heatD_st 0).comp (measurable_snd.snd.fst.prodMk (measurable_fst.snd.sub measurable_snd.snd.snd.snd))
+
+/-- `∫_V (A 1_V)² = 4 ∫∫∫ u (∂₁∂₂u)²` (6.2). -/
+theorem setLIntegral_areaFunSq :
+    ∫⁻ x in V, areaFunSq V x =
+      4 * ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0, ∫⁻ x, ENNReal.ofReal (D V 0 0 s t x * D V 1 1 s t x ^ 2) := by
+  have h1 : ∫⁻ x in V, areaFunSq V x = 4 * ∫⁻ x in V, ∫⁻ q in S, ENNReal.ofReal
+      (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) * D V 1 1 q.1 q.2.1 q.2.2 ^ 2) := by
+    simp_rw [areaFunSq_eq hV hfin]
+    exact lintegral_const_mul' _ _ (by norm_num)
+  rw [h1, triple_D V hV (fun u q => u * q ^ 2) (measurable_fst.mul (measurable_snd.pow_const 2))]
+  congr 1
+  rw [lintegral_lintegral_swap (measurable_joint hV).aemeasurable]
+  refine setLIntegral_congr_fun measurableSet_S (fun q hq => ?_)
+  obtain ⟨hs, ht, -⟩ := hq
+  simp only [mem_Ioi] at hs ht
+  have e : ∀ x : ℝ × ℝ, ENNReal.ofReal (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) *
+      D V 1 1 q.1 q.2.1 q.2.2 ^ 2) = ENNReal.ofReal (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2)) *
+      ENNReal.ofReal (D V 1 1 q.1 q.2.1 q.2.2 ^ 2) :=
+    fun x => ENNReal.ofReal_mul (kernel_nonneg hs ht x q.2.2)
+  simp_rw [e]
+  rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
+    ← ofReal_integral_eq_lintegral_ofReal (integrable_kernel' hs ht q.2.2).integrableOn
+      (Eventually.of_forall fun x => kernel_nonneg hs ht x q.2.2),
+    setIntegral_kernel hV q.1 q.2.1 q.2.2, ← ENNReal.ofReal_mul (D_zero_nonneg hV hfin hs ht _)]
+
+/-! ### The energy `∫ (∂₁∂₂u)² dx` on boxes -/
+
+/-- `∫ (∂₁∂₂u)² dx` as a function of `(s, t)`. -/
+def Qsq (V : Set (ℝ × ℝ)) (s t : ℝ) : ℝ := ∫ x, D V 1 1 s t x ^ 2
+
+omit hfin in
+theorem measurable_Qsq : Measurable (fun p : ℝ × ℝ => Qsq V p.1 p.2) := by
+  unfold Qsq
+  have h : Measurable (fun q : (ℝ × ℝ) × (ℝ × ℝ) => D V 1 1 q.1.1 q.1.2 q.2 ^ 2) :=
+    ((measurable_D_st V hV 1 1).comp
+      (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd))).pow_const 2
+  exact h.stronglyMeasurable.integral_prod_right'.measurable
+
+set_option linter.unusedSectionVars false in
+theorem Qsq_nonneg (s t : ℝ) : 0 ≤ Qsq V s t := integral_nonneg fun _ => sq_nonneg _
+
+theorem lintegral_D_sq {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫⁻ x, ENNReal.ofReal (D V 1 1 s t x ^ 2) = ENNReal.ofReal (Qsq V s t) :=
+  (ofReal_integral_eq_lintegral_ofReal (integrable_D_sq hV hfin hs ht)
+    (Eventually.of_forall fun _ => sq_nonneg _)).symm
+
+/-- `∫ (∂₁∂₂u)² dx` is bounded on compact boxes. -/
+theorem Qsq_bound {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d) :
+    ∃ M : ℝ, ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Qsq V s t ≤ M := by
+  obtain ⟨C₁, hC₁⟩ := D_dominated hV hfin 1 1 ha hab hc hcd
+  obtain ⟨C₂, hC₂⟩ := abs_D_le hV hfin 1 1
+  set K := |C₂| * a ^ (-(((1:ℕ):ℝ) + 1) / 2) * c ^ (-(((1:ℕ):ℝ) + 1) / 2) with hK
+  refine ⟨|C₁| * K * (volume V).toReal, fun s hs t ht => ?_⟩
+  have hs0 : 0 < s := ha.trans_le hs.1
+  have ht0 : 0 < t := hc.trans_le ht.1
+  have hb2 : 0 < 2 * b := by linarith
+  have hd2 : 0 < 2 * d := by linarith
+  have hQ : ∀ x, |D V 1 1 s t x| ≤ K := fun x => by
+    have h1 : s ^ (-(((1:ℕ):ℝ) + 1) / 2) ≤ a ^ (-(((1:ℕ):ℝ) + 1) / 2) :=
+      Real.rpow_le_rpow_of_nonpos ha hs.1 (by norm_num)
+    have h2 : t ^ (-(((1:ℕ):ℝ) + 1) / 2) ≤ c ^ (-(((1:ℕ):ℝ) + 1) / 2) :=
+      Real.rpow_le_rpow_of_nonpos hc ht.1 (by norm_num)
+    refine (hC₂ s t hs0 ht0 x).trans ?_
+    rw [hK]
+    exact mul_le_mul (mul_le_mul (le_abs_self C₂) h1 (Real.rpow_nonneg hs0.le _) (abs_nonneg _)) h2
+      (Real.rpow_nonneg ht0.le _) (mul_nonneg (abs_nonneg _) (Real.rpow_nonneg ha.le _))
+  have hpt : ∀ x, D V 1 1 s t x ^ 2 ≤ |C₁| * K * D V 0 0 (2 * b) (2 * d) x := fun x => by
+    have h0 : 0 ≤ D V 0 0 (2 * b) (2 * d) x := D_zero_nonneg hV hfin hb2 hd2 x
+    have hA : |D V 1 1 s t x| ≤ |C₁| * D V 0 0 (2 * b) (2 * d) x :=
+      (hC₁ s hs t ht x).trans (mul_le_mul_of_nonneg_right (le_abs_self _) h0)
+    calc D V 1 1 s t x ^ 2 = |D V 1 1 s t x| * |D V 1 1 s t x| := by rw [← sq_abs, sq]
+      _ ≤ (|C₁| * D V 0 0 (2 * b) (2 * d) x) * K :=
+          mul_le_mul hA (hQ x) (abs_nonneg _) (mul_nonneg (abs_nonneg _) h0)
+      _ = |C₁| * K * D V 0 0 (2 * b) (2 * d) x := by ring
+  calc Qsq V s t ≤ ∫ x, |C₁| * K * D V 0 0 (2 * b) (2 * d) x :=
+        integral_mono (integrable_D_sq hV hfin hs0 ht0)
+          ((integrable_D hV hfin 0 0 hb2 hd2).const_mul _) hpt
+    _ = |C₁| * K * (volume V).toReal := by
+        rw [integral_const_mul, integral_D_zero hV hfin hb2 hd2]
+
+omit hV hfin in
+/-- The box `[a,b] × [c,d] × ℝ²`. -/
+abbrev box (a b c d : ℝ) : Set (ℝ × ℝ × (ℝ × ℝ)) := Icc a b ×ˢ Icc c d ×ˢ univ
+
+omit hV hfin in
+theorem measurableSet_box (a b c d : ℝ) : MeasurableSet (box a b c d) :=
+  measurableSet_Icc.prod (measurableSet_Icc.prod MeasurableSet.univ)
+
+theorem integrableOn_Qsq {a b c d : ℝ} (_ha : 0 < a) (_hab : a ≤ b) (_hc : 0 < c) (_hcd : c ≤ d)
+    {M : ℝ} (hM : ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Qsq V s t ≤ M) {s : ℝ} (hs : s ∈ Icc a b) :
+    IntegrableOn (fun t => Qsq V s t) (Ioc c d) := by
+  refine (integrableOn_const (C := M) (by simp)).mono' ?_ ?_
+  · exact ((measurable_Qsq hV).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    rw [Real.norm_eq_abs, abs_of_nonneg (Qsq_nonneg hV hfin s t)]
+    exact hM s hs t (Ioc_subset_Icc_self ht)
+
+/-- Inner conversion: `∫⁻ t in [c,d], ∫⁻ x, (∂₁∂₂u)² = ofReal (∫_c^d Qsq)`. -/
+theorem lintegral_inner {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d)
+    {M : ℝ} (hM : ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Qsq V s t ≤ M) {s : ℝ} (hs : s ∈ Icc a b) :
+    ∫⁻ t in Icc c d, ∫⁻ x, ENNReal.ofReal (D V 1 1 s t x ^ 2) =
+      ENNReal.ofReal (∫ t in c..d, Qsq V s t) := by
+  have hs0 : 0 < s := ha.trans_le hs.1
+  have e : ∀ t ∈ Icc c d, (fun t => ∫⁻ x, ENNReal.ofReal (D V 1 1 s t x ^ 2)) t =
+      (fun t => ENNReal.ofReal (Qsq V s t)) t :=
+    fun t ht => lintegral_D_sq hV hfin hs0 (hc.trans_le ht.1)
+  rw [setLIntegral_congr_fun measurableSet_Icc e, intervalIntegral.integral_of_le hcd,
+    ← integral_Icc_eq_integral_Ioc]
+  exact (ofReal_integral_eq_lintegral_ofReal
+    ((integrableOn_Icc_iff_integrableOn_Ioc' (by simp)).mpr (integrableOn_Qsq hV hfin ha hab hc hcd hM hs))
+    (Eventually.of_forall fun t => Qsq_nonneg hV hfin s t)).symm
+
+theorem integrableOn_inner {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d)
+    {M : ℝ} (hM : ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Qsq V s t ≤ M) :
+    IntegrableOn (fun s => ∫ t in c..d, Qsq V s t) (Icc a b) := by
+  refine (integrableOn_const (C := M * (d - c)) (by simp)).mono' ?_ ?_
+  · have h := ((measurable_Qsq hV).stronglyMeasurable.integral_prod_right'
+      (ν := volume.restrict (Ioc c d))).measurable
+    have e : (fun s => ∫ t in c..d, Qsq V s t) = fun s => ∫ t in Ioc c d, Qsq V s t :=
+      funext fun s => intervalIntegral.integral_of_le hcd
+    rw [e]
+    exact h.aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
+    rw [Real.norm_eq_abs, abs_of_nonneg (intervalIntegral.integral_nonneg hcd fun t _ => Qsq_nonneg hV hfin s t)]
+    calc ∫ t in c..d, Qsq V s t ≤ ∫ t in c..d, M :=
+          intervalIntegral.integral_mono_on hcd
+            ((intervalIntegrable_iff_integrableOn_Ioc_of_le hcd).mpr
+              (integrableOn_Qsq hV hfin ha hab hc hcd hM hs)) (by simp)
+            fun t ht => hM s hs t ht
+      _ = M * (d - c) := by simp [mul_comm]
+
+omit hV hfin in
+theorem volume_restrict_box (a b c d : ℝ) :
+    (volume : Measure (ℝ × ℝ × (ℝ × ℝ))).restrict (box a b c d) =
+      (volume.restrict (Icc a b)).prod ((volume.restrict (Icc c d)).prod volume) := by
+  rw [Measure.volume_eq_prod, Measure.volume_eq_prod]
+  conv_rhs => rw [← Measure.restrict_univ (μ := (volume : Measure (ℝ × ℝ)))]
+  rw [Measure.prod_restrict, Measure.prod_restrict]
+
+set_option maxHeartbeats 800000 in
+/-- The lintegral of `(∂₁∂₂u)²` over a box equals the real iterated integral. -/
+theorem lintegral_box {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d) :
+    ∫⁻ p in box a b c d, ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) =
+      ENNReal.ofReal (∫ s in a..b, ∫ t in c..d, Qsq V s t) := by
+  have hmeas : Measurable (fun p : ℝ × ℝ × (ℝ × ℝ) => ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2)) :=
+    ENNReal.measurable_ofReal.comp ((measurable_D_st V hV 1 1).pow_const 2)
+  have hm : AEMeasurable (fun p : ℝ × ℝ × (ℝ × ℝ) => ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2))
+      ((volume.restrict (Icc a b)).prod ((volume.restrict (Icc c d)).prod volume)) :=
+    hmeas.aemeasurable
+  rw [volume_restrict_box]
+  rw [lintegral_prod _ hm]
+  show ∫⁻ s in Icc a b, ∫⁻ q : ℝ × (ℝ × ℝ), ENNReal.ofReal (D V 1 1 s q.1 q.2 ^ 2)
+    ∂((volume.restrict (Icc c d)).prod volume) = _
+  obtain ⟨M, hM⟩ := Qsq_bound hV hfin ha hab hc hcd
+  have h2 : ∀ s ∈ Icc a b, (fun s => ∫⁻ q : ℝ × (ℝ × ℝ), ENNReal.ofReal (D V 1 1 s q.1 q.2 ^ 2)
+      ∂((volume.restrict (Icc c d)).prod volume)) s =
+      (fun s => ENNReal.ofReal (∫ t in c..d, Qsq V s t)) s := by
+    intro s hs
+    have hm2' : AEMeasurable (fun q : ℝ × (ℝ × ℝ) => ENNReal.ofReal (D V 1 1 s q.1 q.2 ^ 2))
+        ((volume.restrict (Icc c d)).prod volume) := (hmeas.comp measurable_prodMk_left).aemeasurable
+    show ∫⁻ q : ℝ × (ℝ × ℝ), ENNReal.ofReal (D V 1 1 s q.1 q.2 ^ 2)
+      ∂((volume.restrict (Icc c d)).prod volume) = _
+    rw [lintegral_prod _ hm2']
+    show ∫⁻ t in Icc c d, ∫⁻ x, ENNReal.ofReal (D V 1 1 s t x ^ 2) = _
+    exact lintegral_inner hV hfin ha hab hc hcd hM hs
+  rw [setLIntegral_congr_fun measurableSet_Icc h2, intervalIntegral.integral_of_le hab,
+    ← integral_Icc_eq_integral_Ioc]
+  exact (ofReal_integral_eq_lintegral_ofReal (integrableOn_inner hV hfin ha hab hc hcd hM)
+    (Eventually.of_forall fun s => intervalIntegral.integral_nonneg hcd fun t _ =>
+      Qsq_nonneg hV hfin s t)).symm
+
+
+/-! ### The energy identity (Lemma 6.1 for indicators) -/
+
+omit hV hfin in
+theorem sq_isC4On : IsC4On (fun y : ℝ => y ^ 2) (fun y => 2 * y) (fun _ => 2) (fun _ => 0) (fun _ => 0) univ where
+  isOpen := isOpen_univ
+  subset := subset_univ _
+  d1 := fun y _ => by simpa using (hasDerivAt_pow 2 y)
+  d2 := fun y _ => by simpa using (hasDerivAt_id y).const_mul 2
+  d3 := fun y _ => hasDerivAt_const y 2
+  d4 := fun y _ => hasDerivAt_const y 0
+  cont4 := continuousOn_const
+
+set_option linter.unusedSectionVars false in
+theorem PhiST_sq {s t : ℝ} (_hs : 0 < s) (_ht : 0 < t) :
+    PhiST (fun _ => 2) (fun _ => 0) (fun _ => 0) V s t = 4 * Qsq V s t := by
+  unfold PhiST mixedIntegrand Qsq
+  rw [← integral_const_mul]
+  congr 1
+  funext x
+  ring
+
+/-- `Φ` for `Ψ = y²`. -/
+abbrev Phi2 (V : Set (ℝ × ℝ)) (s t : ℝ) : ℝ := Phi (fun y => y ^ 2) V s t
+
+theorem Phi2_box {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d) :
+    ∫⁻ p in box a b c d, ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) =
+      ENNReal.ofReal ((Phi2 V a c - Phi2 V a d - Phi2 V b c + Phi2 V b d) / 4) := by
+  rw [lintegral_box hV hfin ha hab hc hcd, Phi_box hV hfin sq_isC4On (by simp) ha hab hc hcd]
+  congr 1
+  have e : ∀ s ∈ Icc a b, ∫ t in c..d, PhiST (fun _ => 2) (fun _ => 0) (fun _ => 0) V s t =
+      4 * ∫ t in c..d, Qsq V s t := by
+    intro s hs
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    exact PhiST_sq hV hfin (ha.trans_le hs.1) (hc.trans_le ((uIcc_of_le hcd ▸ ht).1))
+  rw [intervalIntegral.integral_congr (fun s hs => e s (uIcc_of_le hab ▸ hs)),
+    intervalIntegral.integral_const_mul]
+  ring
+
+omit hV hfin in
+theorem Phi2_hyp : (∀ y ∈ Icc (0 : ℝ) 1, 0 ≤ (fun y : ℝ => y ^ 2) y) ∧
+    (∀ M ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Icc 0 M, (fun y : ℝ => y ^ 2) y ≤ (fun y : ℝ => y ^ 2) M / M * y) ∧
+    Tendsto (fun M => (fun y : ℝ => y ^ 2) M / M) (𝓝[>] 0) (𝓝 0) ∧
+    ContinuousOn (fun y : ℝ => y ^ 2) (Icc 0 1) := by
+  refine ⟨fun y _ => sq_nonneg y, fun M hM y hy => ?_, ?_, (continuous_pow 2).continuousOn⟩
+  · simp only
+    rw [show M ^ 2 / M = M by field_simp]
+    nlinarith [hy.1, hy.2]
+  · have : (fun M : ℝ => M ^ 2 / M) =ᶠ[𝓝[>] 0] fun M => M := by
+      filter_upwards [self_mem_nhdsWithin] with M hM
+      simp only [mem_Ioi] at hM
+      field_simp
+    exact (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).congr' this.symm
+
+/-- First limit: `b, d → ∞` with `a, c` fixed. -/
+theorem lintegral_Ici {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
+    ∫⁻ p in Ici a ×ˢ Ici c ×ˢ univ, ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) =
+      ENNReal.ofReal (Phi2 V a c / 4) := by
+  obtain ⟨h0, h1, h2, h3⟩ := Phi2_hyp
+  set F : ℝ × ℝ × (ℝ × ℝ) → ℝ≥0∞ := fun p => ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) with hF
+  have hFm : Measurable F := ENNReal.measurable_ofReal.comp ((measurable_D_st V hV 1 1).pow_const 2)
+  set B : ℕ → Set (ℝ × ℝ × (ℝ × ℝ)) := fun n => box a (a + n) c (c + n) with hB
+  have hBm : ∀ n, MeasurableSet (B n) := fun n => measurableSet_box _ _ _ _
+  have hmono : Monotone B := by
+    intro m n hmn
+    have hmn' : (m : ℝ) ≤ n := Nat.cast_le.mpr hmn
+    refine prod_mono (Icc_subset_Icc le_rfl (by linarith))
+      (prod_mono (Icc_subset_Icc le_rfl (by linarith)) le_rfl)
+  have hU : (⋃ n, B n) = Ici a ×ˢ Ici c ×ˢ univ := by
+    ext ⟨s, t, x⟩
+    simp only [mem_iUnion, hB, box, mem_prod, mem_Icc, mem_Ici, mem_univ, and_true]
+    constructor
+    · rintro ⟨n, ⟨h1, -⟩, ⟨h2, -⟩⟩; exact ⟨h1, h2⟩
+    · rintro ⟨h1, h2⟩
+      obtain ⟨n, hn⟩ := exists_nat_ge (max (s - a) (t - c))
+      exact ⟨n, ⟨h1, by linarith [le_max_left (s - a) (t - c)]⟩, ⟨h2, by linarith [le_max_right (s - a) (t - c)]⟩⟩
+  -- monotone convergence
+  have hsup : ∫⁻ p in ⋃ n, B n, F p = ⨆ n, ∫⁻ p in B n, F p := by
+    have : ∀ n, ∫⁻ p in B n, F p = ∫⁻ p, (B n).indicator F p := fun n => (lintegral_indicator (hBm n) F).symm
+    simp_rw [this, ← lintegral_indicator (MeasurableSet.iUnion hBm) F]
+    rw [← lintegral_iSup (fun n => hFm.indicator (hBm n))
+      (fun m n hmn => indicator_le_indicator_of_subset (hmono hmn) (fun _ => zero_le))]
+    congr 1
+    funext p
+    by_cases hp : p ∈ ⋃ n, B n
+    · obtain ⟨n, hn⟩ := mem_iUnion.mp hp
+      rw [indicator_of_mem hp]
+      refine le_antisymm (le_iSup_of_le n (by rw [indicator_of_mem hn]))
+        (iSup_le fun m => indicator_le_self' (fun _ _ => zero_le) p)
+    · rw [indicator_of_notMem hp]
+      refine le_antisymm zero_le (iSup_le fun m => ?_)
+      rw [indicator_of_notMem (fun h => hp (mem_iUnion.mpr ⟨m, h⟩))]
+  rw [← hU, hsup]
+  -- the values on the boxes and their limit
+  have hval : ∀ n : ℕ, ∫⁻ p in B n, F p = ENNReal.ofReal
+      ((Phi2 V a c - Phi2 V a (c + n) - Phi2 V (a + n) c + Phi2 V (a + n) (c + n)) / 4) :=
+    fun n => Phi2_box hV hfin ha (by linarith [(Nat.cast_nonneg n : (0:ℝ) ≤ n)]) hc
+      (by linarith [(Nat.cast_nonneg n : (0:ℝ) ≤ n)])
+  have hlim : Tendsto (fun n : ℕ => ∫⁻ p in B n, F p) atTop (𝓝 (ENNReal.ofReal (Phi2 V a c / 4))) := by
+    have e : (fun n : ℕ => ∫⁻ p in B n, F p) = fun n : ℕ => ENNReal.ofReal
+        ((Phi2 V a c - Phi2 V a (c + (n:ℝ)) - Phi2 V (a + (n:ℝ)) c + Phi2 V (a + (n:ℝ)) (c + (n:ℝ))) / 4) :=
+      funext hval
+    rw [e]
+    refine ENNReal.tendsto_ofReal ?_
+    have hn : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+    have ha' : Tendsto (fun n : ℕ => a + (n : ℝ)) atTop atTop := tendsto_atTop_add_const_left _ a hn
+    have hc' : Tendsto (fun n : ℕ => c + (n : ℝ)) atTop atTop := tendsto_atTop_add_const_left _ c hn
+    have t1 : Tendsto (fun n : ℕ => Phi2 V a (c + n)) atTop (𝓝 0) :=
+      (tendsto_Phi_atTop_t (Ψ := fun y => y ^ 2) hV hfin h0 h1 h2 h3 ha).comp hc'
+    have t2 : Tendsto (fun n : ℕ => Phi2 V (a + n) c) atTop (𝓝 0) :=
+      (tendsto_Phi_atTop_s (Ψ := fun y => y ^ 2) hV hfin h0 h1 h2 h3 hc).comp ha'
+    have t3 : Tendsto (fun n : ℕ => Phi2 V (a + n) (c + n)) atTop (𝓝 0) := by
+      have h := (tendsto_Phi_atTop_prod (Ψ := fun y => y ^ 2) hV hfin h0 h1 h2 h3).comp
+        (ha'.prodMk hc')
+      exact h
+    have := (((tendsto_const_nhds (x := Phi2 V a c)).sub t1).sub t2).add t3
+    rw [sub_zero, sub_zero, add_zero] at this
+    exact this.div_const 4
+  have hmono' : Monotone (fun n : ℕ => ∫⁻ p in B n, F p) := fun m n hmn => lintegral_mono_set (hmono hmn)
+  exact tendsto_nhds_unique (tendsto_atTop_iSup hmono') hlim
+
+omit hV hfin in
+/-- Monotone convergence along an increasing sequence of measurable sets. -/
+theorem lintegral_iUnion_mono {α : Type*} [MeasurableSpace α] {μ : Measure α} {F : α → ℝ≥0∞}
+    (hF : Measurable F) {B : ℕ → Set α} (hBm : ∀ n, MeasurableSet (B n)) (hmono : Monotone B) :
+    ∫⁻ p in ⋃ n, B n, F p ∂μ = ⨆ n, ∫⁻ p in B n, F p ∂μ := by
+  have : ∀ n, ∫⁻ p in B n, F p ∂μ = ∫⁻ p, (B n).indicator F p ∂μ :=
+    fun n => (lintegral_indicator (hBm n) F).symm
+  simp_rw [this, ← lintegral_indicator (MeasurableSet.iUnion hBm) F]
+  rw [← lintegral_iSup (fun n => hF.indicator (hBm n))
+    (fun m n hmn => indicator_le_indicator_of_subset (hmono hmn) (fun _ => zero_le))]
+  congr 1
+  funext p
+  by_cases hp : p ∈ ⋃ n, B n
+  · obtain ⟨n, hn⟩ := mem_iUnion.mp hp
+    rw [indicator_of_mem hp]
+    exact le_antisymm (le_iSup_of_le n (by rw [indicator_of_mem hn]))
+      (iSup_le fun m => indicator_le_self' (fun _ _ => zero_le) p)
+  · rw [indicator_of_notMem hp]
+    refine le_antisymm zero_le (iSup_le fun m => ?_)
+    rw [indicator_of_notMem (fun h => hp (mem_iUnion.mpr ⟨m, h⟩))]
+
+omit hV hfin in
+theorem tendsto_inv_succ_prod : Tendsto (fun n : ℕ => (1 / ((n : ℝ) + 1), 1 / ((n : ℝ) + 1)))
+    atTop (𝓝[>] 0 ×ˢ 𝓝[>] 0) := by
+  have h : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
+      Eventually.of_forall fun n => by simp only [mem_Ioi]; positivity⟩
+  exact h.prodMk h
+
+/-- Second limit: `a, c → 0`. -/
+theorem lintegral_S_sq :
+    ∫⁻ p in S, ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) = volume V / 4 := by
+  set F : ℝ × ℝ × (ℝ × ℝ) → ℝ≥0∞ := fun p => ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) with hF
+  have hFm : Measurable F := ENNReal.measurable_ofReal.comp ((measurable_D_st V hV 1 1).pow_const 2)
+  set C : ℕ → Set (ℝ × ℝ × (ℝ × ℝ)) := fun n => Ici (1 / ((n : ℝ) + 1)) ×ˢ Ici (1 / ((n : ℝ) + 1)) ×ˢ univ
+    with hC
+  have hCm : ∀ n, MeasurableSet (C n) := fun n => measurableSet_Ici.prod (measurableSet_Ici.prod MeasurableSet.univ)
+  have hmono : Monotone C := by
+    intro m n hmn
+    have hmn' : (m : ℝ) ≤ n := Nat.cast_le.mpr hmn
+    have : 1 / ((n : ℝ) + 1) ≤ 1 / ((m : ℝ) + 1) :=
+      one_div_le_one_div_of_le (by positivity) (by linarith)
+    exact prod_mono (Ici_subset_Ici.mpr this) (prod_mono (Ici_subset_Ici.mpr this) le_rfl)
+  have hU : (⋃ n, C n) = S := by
+    ext ⟨s, t, x⟩
+    simp only [mem_iUnion, hC, mem_prod, mem_Ici, mem_univ, and_true, S, mem_Ioi]
+    constructor
+    · rintro ⟨n, h1, h2⟩
+      exact ⟨lt_of_lt_of_le (by positivity) h1, lt_of_lt_of_le (by positivity) h2⟩
+    · rintro ⟨h1, h2⟩
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (lt_min h1 h2)
+      exact ⟨n, (hn.le.trans (min_le_left _ _)), (hn.le.trans (min_le_right _ _))⟩
+  rw [← hU, lintegral_iUnion_mono hFm hCm hmono]
+  have hval : ∀ n : ℕ, ∫⁻ p in C n, F p = ENNReal.ofReal (Phi2 V (1 / ((n : ℝ) + 1)) (1 / ((n : ℝ) + 1)) / 4) :=
+    fun n => lintegral_Ici hV hfin (by positivity) (by positivity)
+  have hlim : Tendsto (fun n : ℕ => ∫⁻ p in C n, F p) atTop (𝓝 (volume V / 4)) := by
+    have e : (fun n : ℕ => ∫⁻ p in C n, F p) =
+        fun n : ℕ => ENNReal.ofReal (Phi2 V (1 / ((n : ℝ) + 1)) (1 / ((n : ℝ) + 1)) / 4) := funext hval
+    rw [e]
+    have hL : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1, |(fun y : ℝ => y ^ 2) y - (fun y : ℝ => y ^ 2) z| ≤ 2 * |y - z| := by
+      intro y hy z hz
+      simp only
+      calc |y ^ 2 - z ^ 2| = |y + z| * |y - z| := by rw [sq_sub_sq, abs_mul]
+        _ ≤ 2 * |y - z| := by
+          have h : |y + z| ≤ 2 := by rw [abs_le]; constructor <;> linarith [hy.1, hy.2, hz.1, hz.2]
+          exact mul_le_mul_of_nonneg_right h (abs_nonneg _)
+    have h := (tendsto_Phi_zero (Ψ := fun y => y ^ 2) hV hfin hL (by simp)).comp tendsto_inv_succ_prod
+    simp only [one_pow, one_mul] at h
+    have h2 : Tendsto (fun n : ℕ => Phi2 V (1 / ((n : ℝ) + 1)) (1 / ((n : ℝ) + 1)) / 4) atTop
+        (𝓝 ((volume V).toReal / 4)) := h.div_const 4
+    have h3 := ENNReal.tendsto_ofReal h2
+    rwa [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_toReal hfin,
+      show ENNReal.ofReal 4 = 4 by norm_num] at h3
+  have hmono' : Monotone (fun n : ℕ => ∫⁻ p in C n, F p) := fun m n hmn => lintegral_mono_set (hmono hmn)
+  exact tendsto_nhds_unique (tendsto_atTop_iSup hmono') hlim
+
+/-- The energy `∫∫∫ (∂₁∂₂u)² = |V| / 4` (Lemma 6.1 for indicators). -/
+theorem energy_eq :
+    ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0, ∫⁻ x, ENNReal.ofReal (D V 1 1 s t x ^ 2) = volume V / 4 := by
+  rw [triple_D V hV (fun _ q => q ^ 2) (measurable_snd.pow_const 2)]
+  exact lintegral_S_sq hV hfin
+
+theorem lintegral_areaFunSq : ∫⁻ x, areaFunSq V x = volume V := by
+  have h1 : ∫⁻ x, areaFunSq V x = 4 * ∫⁻ x : ℝ × ℝ, ∫⁻ q in S, ENNReal.ofReal
+      (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) * D V 1 1 q.1 q.2.1 q.2.2 ^ 2) := by
+    simp_rw [areaFunSq_eq hV hfin]
+    exact lintegral_const_mul' _ _ (by norm_num)
+  rw [h1, lintegral_lintegral_swap (measurable_joint hV).aemeasurable]
+  have h2 : ∫⁻ q in S, ∫⁻ x : ℝ × ℝ, ENNReal.ofReal
+      (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) * D V 1 1 q.1 q.2.1 q.2.2 ^ 2) =
+      ∫⁻ p in S, ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) := by
+    refine setLIntegral_congr_fun measurableSet_S (fun q hq => ?_)
+    obtain ⟨hs, ht, -⟩ := hq
+    simp only [mem_Ioi] at hs ht
+    have e : ∀ x : ℝ × ℝ, ENNReal.ofReal (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) *
+        D V 1 1 q.1 q.2.1 q.2.2 ^ 2) = ENNReal.ofReal (heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2)) *
+        ENNReal.ofReal (D V 1 1 q.1 q.2.1 q.2.2 ^ 2) :=
+      fun x => ENNReal.ofReal_mul (kernel_nonneg hs ht x q.2.2)
+    simp_rw [e]
+    rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
+      ← ofReal_integral_eq_lintegral_ofReal (integrable_kernel' hs ht q.2.2)
+        (Eventually.of_forall fun x => kernel_nonneg hs ht x q.2.2)]
+    have e2 : ∫ x : ℝ × ℝ, heat q.1 (x.1 - q.2.2.1) * heat q.2.1 (x.2 - q.2.2.2) = 1 := by
+      rw [← integral_kernel hs ht q.2.2]
+      refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      simp only
+      rw [← heat_even q.1 (q.2.2.1 - x.1), ← heat_even q.2.1 (q.2.2.2 - x.2), neg_sub, neg_sub]
+    rw [e2, ENNReal.ofReal_one, one_mul]
+  rw [h2, lintegral_S_sq hV hfin, ENNReal.mul_div_cancel (by norm_num) (by norm_num)]
+
+/-- Theorem 6.3, (6.5), from (6.4) by Cauchy–Schwarz. -/
+theorem lower_bound_of_sqrt (hsq : ENNReal.ofReal (2 / 45) * volume V ≤
+      ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0, ∫⁻ x,
+        ENNReal.ofReal (Real.sqrt (D V 0 0 s t x) * D V 1 1 s t x ^ 2)) :
+    ENNReal.ofReal (64 / 2025) * volume V ≤ ∫⁻ x in V, areaFunSq V x := by
+  rw [setLIntegral_areaFunSq hV hfin, triple_D V hV (fun u q => u * q ^ 2)
+    (measurable_fst.mul (measurable_snd.pow_const 2))]
+  rw [triple_D V hV (fun u q => Real.sqrt u * q ^ 2)
+    (show Measurable (fun p : ℝ × ℝ => Real.sqrt p.1 * p.2 ^ 2) from
+      measurable_fst.sqrt.mul (measurable_snd.pow_const 2))] at hsq
+  have hE := lintegral_S_sq hV hfin
+  set X := ∫⁻ p in S, ENNReal.ofReal (D V 0 0 p.1 p.2.1 p.2.2 * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) with hX
+  set A := ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) with hA
+  -- Cauchy–Schwarz
+  have hCS : A ^ 2 ≤ X * (volume V / 4) := by
+    rw [← hE]
+    have hf : AEMeasurable (fun p : ℝ × ℝ × (ℝ × ℝ) => ENNReal.ofReal
+        (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2) * |D V 1 1 p.1 p.2.1 p.2.2|)) (volume.restrict S) :=
+      (ENNReal.measurable_ofReal.comp ((measurable_D_st V hV 0 0).sqrt.mul (measurable_D_st V hV 1 1).abs)).aemeasurable
+    have hg : AEMeasurable (fun p : ℝ × ℝ × (ℝ × ℝ) => ENNReal.ofReal |D V 1 1 p.1 p.2.1 p.2.2|)
+        (volume.restrict S) := (ENNReal.measurable_ofReal.comp (measurable_D_st V hV 1 1).abs).aemeasurable
+    have h := lintegral_mul_sq_le hf hg
+    have e1 : ∀ p ∈ S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2) * |D V 1 1 p.1 p.2.1 p.2.2|) *
+        ENNReal.ofReal |D V 1 1 p.1 p.2.1 p.2.2| =
+        ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) := by
+      intro p _
+      rw [← ENNReal.ofReal_mul (mul_nonneg (Real.sqrt_nonneg _) (abs_nonneg _))]
+      congr 1
+      rw [mul_assoc, abs_mul_abs_self, sq]
+    have e2 : ∀ p ∈ S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2) * |D V 1 1 p.1 p.2.1 p.2.2|) ^ 2 =
+        ENNReal.ofReal (D V 0 0 p.1 p.2.1 p.2.2 * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) := by
+      intro p hp
+      obtain ⟨hs, ht, -⟩ := hp
+      rw [← ENNReal.ofReal_pow (mul_nonneg (Real.sqrt_nonneg _) (abs_nonneg _)), mul_pow,
+        Real.sq_sqrt (D_zero_nonneg hV hfin hs ht _), sq_abs]
+    have e3 : ∀ p ∈ S, ENNReal.ofReal |D V 1 1 p.1 p.2.1 p.2.2| ^ 2 =
+        ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) := by
+      intro p _
+      rw [← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+    rw [setLIntegral_congr_fun measurableSet_S e1, setLIntegral_congr_fun measurableSet_S e2,
+      setLIntegral_congr_fun measurableSet_S e3] at h
+    exact h
+  -- conclude
+  by_cases hV0 : volume V = 0
+  · rw [hV0, mul_zero]; exact zero_le
+  have hv : volume V ≠ ∞ := hfin
+  have h1 : (ENNReal.ofReal (2 / 45) * volume V) ^ 2 ≤ X * (volume V / 4) := (pow_le_pow_left₀ zero_le hsq 2).trans hCS
+  have h2 : ENNReal.ofReal (2 / 45) ^ 2 * volume V * volume V ≤ (X / 4) * volume V := by
+    calc ENNReal.ofReal (2 / 45) ^ 2 * volume V * volume V = (ENNReal.ofReal (2 / 45) * volume V) ^ 2 := by ring
+      _ ≤ X * (volume V / 4) := h1
+      _ = (X / 4) * volume V := by rw [← mul_div_assoc, ENNReal.mul_div_right_comm]
+  have h3 : ENNReal.ofReal (2 / 45) ^ 2 * volume V ≤ X / 4 := by
+    calc ENNReal.ofReal (2 / 45) ^ 2 * volume V
+        = ENNReal.ofReal (2 / 45) ^ 2 * volume V * volume V / volume V :=
+          (ENNReal.mul_div_cancel_right hV0 hv).symm
+      _ ≤ (X / 4) * volume V / volume V := ENNReal.div_le_div_right h2 _
+      _ = X / 4 := ENNReal.mul_div_cancel_right hV0 hv
+  have h4 : 4 * (ENNReal.ofReal (2 / 45) ^ 2 * volume V) ≤ X := by
+    calc 4 * (ENNReal.ofReal (2 / 45) ^ 2 * volume V) ≤ 4 * (X / 4) := mul_le_mul_of_nonneg_left h3 zero_le
+      _ = X := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
+  calc ENNReal.ofReal (64 / 2025) * volume V = 4 * (4 * (ENNReal.ofReal (2 / 45) ^ 2 * volume V)) := by
+        rw [← ENNReal.ofReal_pow (by norm_num), show ((2:ℝ) / 45) ^ 2 = 4 / 2025 by norm_num,
+          show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by simp, ← mul_assoc, ← mul_assoc,
+          ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num)]
+        norm_num
+    _ ≤ 4 * X := mul_le_mul_of_nonneg_left h4 zero_le
+
+
+/-! ### The profile `Ψ_ε` -/
+omit hV hfin
+
+/-! ### The profile `Ψ_ε` and its derivatives -/
+
+/-- `Ψ_ε(y) = (y + ε)^{5/2} - ε^{5/2} - (5/2) ε^{3/2} y`. -/
+def psiE (ε y : ℝ) : ℝ := (y + ε) ^ (5 / 2 : ℝ) - ε ^ (5 / 2 : ℝ) - 5 / 2 * ε ^ (3 / 2 : ℝ) * y
+def psiE1 (ε y : ℝ) : ℝ := 5 / 2 * (y + ε) ^ (3 / 2 : ℝ) - 5 / 2 * ε ^ (3 / 2 : ℝ)
+def psiE2 (ε y : ℝ) : ℝ := 15 / 4 * (y + ε) ^ (1 / 2 : ℝ)
+def psiE3 (ε y : ℝ) : ℝ := 15 / 8 * (y + ε) ^ (-(1 / 2 : ℝ))
+def psiE4 (ε y : ℝ) : ℝ := -(15 / 16) * (y + ε) ^ (-(3 / 2 : ℝ))
+
+theorem hasDerivAt_rpow_add {r ε y : ℝ} (hy : -ε < y) :
+    HasDerivAt (fun y => (y + ε) ^ r) (r * (y + ε) ^ (r - 1)) y := by
+  have h2 : HasDerivAt (fun y => y + ε) 1 y := (hasDerivAt_id y).add_const ε
+  have := h2.rpow_const (p := r) (Or.inl (by simp; linarith))
+  convert this using 1
+  ring
+
+theorem psiE_isC4On {ε : ℝ} (hε : 0 < ε) :
+    IsC4On (psiE ε) (psiE1 ε) (psiE2 ε) (psiE3 ε) (psiE4 ε) (Ioi (-ε)) where
+  isOpen := isOpen_Ioi
+  subset := fun y hy => by simp only [mem_Ioi]; linarith [hy.1]
+  d1 := fun y hy => by
+    have h := (hasDerivAt_rpow_add (r := 5 / 2) hy).sub_const (ε ^ (5 / 2 : ℝ))
+    have h2 := h.sub ((hasDerivAt_id y).const_mul (5 / 2 * ε ^ (3 / 2 : ℝ)))
+    convert h2 using 1
+    · funext z; simp [psiE]
+    · simp only [psiE1]; norm_num
+  d2 := fun y hy => by
+    have h := (hasDerivAt_rpow_add (r := 3 / 2) hy).const_mul (5 / 2)
+    have h2 := h.sub_const (5 / 2 * ε ^ (3 / 2 : ℝ))
+    convert h2 using 1
+    · funext z; simp [psiE1]
+    · simp only [psiE2]; norm_num; ring
+  d3 := fun y hy => by
+    have h := (hasDerivAt_rpow_add (r := 1 / 2) hy).const_mul (15 / 4)
+    convert h using 1
+    · funext z; simp [psiE2]
+    · simp only [psiE3]; norm_num; ring
+  d4 := fun y hy => by
+    have h := (hasDerivAt_rpow_add (r := -(1 / 2)) hy).const_mul (15 / 8)
+    convert h using 1
+    · funext z; simp [psiE3]
+    · simp only [psiE4]; norm_num; ring
+  cont4 := by
+    refine ContinuousOn.mul continuousOn_const ?_
+    refine ContinuousOn.rpow_const (continuousOn_id.add continuousOn_const) fun y hy => ?_
+    left; simp only [mem_Ioi] at hy; exact ne_of_gt (by linarith)
+
+theorem psiE_zero (ε : ℝ) : psiE ε 0 = 0 := by simp [psiE]
+
+theorem psiE1_zero (ε : ℝ) : psiE1 ε 0 = 0 := by simp [psiE1]
+
+/-- `Ψ_ε` is convex on `[0, ∞)` with `Ψ_ε(0) = Ψ_ε'(0) = 0`: hence `Ψ_ε ≥ 0`,
+`Ψ_ε(y) ≤ Ψ_ε(M) y / M` on `[0, M]`, and `Ψ_ε(M)/M → 0`. -/
+theorem psiE1_nonneg {ε y : ℝ} (hε : 0 < ε) (hy : 0 ≤ y) : 0 ≤ psiE1 ε y := by
+  unfold psiE1
+  have : ε ^ (3 / 2 : ℝ) ≤ (y + ε) ^ (3 / 2 : ℝ) :=
+    Real.rpow_le_rpow hε.le (by linarith) (by norm_num)
+  linarith
+
+theorem psiE1_mono {ε : ℝ} (hε : 0 < ε) : MonotoneOn (psiE1 ε) (Ici 0) := by
+  intro a ha b hb hab
+  unfold psiE1
+  have : (a + ε) ^ (3 / 2 : ℝ) ≤ (b + ε) ^ (3 / 2 : ℝ) :=
+    Real.rpow_le_rpow (by linarith [mem_Ici.mp ha]) (by linarith) (by norm_num)
+  linarith
+
+theorem psiE_nonneg {ε y : ℝ} (hε : 0 < ε) (hy : 0 ≤ y) : 0 ≤ psiE ε y := by
+  have hmono : MonotoneOn (psiE ε) (Icc 0 y) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 y) ?_ ?_ ?_
+    · exact HasDerivAt.continuousOn fun z hz => (psiE_isC4On hε).d1 z (by
+        simp only [mem_Ioi]; linarith [hz.1])
+    · exact fun z hz => ((psiE_isC4On hε).d1 z (by
+        simp only [mem_Ioi, interior_Icc] at hz ⊢; linarith [hz.1])).differentiableAt.differentiableWithinAt
+    · intro z hz
+      rw [interior_Icc] at hz
+      rw [((psiE_isC4On hε).d1 z (by simp only [mem_Ioi]; linarith [hz.1])).deriv]
+      exact psiE1_nonneg hε hz.1.le
+  have := hmono (left_mem_Icc.mpr hy) (right_mem_Icc.mpr hy) hy
+  rwa [psiE_zero] at this
+
+theorem psiE_convexOn {ε : ℝ} (hε : 0 < ε) : ConvexOn ℝ (Ici 0) (psiE ε) := by
+  refine MonotoneOn.convexOn_of_deriv (convex_Ici 0) ?_ ?_ ?_
+  · exact HasDerivAt.continuousOn fun z hz => (psiE_isC4On hε).d1 z (by
+      simp only [mem_Ioi]; linarith [mem_Ici.mp hz])
+  · exact fun z hz => ((psiE_isC4On hε).d1 z (by
+      simp only [mem_Ioi, interior_Ici] at hz ⊢; linarith)).differentiableAt.differentiableWithinAt
+  · rw [interior_Ici]
+    intro a ha b hb hab
+    rw [((psiE_isC4On hε).d1 a (by simp only [mem_Ioi] at ha ⊢; linarith)).deriv,
+      ((psiE_isC4On hε).d1 b (by simp only [mem_Ioi] at hb ⊢; linarith)).deriv]
+    exact psiE1_mono hε (mem_Ici.mpr (le_of_lt ha)) (mem_Ici.mpr (le_of_lt hb)) hab
+
+theorem psiE_le_linear {ε M y : ℝ} (hε : 0 < ε) (hM : 0 < M) (hy : y ∈ Icc 0 M) :
+    psiE ε y ≤ psiE ε M / M * y := by
+  obtain ⟨hy0, hyM⟩ := hy
+  have h := (psiE_convexOn hε).2 (mem_Ici.mpr le_rfl) (mem_Ici.mpr hM.le)
+    (show 0 ≤ 1 - y / M by rw [sub_nonneg]; exact div_le_one_of_le₀ hyM hM.le)
+    (show 0 ≤ y / M by positivity) (by ring)
+  simp only [smul_eq_mul, mul_zero, zero_add, psiE_zero] at h
+  have e : y / M * M = y := by field_simp
+  rw [e] at h
+  calc psiE ε y ≤ y / M * psiE ε M := h
+    _ = psiE ε M / M * y := by ring
+
+theorem tendsto_psiE_div {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun M => psiE ε M / M) (𝓝[>] 0) (𝓝 0) := by
+  have hd := (psiE_isC4On hε).d1 0 (by simp [hε])
+  rw [psiE1_zero] at hd
+  have := hd.tendsto_slope_zero_right
+  simp only [psiE_zero, sub_zero, zero_add] at this
+  refine this.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with M hM
+  simp only [mem_Ioi] at hM
+  rw [smul_eq_mul, inv_mul_eq_div]
+
+theorem psiE_lipschitz {ε : ℝ} (hε : 0 < ε) : ∀ y ∈ Icc (0 : ℝ) 1, ∀ z ∈ Icc (0 : ℝ) 1,
+    |psiE ε y - psiE ε z| ≤ psiE1 ε 1 * |y - z| := by
+  intro y hy z hz
+  have hd : ∀ w ∈ Icc (0 : ℝ) 1, HasDerivWithinAt (psiE ε) (psiE1 ε w) (Icc 0 1) w := fun w hw =>
+    ((psiE_isC4On hε).d1 w (by simp only [mem_Ioi]; linarith [hw.1])).hasDerivWithinAt
+  have hb : ∀ w ∈ Icc (0 : ℝ) 1, ‖psiE1 ε w‖ ≤ psiE1 ε 1 := fun w hw => by
+    rw [Real.norm_eq_abs, abs_of_nonneg (psiE1_nonneg hε hw.1)]
+    exact psiE1_mono hε (mem_Ici.mpr hw.1) (mem_Ici.mpr zero_le_one) hw.2
+  have := (convex_Icc (0:ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le hd hb hz hy
+  simpa [Real.norm_eq_abs] using this
+
+theorem psiE_one_pos {ε : ℝ} (hε : 0 < ε) : 0 < psiE ε 1 := by
+  have hcont : ContinuousOn (psiE ε) (Icc 0 1) := HasDerivAt.continuousOn fun w hw =>
+    (psiE_isC4On hε).d1 w (by simp only [mem_Ioi]; linarith [hw.1])
+  have hdiff : ∀ w ∈ Ioo (0 : ℝ) 1, HasDerivAt (psiE ε) (psiE1 ε w) w := fun w hw =>
+    (psiE_isC4On hε).d1 w (by simp only [mem_Ioi]; linarith [hw.1])
+  obtain ⟨c, hc, hceq⟩ := exists_hasDerivAt_eq_slope (psiE ε) (psiE1 ε) zero_lt_one hcont hdiff
+  rw [psiE_zero, sub_zero, sub_zero, div_one] at hceq
+  rw [← hceq]
+  unfold psiE1
+  have : ε ^ (3 / 2 : ℝ) < (c + ε) ^ (3 / 2 : ℝ) :=
+    Real.rpow_lt_rpow hε.le (by linarith [hc.1]) (by norm_num)
+  linarith
+
+theorem tendsto_psiE_one : Tendsto (fun ε => psiE ε 1) (𝓝[>] 0) (𝓝 1) := by
+  have hc : Continuous (fun ε : ℝ => (1 + ε) ^ (5 / 2 : ℝ) - ε ^ (5 / 2 : ℝ) -
+      5 / 2 * ε ^ (3 / 2 : ℝ) * 1) := by
+    have h1 : Continuous fun ε : ℝ => (1 + ε) ^ (5 / 2 : ℝ) :=
+      (Real.continuous_rpow_const (by norm_num)).comp (continuous_const.add continuous_id)
+    have h2 : Continuous fun ε : ℝ => ε ^ (5 / 2 : ℝ) := Real.continuous_rpow_const (by norm_num)
+    have h3 : Continuous fun ε : ℝ => ε ^ (3 / 2 : ℝ) := Real.continuous_rpow_const (by norm_num)
+    exact (h1.sub h2).sub ((continuous_const.mul h3).mul continuous_const)
+  have := hc.tendsto 0
+  simp only [add_zero, Real.one_rpow, Real.zero_rpow (by norm_num : (5 / 2 : ℝ) ≠ 0),
+    Real.zero_rpow (by norm_num : (3 / 2 : ℝ) ≠ 0), sub_zero, mul_zero, zero_mul] at this
+  exact tendsto_nhdsWithin_of_tendsto_nhds this
+
+
+
+theorem psi_eps_integrand_le {ε y P Q : ℝ} (hε : 0 < ε) (hy : 0 ≤ y) :
+    (-(15 / 16) * (y + ε) ^ (-(3 / 2 : ℝ))) * P ^ 2 +
+      4 * ((15 / 8) * (y + ε) ^ (-(1 / 2 : ℝ))) * P * Q +
+      2 * ((15 / 4) * (y + ε) ^ (1 / 2 : ℝ)) * Q ^ 2 ≤
+    45 / 2 * Real.sqrt (y + ε) * Q ^ 2 := by
+  have hz0 : 0 < y + ε := by linarith
+  set r := Real.sqrt (y + ε) with hr
+  have hr0 : 0 < r := Real.sqrt_pos.mpr hz0
+  have hr2 : r ^ 2 = y + ε := Real.sq_sqrt hz0.le
+  have e1 : (y + ε) ^ (1 / 2 : ℝ) = r := by rw [hr, Real.sqrt_eq_rpow]
+  have e2 : (y + ε) ^ (-(1 / 2 : ℝ)) = r⁻¹ := by rw [Real.rpow_neg hz0.le, e1]
+  have e3 : (y + ε) ^ (-(3 / 2 : ℝ)) = r⁻¹ ^ 3 := by
+    rw [Real.rpow_neg hz0.le, inv_pow, ← e1, ← Real.rpow_natCast, ← Real.rpow_mul hz0.le]
+    norm_num
+  rw [e1, e2, e3]
+  -- with z = r²: the left side is (15/16) r⁻³ [24 r⁴ Q² - (P - 4 r² Q)²]
+  have key : (-(15 / 16) * r⁻¹ ^ 3) * P ^ 2 + 4 * ((15 / 8) * r⁻¹) * P * Q +
+      2 * ((15 / 4) * r) * Q ^ 2 = 45 / 2 * r * Q ^ 2 - (15 / 16) * r⁻¹ ^ 3 * (P - 4 * r ^ 2 * Q) ^ 2 := by
+    field_simp
+    ring
+  rw [key]
+  have : 0 ≤ (15 / 16) * r⁻¹ ^ 3 * (P - 4 * r ^ 2 * Q) ^ 2 := by positivity
+  linarith
+
+
+/-! ### Generic box conversion -/
+
+include hV hfin
+
+/-- Hypotheses on an integrand `g(u, ∂₁∂₂u)`: measurable and `0 ≤ g(u,q) ≤ K q²` for `u ∈ [0,1]`. -/
+structure GoodIntegrand (g : ℝ → ℝ → ℝ) (K : ℝ) : Prop where
+  meas : Measurable (Function.uncurry g)
+  nonneg : ∀ u ∈ Icc (0:ℝ) 1, ∀ q : ℝ, 0 ≤ g u q
+  le : ∀ u ∈ Icc (0:ℝ) 1, ∀ q : ℝ, g u q ≤ K * q ^ 2
+
+/-- `∫ g(u, ∂₁∂₂u) dx`. -/
+def Gint (g : ℝ → ℝ → ℝ) (V : Set (ℝ × ℝ)) (s t : ℝ) : ℝ := ∫ x, g (D V 0 0 s t x) (D V 1 1 s t x)
+
+variable {g : ℝ → ℝ → ℝ} {K : ℝ}
+
+omit hfin in
+theorem measurable_Gint (hg : GoodIntegrand g K) : Measurable (fun p : ℝ × ℝ => Gint g V p.1 p.2) := by
+  unfold Gint
+  have h : Measurable (fun q : (ℝ × ℝ) × (ℝ × ℝ) => g (D V 0 0 q.1.1 q.1.2 q.2) (D V 1 1 q.1.1 q.1.2 q.2)) := by
+    have hm : Measurable (fun q : (ℝ × ℝ) × (ℝ × ℝ) => (q.1.1, q.1.2, q.2)) :=
+      measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd)
+    exact hg.meas.comp (((measurable_D_st V hV 0 0).comp hm).prodMk ((measurable_D_st V hV 1 1).comp hm))
+  exact h.stronglyMeasurable.integral_prod_right'.measurable
+
+theorem integrable_g (hg : GoodIntegrand g K) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    Integrable (fun x => g (D V 0 0 s t x) (D V 1 1 s t x)) := by
+  have hu : ∀ x, D V 0 0 s t x ∈ Icc (0:ℝ) 1 := fun x =>
+    ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩
+  refine ((integrable_D_sq hV hfin hs ht).const_mul K).mono' ?_ (Eventually.of_forall fun x => ?_)
+  · have hm : Measurable (fun x : ℝ × ℝ => (D V 0 0 s t x, D V 1 1 s t x)) :=
+      (continuous_D hV hfin 0 0 hs ht).measurable.prodMk (continuous_D hV hfin 1 1 hs ht).measurable
+    exact (hg.meas.comp hm).aestronglyMeasurable
+  · rw [Real.norm_eq_abs, abs_of_nonneg (hg.nonneg _ (hu x) _)]
+    exact hg.le _ (hu x) _
+
+theorem Gint_nonneg (hg : GoodIntegrand g K) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) : 0 ≤ Gint g V s t :=
+  integral_nonneg fun x => hg.nonneg _ ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩ _
+
+theorem Gint_le (hg : GoodIntegrand g K) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    Gint g V s t ≤ K * Qsq V s t := by
+  unfold Gint Qsq
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_g hV hfin hg hs ht) ((integrable_D_sq hV hfin hs ht).const_mul K)
+    fun x => hg.le _ ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩ _
+
+theorem lintegral_g (hg : GoodIntegrand g K) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    ∫⁻ x, ENNReal.ofReal (g (D V 0 0 s t x) (D V 1 1 s t x)) = ENNReal.ofReal (Gint g V s t) :=
+  (ofReal_integral_eq_lintegral_ofReal (integrable_g hV hfin hg hs ht) (Eventually.of_forall fun x =>
+    hg.nonneg _ ⟨D_zero_nonneg hV hfin hs ht x, D_zero_le_one hV hfin hs ht x⟩ _)).symm
+
+theorem Gint_bound (hg : GoodIntegrand g K) {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d) :
+    ∃ M : ℝ, ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Gint g V s t ≤ M := by
+  obtain ⟨M, hM⟩ := Qsq_bound hV hfin ha hab hc hcd
+  refine ⟨|K| * M, fun s hs t ht => ?_⟩
+  have hs0 : 0 < s := ha.trans_le hs.1
+  have ht0 : 0 < t := hc.trans_le ht.1
+  calc Gint g V s t ≤ K * Qsq V s t := Gint_le hV hfin hg hs0 ht0
+    _ ≤ |K| * M := mul_le_mul (le_abs_self K) (hM s hs t ht) (Qsq_nonneg hV hfin s t) (abs_nonneg _)
+
+theorem integrableOn_Gint (hg : GoodIntegrand g K) {a b c d : ℝ} (ha : 0 < a) (_hab : a ≤ b) (hc : 0 < c) (_hcd : c ≤ d)
+    {M : ℝ} (hM : ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Gint g V s t ≤ M) {s : ℝ} (hs : s ∈ Icc a b) :
+    IntegrableOn (fun t => Gint g V s t) (Ioc c d) := by
+  have hs0 : 0 < s := ha.trans_le hs.1
+  refine (integrableOn_const (C := M) (by simp)).mono' ?_ ?_
+  · exact ((measurable_Gint hV hg).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    rw [Real.norm_eq_abs, abs_of_nonneg (Gint_nonneg hV hfin hg hs0 (hc.trans_le ht.1.le))]
+    exact hM s hs t (Ioc_subset_Icc_self ht)
+
+theorem lintegral_inner_g (hg : GoodIntegrand g K) {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d)
+    {M : ℝ} (hM : ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Gint g V s t ≤ M) {s : ℝ} (hs : s ∈ Icc a b) :
+    ∫⁻ t in Icc c d, ∫⁻ x, ENNReal.ofReal (g (D V 0 0 s t x) (D V 1 1 s t x)) =
+      ENNReal.ofReal (∫ t in c..d, Gint g V s t) := by
+  have hs0 : 0 < s := ha.trans_le hs.1
+  have e : ∀ t ∈ Icc c d, (fun t => ∫⁻ x, ENNReal.ofReal (g (D V 0 0 s t x) (D V 1 1 s t x))) t =
+      (fun t => ENNReal.ofReal (Gint g V s t)) t :=
+    fun t ht => lintegral_g hV hfin hg hs0 (hc.trans_le ht.1)
+  rw [setLIntegral_congr_fun measurableSet_Icc e, intervalIntegral.integral_of_le hcd,
+    ← integral_Icc_eq_integral_Ioc]
+  exact (ofReal_integral_eq_lintegral_ofReal
+    ((integrableOn_Icc_iff_integrableOn_Ioc' (by simp)).mpr (integrableOn_Gint hV hfin hg ha hab hc hcd hM hs))
+    ((ae_restrict_mem measurableSet_Icc).mono fun t ht => Gint_nonneg hV hfin hg hs0 (hc.trans_le ht.1))).symm
+
+theorem integrableOn_inner_g (hg : GoodIntegrand g K) {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d)
+    {M : ℝ} (hM : ∀ s ∈ Icc a b, ∀ t ∈ Icc c d, Gint g V s t ≤ M) :
+    IntegrableOn (fun s => ∫ t in c..d, Gint g V s t) (Icc a b) := by
+  refine (integrableOn_const (C := M * (d - c)) (by simp)).mono' ?_ ?_
+  · have h := ((measurable_Gint hV hg).stronglyMeasurable.integral_prod_right'
+      (ν := volume.restrict (Ioc c d))).measurable
+    have e : (fun s => ∫ t in c..d, Gint g V s t) = fun s => ∫ t in Ioc c d, Gint g V s t :=
+      funext fun s => intervalIntegral.integral_of_le hcd
+    rw [e]
+    exact h.aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
+    have hs0 : 0 < s := ha.trans_le hs.1
+    have hnn : ∀ t ∈ uIcc c d, 0 ≤ Gint g V s t := fun t ht =>
+      Gint_nonneg hV hfin hg hs0 (hc.trans_le ((uIcc_of_le hcd ▸ ht).1))
+    rw [Real.norm_eq_abs, abs_of_nonneg (intervalIntegral.integral_nonneg hcd fun t ht =>
+      hnn t (uIcc_of_le hcd ▸ ht))]
+    calc ∫ t in c..d, Gint g V s t ≤ ∫ t in c..d, M :=
+          intervalIntegral.integral_mono_on hcd
+            ((intervalIntegrable_iff_integrableOn_Ioc_of_le hcd).mpr
+              (integrableOn_Gint hV hfin hg ha hab hc hcd hM hs)) (by simp)
+            fun t ht => hM s hs t ht
+      _ = M * (d - c) := by simp [mul_comm]
+
+set_option maxHeartbeats 800000 in
+/-- The lintegral of `g(u, ∂₁∂₂u)` over a box equals the real iterated integral. -/
+theorem lintegral_box_g (hg : GoodIntegrand g K) {a b c d : ℝ} (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hcd : c ≤ d) :
+    ∫⁻ p in box a b c d, ENNReal.ofReal (g (D V 0 0 p.1 p.2.1 p.2.2) (D V 1 1 p.1 p.2.1 p.2.2)) =
+      ENNReal.ofReal (∫ s in a..b, ∫ t in c..d, Gint g V s t) := by
+  have hmeas : Measurable (fun p : ℝ × ℝ × (ℝ × ℝ) =>
+      ENNReal.ofReal (g (D V 0 0 p.1 p.2.1 p.2.2) (D V 1 1 p.1 p.2.1 p.2.2))) :=
+    ENNReal.measurable_ofReal.comp (hg.meas.comp ((measurable_D_st V hV 0 0).prodMk (measurable_D_st V hV 1 1)))
+  have hm : AEMeasurable (fun p : ℝ × ℝ × (ℝ × ℝ) =>
+      ENNReal.ofReal (g (D V 0 0 p.1 p.2.1 p.2.2) (D V 1 1 p.1 p.2.1 p.2.2)))
+      ((volume.restrict (Icc a b)).prod ((volume.restrict (Icc c d)).prod volume)) :=
+    hmeas.aemeasurable
+  rw [volume_restrict_box, lintegral_prod _ hm]
+  show ∫⁻ s in Icc a b, ∫⁻ q : ℝ × (ℝ × ℝ), ENNReal.ofReal (g (D V 0 0 s q.1 q.2) (D V 1 1 s q.1 q.2))
+    ∂((volume.restrict (Icc c d)).prod volume) = _
+  obtain ⟨M, hM⟩ := Gint_bound hV hfin hg ha hab hc hcd
+  have h2 : ∀ s ∈ Icc a b, (fun s => ∫⁻ q : ℝ × (ℝ × ℝ), ENNReal.ofReal (g (D V 0 0 s q.1 q.2) (D V 1 1 s q.1 q.2))
+      ∂((volume.restrict (Icc c d)).prod volume)) s =
+      (fun s => ENNReal.ofReal (∫ t in c..d, Gint g V s t)) s := by
+    intro s hs
+    have hm2' : AEMeasurable (fun q : ℝ × (ℝ × ℝ) => ENNReal.ofReal (g (D V 0 0 s q.1 q.2) (D V 1 1 s q.1 q.2)))
+        ((volume.restrict (Icc c d)).prod volume) := (hmeas.comp measurable_prodMk_left).aemeasurable
+    show ∫⁻ q : ℝ × (ℝ × ℝ), ENNReal.ofReal (g (D V 0 0 s q.1 q.2) (D V 1 1 s q.1 q.2))
+      ∂((volume.restrict (Icc c d)).prod volume) = _
+    rw [lintegral_prod _ hm2']
+    show ∫⁻ t in Icc c d, ∫⁻ x, ENNReal.ofReal (g (D V 0 0 s t x) (D V 1 1 s t x)) = _
+    exact lintegral_inner_g hV hfin hg ha hab hc hcd hM hs
+  rw [setLIntegral_congr_fun measurableSet_Icc h2, intervalIntegral.integral_of_le hab,
+    ← integral_Icc_eq_integral_Ioc]
+  exact (ofReal_integral_eq_lintegral_ofReal (integrableOn_inner_g hV hfin hg ha hab hc hcd hM)
+    ((ae_restrict_mem measurableSet_Icc).mono fun s hs => intervalIntegral.integral_nonneg hcd fun t ht =>
+      Gint_nonneg hV hfin hg (ha.trans_le hs.1) (hc.trans_le ht.1))).symm
+
+
+/-! ### The integrands for Theorem 6.3 -/
+
+omit hV hfin in
+theorem good_sq : GoodIntegrand (fun _ q : ℝ => q ^ 2) 1 where
+  meas := show Measurable (fun p : ℝ × ℝ => p.2 ^ 2) from measurable_snd.pow_const 2
+  nonneg := fun _ _ q => sq_nonneg q
+  le := fun _ _ q => by simp
+
+omit hV hfin in
+theorem good_sqrt {ε : ℝ} (_hε : 0 ≤ ε) :
+    GoodIntegrand (fun u q : ℝ => Real.sqrt (u + ε) * q ^ 2) (Real.sqrt (1 + ε)) where
+  meas := show Measurable (fun p : ℝ × ℝ => Real.sqrt (p.1 + ε) * p.2 ^ 2) from
+    (measurable_fst.add_const ε).sqrt.mul (measurable_snd.pow_const 2)
+  nonneg := fun _ _ q => mul_nonneg (Real.sqrt_nonneg _) (sq_nonneg q)
+  le := fun u hu q => mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by linarith [hu.2])) (sq_nonneg q)
+
+omit hV hfin in
+theorem good_sqrt0 : GoodIntegrand (fun u q : ℝ => Real.sqrt u * q ^ 2) 1 := by
+  have h := good_sqrt (le_refl (0:ℝ))
+  simpa using h
+
+omit hV hfin in
+/-- Bounds for `Ψ_ε^{(k)}` on `[0, 1]`. -/
+theorem psiE2_abs_le {ε u : ℝ} (_hε : 0 < ε) (hu : u ∈ Icc (0:ℝ) 1) :
+    |psiE2 ε u| ≤ 15 / 4 * (1 + ε) ^ (1 / 2 : ℝ) := by
+  unfold psiE2
+  rw [abs_of_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg (by linarith [hu.1]) _))]
+  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by linarith [hu.1]) (by linarith [hu.2]) (by norm_num))
+    (by norm_num)
+
+omit hV hfin in
+theorem psiE3_abs_le {ε u : ℝ} (hε : 0 < ε) (hu : u ∈ Icc (0:ℝ) 1) :
+    |psiE3 ε u| ≤ 15 / 8 * ε ^ (-(1 / 2 : ℝ)) := by
+  unfold psiE3
+  rw [abs_of_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg (by linarith [hu.1]) _))]
+  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hε (by linarith [hu.1]) (by norm_num))
+    (by norm_num)
+
+omit hV hfin in
+theorem psiE4_abs_le {ε u : ℝ} (hε : 0 < ε) (hu : u ∈ Icc (0:ℝ) 1) :
+    |psiE4 ε u| ≤ 15 / 16 * ε ^ (-(3 / 2 : ℝ)) := by
+  unfold psiE4
+  rw [abs_of_nonpos (by
+    have : (0:ℝ) ≤ (u + ε) ^ (-(3 / 2 : ℝ)) := Real.rpow_nonneg (by linarith [hu.1]) _
+    nlinarith), neg_mul, neg_neg]
+  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hε (by linarith [hu.1]) (by norm_num))
+    (by norm_num)
+
+/-- The pointwise bound of Lemma 6.9, integrated: `∂_s∂_tΦ_ε ≤ (45/2) ∫ √(u+ε) (∂₁∂₂u)²`. -/
+theorem PhiST_le {ε : ℝ} (hε : 0 < ε) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    PhiST (psiE2 ε) (psiE3 ε) (psiE4 ε) V s t ≤
+      45 / 2 * Gint (fun u q => Real.sqrt (u + ε) * q ^ 2) V s t := by
+  unfold PhiST Gint
+  rw [← integral_const_mul]
+  by_cases hint : Integrable (mixedIntegrand (psiE2 ε) (psiE3 ε) (psiE4 ε) V s t)
+  · refine integral_mono hint ((integrable_g hV hfin (good_sqrt hε.le) hs ht).const_mul _) fun x => ?_
+    unfold mixedIntegrand psiE2 psiE3 psiE4
+    exact (psi_eps_integrand_le hε (D_zero_nonneg hV hfin hs ht x)).trans_eq (mul_assoc _ _ _)
+  · rw [integral_undef hint]
+    exact integral_nonneg fun x => mul_nonneg (by norm_num) (mul_nonneg (Real.sqrt_nonneg _) (sq_nonneg _))
+
+omit hV hfin in
+/-- An interval integral inequality that needs integrability only of the larger function. -/
+theorem intervalIntegral_le_of_le {f g : ℝ → ℝ} {c d : ℝ} (hcd : c ≤ d) (hg : IntervalIntegrable g volume c d)
+    (hg0 : ∀ t ∈ Icc c d, 0 ≤ g t) (hfg : ∀ t ∈ Icc c d, f t ≤ g t) :
+    ∫ t in c..d, f t ≤ ∫ t in c..d, g t := by
+  by_cases hf : IntervalIntegrable f volume c d
+  · exact intervalIntegral.integral_mono_on hcd hf hg hfg
+  · rw [intervalIntegral.integral_undef hf]
+    exact intervalIntegral.integral_nonneg hcd hg0
+
+theorem Phi_eps_nonneg {ε : ℝ} (hε : 0 < ε) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    0 ≤ Phi (psiE ε) V s t :=
+  integral_nonneg fun x => psiE_nonneg hε (D_zero_nonneg hV hfin hs ht x)
+
+omit hV hfin in
+theorem psiE_contOn {ε : ℝ} (hε : 0 < ε) : ContinuousOn (psiE ε) (Icc 0 1) :=
+  HasDerivAt.continuousOn fun y hy => (psiE_isC4On hε).d1 y (by simp only [mem_Ioi]; linarith [hy.1])
+
+/-- `Γ_ε = ∫∫∫ √(u+ε) (∂₁∂₂u)²` is finite. -/
+theorem Gamma_lt_top {ε : ℝ} (hε : 0 ≤ ε) :
+    ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2 + ε) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) < ∞ := by
+  calc ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2 + ε) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2)
+      ≤ ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (1 + ε)) * ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2) := by
+        refine setLIntegral_mono' measurableSet_S fun p hp => ?_
+        obtain ⟨hs, ht, -⟩ := hp
+        rw [← ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal ((good_sqrt hε).le _
+          ⟨D_zero_nonneg hV hfin hs ht _, D_zero_le_one hV hfin hs ht _⟩ _)
+    _ = ENNReal.ofReal (Real.sqrt (1 + ε)) * (volume V / 4) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_S_sq hV hfin]
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.div_lt_top hfin (by norm_num))
+
+/-- The master inequality for fixed `ε`: `Ψ_ε(1) |V| ≤ (45/2) Γ_ε`. -/
+theorem sqrt_bound_eps {ε : ℝ} (hε : 0 < ε) :
+    ENNReal.ofReal (psiE ε 1 * (volume V).toReal) ≤ ENNReal.ofReal (45 / 2) *
+      ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2 + ε) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) := by
+  set Γ := ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2 + ε) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2)
+    with hΓ
+  have hΓfin : Γ ≠ ∞ := (Gamma_lt_top hV hfin hε.le).ne
+  have hG := good_sqrt hε.le
+  set g : ℝ → ℝ → ℝ := fun u q => Real.sqrt (u + ε) * q ^ 2 with hg
+  -- Step 1: `Φ_ε(a, c) ≤ (45/2) Γ.toReal` for all `a, c > 0`.
+  have step1 : ∀ a c : ℝ, 0 < a → 0 < c → Phi (psiE ε) V a c ≤ 45 / 2 * Γ.toReal := by
+    intro a c ha hc
+    have key : ∀ n : ℕ, Phi (psiE ε) V a c ≤
+        45 / 2 * Γ.toReal + Phi (psiE ε) V a (c + n) + Phi (psiE ε) V (a + n) c := by
+      intro n
+      have hn : (0:ℝ) ≤ n := Nat.cast_nonneg n
+      have hab : a ≤ a + n := by linarith
+      have hcd : c ≤ c + n := by linarith
+      have hbox := Phi_box hV hfin (psiE_isC4On hε) (psiE_zero ε) ha hab hc hcd
+      obtain ⟨M, hM⟩ := Gint_bound hV hfin hG ha hab hc hcd
+      -- the double integral of `PhiST` is at most `(45/2)` times that of `Gint`
+      have hle : ∫ s in a..(a + n), ∫ t in c..(c + n), PhiST (psiE2 ε) (psiE3 ε) (psiE4 ε) V s t ≤
+          ∫ s in a..(a + n), ∫ t in c..(c + n), 45 / 2 * Gint g V s t := by
+        refine intervalIntegral_le_of_le hab ?_ ?_ ?_
+        · have hi : IntervalIntegrable (fun s => ∫ t in c..(c + n), Gint g V s t) volume a (a + n) :=
+            (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr
+              ((integrableOn_inner_g hV hfin hG ha hab hc hcd hM).mono_set Ioc_subset_Icc_self)
+          have e : (fun s => ∫ t in c..(c + n), 45 / 2 * Gint g V s t) =
+              fun s => 45 / 2 * ∫ t in c..(c + n), Gint g V s t :=
+            funext fun s => intervalIntegral.integral_const_mul _ _
+          rw [e]
+          exact hi.const_mul _
+        · intro s hs
+          exact intervalIntegral.integral_nonneg hcd fun t ht => mul_nonneg (by norm_num)
+            (Gint_nonneg hV hfin hG (ha.trans_le hs.1) (hc.trans_le ht.1))
+        · intro s hs
+          refine intervalIntegral_le_of_le hcd ?_ ?_ ?_
+          · exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le hcd).mpr
+              (integrableOn_Gint hV hfin hG ha hab hc hcd hM hs)).const_mul _
+          · intro t ht
+            exact mul_nonneg (by norm_num) (Gint_nonneg hV hfin hG (ha.trans_le hs.1) (hc.trans_le ht.1))
+          · intro t ht
+            exact PhiST_le hV hfin hε (ha.trans_le hs.1) (hc.trans_le ht.1)
+      have hGint : ∫ s in a..(a + n), ∫ t in c..(c + n), Gint g V s t ≤ Γ.toReal := by
+        have h1 := lintegral_box_g hV hfin hG ha hab hc hcd
+        have h2 : ∫⁻ p in box a (a + n) c (c + n), ENNReal.ofReal (g (D V 0 0 p.1 p.2.1 p.2.2) (D V 1 1 p.1 p.2.1 p.2.2)) ≤ Γ := by
+          refine lintegral_mono_set ?_
+          rintro ⟨s, t, x⟩ ⟨hs, ht, -⟩
+          exact ⟨ha.trans_le hs.1, hc.trans_le ht.1, mem_univ _⟩
+        rw [h1] at h2
+        exact (ENNReal.ofReal_le_iff_le_toReal hΓfin).mp h2
+      have hnn : 0 ≤ Phi (psiE ε) V (a + n) (c + n) := Phi_eps_nonneg hV hfin hε (by linarith) (by linarith)
+      have e : ∫ s in a..(a + n), ∫ t in c..(c + n), 45 / 2 * Gint g V s t =
+          45 / 2 * ∫ s in a..(a + n), ∫ t in c..(c + n), Gint g V s t := by
+        simp_rw [intervalIntegral.integral_const_mul]
+      rw [e] at hle
+      linarith
+    have t1 : Tendsto (fun n : ℕ => Phi (psiE ε) V a (c + n)) atTop (𝓝 0) :=
+      (tendsto_Phi_atTop_t (Ψ := psiE ε) hV hfin (fun y hy => psiE_nonneg hε hy.1)
+        (fun M hM y hy => psiE_le_linear hε hM.1 hy) (tendsto_psiE_div hε) (psiE_contOn hε) ha).comp
+        (tendsto_atTop_add_const_left _ c tendsto_natCast_atTop_atTop)
+    have t2 : Tendsto (fun n : ℕ => Phi (psiE ε) V (a + n) c) atTop (𝓝 0) :=
+      (tendsto_Phi_atTop_s (Ψ := psiE ε) hV hfin (fun y hy => psiE_nonneg hε hy.1)
+        (fun M hM y hy => psiE_le_linear hε hM.1 hy) (tendsto_psiE_div hε) (psiE_contOn hε) hc).comp
+        (tendsto_atTop_add_const_left _ a tendsto_natCast_atTop_atTop)
+    have hlim : Tendsto (fun n : ℕ => 45 / 2 * Γ.toReal + Phi (psiE ε) V a (c + n) + Phi (psiE ε) V (a + n) c)
+        atTop (𝓝 (45 / 2 * Γ.toReal + 0 + 0)) := (tendsto_const_nhds.add t1).add t2
+    rw [add_zero, add_zero] at hlim
+    exact ge_of_tendsto' hlim key
+  -- Step 2: `a, c → 0`.
+  have hL := psiE_lipschitz hε
+  have h := (tendsto_Phi_zero (Ψ := psiE ε) hV hfin hL (psiE_zero ε)).comp tendsto_inv_succ_prod
+  have hle : psiE ε 1 * (volume V).toReal ≤ 45 / 2 * Γ.toReal :=
+    le_of_tendsto' h fun n => step1 _ _ (by positivity) (by positivity)
+  calc ENNReal.ofReal (psiE ε 1 * (volume V).toReal) ≤ ENNReal.ofReal (45 / 2 * Γ.toReal) :=
+        ENNReal.ofReal_le_ofReal hle
+    _ = ENNReal.ofReal (45 / 2) * Γ := by
+        rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_toReal hΓfin]
+
+/-- Theorem 6.3, (6.4). -/
+theorem sqrt_energy_bound :
+    ENNReal.ofReal (2 / 45) * volume V ≤
+      ∫⁻ s in Ioi 0, ∫⁻ t in Ioi 0, ∫⁻ x,
+        ENNReal.ofReal (Real.sqrt (D V 0 0 s t x) * D V 1 1 s t x ^ 2) := by
+  rw [triple_D V hV (fun u q => Real.sqrt u * q ^ 2)
+    (show Measurable (fun p : ℝ × ℝ => Real.sqrt p.1 * p.2 ^ 2) from
+      measurable_fst.sqrt.mul (measurable_snd.pow_const 2))]
+  set Γ0 := ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) with hΓ0
+  set ε : ℕ → ℝ := fun n => 1 / ((n : ℝ) + 1) with hε
+  have hεpos : ∀ n, 0 < ε n := fun n => by simp only [hε]; positivity
+  have hεle : ∀ n, ε n ≤ 1 := fun n => by
+    simp only [hε]
+    rw [div_le_one (by positivity)]
+    linarith [(Nat.cast_nonneg n : (0:ℝ) ≤ n)]
+  have hε0 : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  -- the left side converges to `|V|`
+  have hL : Tendsto (fun n => ENNReal.ofReal (psiE (ε n) 1 * (volume V).toReal)) atTop (𝓝 (volume V)) := by
+    have h1 : Tendsto (fun n => psiE (ε n) 1) atTop (𝓝 1) :=
+      tendsto_psiE_one.comp (tendsto_nhdsWithin_iff.mpr ⟨hε0, Eventually.of_forall fun n => hεpos n⟩)
+    have h2 := ENNReal.tendsto_ofReal (h1.mul_const (volume V).toReal)
+    rwa [one_mul, ENNReal.ofReal_toReal hfin] at h2
+  -- the right side converges to `(45/2) Γ₀` by dominated convergence
+  have hR : Tendsto (fun n => ENNReal.ofReal (45 / 2) * ∫⁻ p in S,
+      ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2 + ε n) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2)) atTop
+      (𝓝 (ENNReal.ofReal (45 / 2) * Γ0)) := by
+    refine ENNReal.Tendsto.const_mul ?_ (Or.inr ENNReal.ofReal_ne_top)
+    refine tendsto_lintegral_of_dominated_convergence
+      (fun p : ℝ × ℝ × (ℝ × ℝ) => ENNReal.ofReal (Real.sqrt 2) * ENNReal.ofReal (D V 1 1 p.1 p.2.1 p.2.2 ^ 2))
+      ?_ ?_ ?_ ?_
+    · intro n
+      exact ENNReal.measurable_ofReal.comp (((measurable_D_st V hV 0 0).add_const _).sqrt.mul
+        ((measurable_D_st V hV 1 1).pow_const 2))
+    · intro n
+      filter_upwards [ae_restrict_mem measurableSet_S] with p hp
+      obtain ⟨hs, ht, -⟩ := hp
+      rw [← ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
+      refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt ?_) (sq_nonneg _))
+      linarith [D_zero_le_one hV hfin hs ht p.2.2, hεle n]
+    · rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_S_sq hV hfin]
+      exact (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.div_lt_top hfin (by norm_num))).ne
+    · refine Eventually.of_forall fun p => ?_
+      refine ENNReal.tendsto_ofReal (Tendsto.mul_const _ ?_)
+      have : Tendsto (fun n => D V 0 0 p.1 p.2.1 p.2.2 + ε n) atTop (𝓝 (D V 0 0 p.1 p.2.1 p.2.2 + 0)) :=
+        tendsto_const_nhds.add hε0
+      rw [add_zero] at this
+      exact (Real.continuous_sqrt.tendsto _).comp this
+  have hineq : ∀ n, ENNReal.ofReal (psiE (ε n) 1 * (volume V).toReal) ≤ ENNReal.ofReal (45 / 2) *
+      ∫⁻ p in S, ENNReal.ofReal (Real.sqrt (D V 0 0 p.1 p.2.1 p.2.2 + ε n) * D V 1 1 p.1 p.2.1 p.2.2 ^ 2) :=
+    fun n => sqrt_bound_eps hV hfin (hεpos n)
+  have hV45 : volume V ≤ ENNReal.ofReal (45 / 2) * Γ0 := le_of_tendsto_of_tendsto' hL hR hineq
+  calc ENNReal.ofReal (2 / 45) * volume V ≤ ENNReal.ofReal (2 / 45) * (ENNReal.ofReal (45 / 2) * Γ0) :=
+        mul_le_mul_of_nonneg_left hV45 zero_le
+    _ = Γ0 := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
+        norm_num
+
+/-- Theorem 6.3, (6.5). -/
+theorem lower_bound : ENNReal.ofReal (64 / 2025) * volume V ≤ ∫⁻ x in V, areaFunSq V x :=
+  lower_bound_of_sqrt hV hfin (sqrt_energy_bound hV hfin)
+
+end Heat
 end SFBelow
 \end{verbatim}
 

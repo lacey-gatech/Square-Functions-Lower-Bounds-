@@ -204,6 +204,11 @@
 \DeclareUnicodeCharacter{2070}{\ensuremath{^0}}
 \DeclareUnicodeCharacter{21D2}{\ensuremath{\Rightarrow}}
 \DeclareUnicodeCharacter{2297}{\ensuremath{\otimes}}
+\DeclareUnicodeCharacter{03C0}{\ensuremath{\pi}}
+\DeclareUnicodeCharacter{2287}{\ensuremath{\supseteq}}
+\DeclareUnicodeCharacter{22C6}{\ensuremath{\star}}
+\DeclareUnicodeCharacter{03BD}{\ensuremath{\nu}}
+\DeclareUnicodeCharacter{207A}{\ensuremath{^{+}}}
 
 \title{Blueprint for the Lean formalization of\\[4pt]
 \emph{Localized Lower Bounds for Square Functions\\ of Indicator Functions}\\[4pt]
@@ -246,13 +251,13 @@ Two-parameter bound, $64/2025$ & Thm.~5.1 & Prop.~\ref{prop:sqrt-density}, Thm.~
 Product sets give $1/9$ & Prop.~5.15 & Prop.~\ref{prop:products} & none \\
 Paraproduct and determinant identities & Prop.~5.16 & Prop.~\ref{prop:paraproduct-a}, \ref{prop:paraproduct}, Thm.~\ref{thm:det-finite} & none \\
 Upper bound $41/384$ for the best constant & Ex.~5.19 & Ex.~\ref{ex:below}, Cor.~\ref{cor:best-constant} & none \\
+Continuous two-parameter bound, $64/2025$ & Thm.~6.3 & Thm.~\ref{thm:heat} (on $\R\times\R$) & none \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Section~6 of the paper (the continuous two-parameter square function) and Section~7
-(history, Haar shift, open questions) are not targeted; see Chapter~\ref{ch:not-targeted}.
-No theorem above depends on them.
+Section~7 of the paper (history, Haar shift, open questions) is not targeted, nor are the parts
+of Section~6 listed in Chapter~\ref{ch:not-targeted}. No theorem above depends on them.
 
 \section{Dependency structure}
 
@@ -376,6 +381,12 @@ Nodes whose statement and proof are formalized carry the tag \leanok. At present
   stopping cubes and Vitali selection (Lemmas~\ref{lem:wstopping}, \ref{lem:vitali-selection}),
   and \emph{Theorem 4.15} (Theorem~\ref{thm:wave-weighted}). The Lean files are
   \texttt{SFBelow/Wavelet.lean} and the modules in \texttt{SFBelow/Wavelet/}.
+\item \emph{Section 6}: \emph{Theorem 6.3} on $\R\times\R$ (Theorem~\ref{thm:heat}), with the heat
+  kernel and semigroup (Lemmas~\ref{lem:heat-kernel}, \ref{lem:heat-semigroup}), the mixed
+  derivative identity (Lemma~\ref{lem:heat-mixed}), the profile $\Psi_\varepsilon$
+  (Lemma~\ref{lem:heat-psi}), the limits (Lemma~\ref{lem:heat-limits}) and the energy identity
+  (Lemma~\ref{lem:heat-energy}). The Lean files are \texttt{SFBelow/Heat.lean} and
+  \texttt{SFBelow/Heat/}.
 \item \emph{Lemma 5.8} (Lemma~\ref{lem:local}) and every lemma it depends on
   (Lemmas~\ref{lem:Psi-calculus}, \ref{lem:Delta-Gamma}, \ref{lem:sym-taylor}, \ref{lem:psd},
   \ref{lem:qm-am}, \ref{lem:second-derivative}, \ref{lem:sqrt-concave}).
@@ -466,6 +477,10 @@ Mathlib better; none of these changes the mathematics.
   $K_\varepsilon$, and the constant depends only on $n$, $A$, $B$. The size condition is not
   needed, and Marcinkiewicz interpolation is used only at $p=\frac43$
   (Lemma~\ref{lem:marcinkiewicz}).
+\item \paperref{Section 6} is formalized on $\R\times\R$ only (Chapter~\ref{ch:continuous}). The
+  energy identity (Lemma 6.1) is proved for indicators from the mixed derivative identity with
+  $\Psi(y)=y^2$ instead of by Fourier analysis, and the hypothesis $\Psi(0)=0$ of Lemma 6.7 is
+  made explicit (it is needed for $\Psi\circ u$ to be integrable).
 \item Wavelet systems force $n\ge1$ (\texttt{WaveletSystem.n\_pos}); the covering lemma for
   wavelet stopping cubes is stated under \texttt{[NeZero n]} (Lemma~\ref{lem:wstopping}).
 \item In \paperref{Lemma 4.19} the constants are chosen with wider margins

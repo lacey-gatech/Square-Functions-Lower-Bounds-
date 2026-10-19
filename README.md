@@ -15,8 +15,8 @@ This repository contains a complete formalization, in [Lean 4](https://lean-lang
 
 **Status.** Every main result of Sections 2–5 of the paper is formalized, together with all the
 lemmas it depends on, including the Calderón–Zygmund theorem that the paper quotes as a black
-box. Section 6, the continuous two-parameter case, is not yet formalized. The project contains
-**no `sorry`**, and every main theorem depends only on the three standard axioms of Lean's logic
+box, and Theorem 6.3 of Section 6 (the continuous two-parameter case) on $\mathbb R\times\mathbb R$.
+The project contains **no `sorry`**, and every main theorem depends only on the three standard axioms of Lean's logic
 (`propext`, `Classical.choice`, `Quot.sound`). This is checked
 automatically by continuous integration (see [Verifying the formalization](#verifying-the-formalization)).
 
@@ -24,7 +24,7 @@ automatically by continuous integration (see [Verifying the formalization](#veri
 |---|---|
 | Lean | `v4.34.1` |
 | Mathlib | tag `v4.34.1` (commit `d13f23b`), pinned in `lake-manifest.json` |
-| Size | 21 Lean files, about 11,500 lines, 611 theorems and lemmas, 91 definitions |
+| Size | 27 Lean files, about 14,600 lines |
 | Blueprint | [`SFBelow-Blueprint.pdf`](SFBelow-Blueprint.pdf), 228 pages |
 
 ---
@@ -97,6 +97,10 @@ All declarations live in the namespace `SFBelow`. Paper numbering refers to `mai
 | Prop 5.16(c) | Determinant formula (finitely many nonzero terms) | `TwoParameter.determinant_formula_finite` | `SFBelow/TwoParameter/Determinant.lean` |
 | Ex 5.19 | Example showing the best constant is at most $41/384$ | `TwoParameter.example_below` | `SFBelow/TwoParameter/Sharpness.lean` |
 | §5.5 | $64/2025 \le c_* \le 41/384$ for the best constant $c_*$ | `TwoParameter.bestConstant_bounds` | `SFBelow/TwoParameter/Sharpness.lean` |
+| Lemma 6.1 | Energy identity $\int\!\!\int\!\!\int(\partial_1\partial_2u)^2=\lvert V\rvert/4$, $\int(A\mathbf 1_V)^2=\lvert V\rvert$ | `Heat.energy_eq`, `Heat.lintegral_areaFunSq` | `SFBelow/Heat/Main.lean` |
+| Lemma 6.7 | Mixed derivative identity for $\Phi(s,t)=\int\Psi(u)$ | `Heat.hasDerivAt_PhiT_s`, `Heat.Phi_box` | `SFBelow/Heat/Mixed.lean` |
+| Lemma 6.9 | Completed square | `Heat.psi_eps_integrand_le` | `SFBelow/Heat/Main.lean` |
+| Thm 6.3 | Continuous two-parameter lower bound, $64/2025$ (on $\mathbb R\times\mathbb R$) | `Heat.sqrt_energy_bound`, `Heat.lower_bound` | `SFBelow/Heat/Main.lean` |
 
 The blueprint lists every intermediate lemma with its Lean name.
 
@@ -227,9 +231,14 @@ theorem bestConstant_bounds :
 - **Proposition 5.16.** Part (a) is formalized. The determinant formula of part (c) is formalized
   when only finitely many determinant terms are nonzero, which suffices for Example 5.19. The
   general forms of parts (b) and (c) are not stated.
-- **Not formalized**: Section 6 (the continuous two-parameter square function: Theorem 6.3,
-  Proposition 6.10, and the lemmas of Section 6.6 on the pointwise square function, whose
-  localized bound the paper leaves open), Section 7 (history and open questions, including the
+- **Section 6 is formalized on $\mathbb R\times\mathbb R$** ($n_1=n_2=1$), where the mixed derivative
+  $\partial_1\partial_2u$ is a scalar; the paper states it on $\mathbb R^{n_1}\times\mathbb R^{n_2}$. The heat
+  kernel, its derivatives and the semigroup $u=(h_s\otimes h_t)*\mathbf 1_V$ are built from scratch
+  (Mathlib has no heat-semigroup API). The energy identity (Lemma 6.1) is proved for indicators
+  via the mixed-derivative identity with $\Psi(y)=y^2$ instead of by Fourier analysis.
+- **Not formalized**: in Section 6, the one-parameter identity (Lemma 6.6), the product-set value
+  $1/9$, the determinant identity (Proposition 6.10) and Section 6.6; Section 7 (history and open
+  questions, including the
   open two-parameter analogue of Theorem 4.2 for tensor products of smooth orthonormal wavelets),
   the exponent
   variant $x^{2+\gamma}$,
@@ -264,6 +273,13 @@ from the paper* of the blueprint lists all of them.
 │   │   ├── LowerBound.lean         Lemma 4.12, the master inequality, Theorem 4.2
 │   │   ├── Pointwise.lean          Lemma 4.18
 │   │   └── Weighted.lean           Lemma 4.19, Theorem 4.15
+│   ├── Heat.lean                   Section 6: heat kernel, semigroup u, Φ, the area function (definitions)
+│   ├── Heat/
+│   │   ├── Kernel.lean             the heat kernel on ℝ: derivatives, bounds, heat equation
+│   │   ├── Semigroup.lean          u = (h_s ⊗ h_t) * 1_V and its derivatives
+│   │   ├── Mixed.lean              Lemma 6.7 and the fundamental theorem of calculus in (s, t)
+│   │   ├── Limits.lean             limits of Φ; u → 1_V in L¹
+│   │   └── Main.lean               Lemma 6.1, Lemma 6.9, Theorem 6.3
 │   └── TwoParameter/
 │       ├── Basic.lean              dyadic rectangles, densities, the two-parameter square function
 │       ├── Telescope.lean          Lemma 5.6

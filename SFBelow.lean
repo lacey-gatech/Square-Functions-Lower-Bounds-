@@ -10,6 +10,12 @@ import SFBelow.Wavelet.Cubic
 import SFBelow.Wavelet.LowerBound
 import SFBelow.Wavelet.Pointwise
 import SFBelow.Wavelet.Weighted
+import SFBelow.Heat
+import SFBelow.Heat.Kernel
+import SFBelow.Heat.Semigroup
+import SFBelow.Heat.Mixed
+import SFBelow.Heat.Limits
+import SFBelow.Heat.Main
 import SFBelow.TwoParameter.Basic
 import SFBelow.TwoParameter.LocalInequality
 import SFBelow.TwoParameter.Telescope

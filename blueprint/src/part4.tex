@@ -974,23 +974,215 @@ $\tfrac{41}{32}/12=\tfrac{41}{384}$.
 \end{proof}
 
 % =====================================================================
+\chapter{The continuous two-parameter square function (paper, Section 6)}
+\label{ch:continuous}
+
+The telescoping argument of Chapter~\ref{ch:two-parameter} is carried over to the heat
+semigroup. The Lean formalization treats the case $n_1=n_2=1$, that is, $\R\times\R$, where the
+mixed derivative $\partial_1\partial_2u$ is a scalar; the paper states the results on
+$\R^{n_1}\times\R^{n_2}$. Mathlib has no heat-semigroup API, so the heat kernel, its derivatives
+and the semigroup of an indicator are built from scratch.
+
+\section{The heat kernel and the semigroup}
+
+\begin{definition}[Heat kernel and semigroup]
+\label{def:heat}
+\lean{SFBelow.Heat.gauss, SFBelow.Heat.heatD, SFBelow.Heat.heat, SFBelow.Heat.D}
+\leanok
+Let $g(y)=(4\pi)^{-1/2}e^{-y^2/4}$ and $h_s(x)=s^{-1/2}g(x/\sqrt s)$, the heat kernel on $\R$.
+In Lean, $\partial_x^kh_s(x)=s^{-(k+1)/2}g^{(k)}(x/\sqrt s)$ is \texttt{heatD k s x}, and
+$h_s=\texttt{heatD 0}$. For a measurable $V\subseteq\R\times\R$ of finite measure,
+\[
+\texttt{D V a b s t x}=\int\partial^ah_s(x_1-y_1)\,\partial^bh_t(x_2-y_2)\,\1_V(y)\,dy
+=\partial_1^a\partial_2^b\bigl((h_s\otimes h_t)*\1_V\bigr)(x),
+\]
+so $u=\texttt{D V 0 0}$, $\partial_1u=\texttt{D V 1 0}$, $\partial_2u=\texttt{D V 0 1}$ and
+$Q=\partial_1\partial_2u=\texttt{D V 1 1}$.
+\end{definition}
+
+\begin{lemma}[The heat kernel]
+\label{lem:heat-kernel}
+\lean{SFBelow.Heat.heat_eq, SFBelow.Heat.integral_heat, SFBelow.Heat.hasDerivAt_heatD_x, SFBelow.Heat.hasDerivAt_heatD_s, SFBelow.Heat.heatD_bound, SFBelow.Heat.integrable_heatD, SFBelow.Heat.heat_le_heat}
+\leanok
+\uses{def:heat}
+$h_s(x)=(4\pi s)^{-1/2}e^{-x^2/4s}$ is positive, even, with $\int h_s=1$ and
+$h_s\le\sqrt{s_1/s_0}\,h_{s_1}$ for $s_0\le s\le s_1$. Moreover $\partial_x\partial_x^kh=\partial_x^{k+1}h$,
+$\partial_s\partial_x^kh=\partial_x^{k+2}h$ (the heat equation), and
+$|\partial_x^kh_s(x)|\le C_ks^{-k/2}h_{2s}(x)$; in particular $\partial_x^kh_s$ is integrable.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{def:heat}
+From $g'=-\tfrac y2g$ one gets by Leibniz $g^{(k+2)}=-\tfrac12\bigl(yg^{(k+1)}+(k+1)g^{(k)}\bigr)$, which
+is the heat equation after rescaling, and $g^{(k)}=p_kg$ with $p_k$ a polynomial of degree $k$,
+which gives the bound. The integral is \lname{integral\_gaussian}.
+\end{proof}
+
+\begin{lemma}[The semigroup of an indicator]
+\label{lem:heat-semigroup}
+\lean{SFBelow.Heat.D_zero_nonneg, SFBelow.Heat.D_zero_le_one, SFBelow.Heat.D_zero_le, SFBelow.Heat.integral_D_zero, SFBelow.Heat.continuous_D, SFBelow.Heat.abs_D_le, SFBelow.Heat.integrable_D, SFBelow.Heat.D_dominated, SFBelow.Heat.hasFDerivAt_D, SFBelow.Heat.hasDerivAt_D_s, SFBelow.Heat.hasDerivAt_D_t}
+\leanok
+\uses{def:heat, lem:heat-kernel}
+$0\le u\le\min\{1,(4\pi s)^{-1/2}(4\pi t)^{-1/2}|V|\}$ and $\int u=|V|$. Each
+$\partial_1^a\partial_2^bu$ is continuous, bounded by $Cs^{-(a+1)/2}t^{-(b+1)/2}$ and integrable;
+on compact $(s,t)$-boxes it is dominated by $C\,u(\cdot\,;2s_1,2t_1)$. Its $x$-derivative is
+given by $\texttt{D V (a+1) b}$ and $\texttt{D V a (b+1)}$, and $\partial_s\partial_1^a\partial_2^bu=
+\partial_1^{a+2}\partial_2^bu$, $\partial_t\partial_1^a\partial_2^bu=\partial_1^a\partial_2^{b+2}u$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-kernel}
+Differentiation under the integral sign (\lname{hasFDerivAt\_integral\_of\_dominated\_of\_fderiv\_le},
+\lname{hasDerivAt\_integral\_of\_dominated\_loc\_of\_deriv\_le}), with the Gaussian majorants of
+Lemma~\ref{lem:heat-kernel}; for $x$ in a unit ball one uses
+$h_{2s}(z+w)\le\sqrt2e^{1/8s}h_{4s}(z)$ for $|w|\le1$. The integrability and the value of $\int u$
+come from the convolution lemmas of Mathlib and $\int h_s=1$.
+\end{proof}
+
+\section{The mixed derivative identity}
+
+\begin{definition}[$\Phi$ and the square functions]
+\label{def:heat-Phi}
+\lean{SFBelow.Heat.Phi, SFBelow.Heat.PhiT, SFBelow.Heat.mixedIntegrand, SFBelow.Heat.PhiST, SFBelow.Heat.IsC4On, SFBelow.Heat.areaFunSq}
+\leanok
+\uses{def:heat}
+$\Phi(s,t)=\int\Psi(u(x;s,t))\,dx$, $\Phi_t=-\int\Psi''(u)(\partial_2u)^2$, and
+$\Phi_{st}=\int\Psi''''(u)P^2+4\Psi'''(u)PQ+2\Psi''(u)Q^2$ with $P=\partial_1u\,\partial_2u$. The
+structure \lname{IsC4On} records four derivatives $\Psi_1,\dots,\Psi_4$ of $\Psi$ on an open set
+containing $[0,1]$, with $\Psi_4$ continuous. The area function is
+$(A\1_V)^2(x)=4\int_0^\infty\!\!\int_0^\infty\bigl((h_s\otimes h_t)*Q^2\bigr)(x)\,ds\,dt$, valued
+in $\ennr$.
+\end{definition}
+
+\begin{lemma}[\paperref{Lemma 6.7}]
+\label{lem:heat-mixed}
+\lean{SFBelow.Heat.hasDerivAt_Phi_t, SFBelow.Heat.hasDerivAt_PhiT_s, SFBelow.Heat.continuousOn_PhiT, SFBelow.Heat.continuousOn_PhiST, SFBelow.Heat.Phi_box}
+\leanok
+\uses{def:heat-Phi, lem:heat-semigroup}
+If $\Psi$ is $C^4$ near $[0,1]$ with $\Psi(0)=0$, then $\partial_t\Phi=\Phi_t$,
+$\partial_s\Phi_t=\Phi_{st}$, both continuous in the differentiated variable, and for
+$0<a\le b$, $0<c\le d$,
+\[
+\Phi(a,c)-\Phi(a,d)-\Phi(b,c)+\Phi(b,d)=\int_a^b\!\!\int_c^d\Phi_{st}\,dt\,ds .
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-semigroup}
+Differentiate under the integral sign using the majorants of Lemma~\ref{lem:heat-semigroup}, then
+integrate by parts on $\R\times\R$ in the directions $(0,1)$ and $(1,0)$
+(\lname{integral\_bilinear\_fderiv\_right\_eq\_neg\_left\_of\_integrable}: no compact support is
+needed, only integrability of the three products). The hypothesis $\Psi(0)=0$ gives
+$|\Psi(u)|\le Lu$, hence integrability of $\Psi\circ u$; without it the statement is false, as
+$\Psi(y)=1+y^2$ shows. The box identity is the fundamental theorem of calculus twice, using the
+symmetry $u_V(x;s,t)=u_{V'}(x';t,s)$ under the swap of coordinates.
+\end{proof}
+
+\begin{lemma}[The profile $\Psi_\varepsilon$ and \paperref{Lemma 6.9}]
+\label{lem:heat-psi}
+\lean{SFBelow.Heat.psiE, SFBelow.Heat.psiE_isC4On, SFBelow.Heat.psiE_le_linear, SFBelow.Heat.tendsto_psiE_div, SFBelow.Heat.psiE_lipschitz, SFBelow.Heat.tendsto_psiE_one, SFBelow.Heat.psi_eps_integrand_le}
+\leanok
+$\Psi_\varepsilon(y)=(y+\varepsilon)^{5/2}-\varepsilon^{5/2}-\tfrac52\varepsilon^{3/2}y$ is $C^\infty$ on
+$(-\varepsilon,\infty)$, convex and nonnegative on $[0,\infty)$ with $\Psi_\varepsilon(0)=\Psi_\varepsilon'(0)=0$,
+so $\Psi_\varepsilon(y)\le\Psi_\varepsilon(M)y/M$ on $[0,M]$, $\Psi_\varepsilon(M)/M\to0$, $\Psi_\varepsilon$ is
+Lipschitz on $[0,1]$, and $\Psi_\varepsilon(1)\to1$ as $\varepsilon\to0$. For $y\ge0$ and real $P,Q$,
+\[
+\Psi_\varepsilon''''(y)P^2+4\Psi_\varepsilon'''(y)PQ+2\Psi_\varepsilon''(y)Q^2\le\tfrac{45}2\sqrt{y+\varepsilon}\,Q^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+Calculus of \lname{Real.rpow}; the inequality is the completed square
+$\frac{15}{16}z^{-3/2}\bigl[24z^2Q^2-(P-4zQ)^2\bigr]$ with $z=y+\varepsilon$.
+\end{proof}
+
+\section{Limits and the energy identity}
+
+\begin{lemma}[Limits of $\Phi$]
+\label{lem:heat-limits}
+\lean{SFBelow.Heat.tendsto_Phi_atTop_s, SFBelow.Heat.tendsto_Phi_atTop_t, SFBelow.Heat.tendsto_Phi_atTop_prod, SFBelow.Heat.tendsto_D_zero_L1, SFBelow.Heat.tendsto_Phi_zero}
+\leanok
+\uses{def:heat-Phi, lem:heat-semigroup}
+Let $\Psi\ge0$ on $[0,1]$ with $\Psi(y)\le\Psi(M)y/M$ on $[0,M]$ and $\Psi(M)/M\to0$. Then
+$\Phi(s,t)\to0$ as $s\to\infty$, as $t\to\infty$, and as $(s,t)\to(\infty,\infty)$. Moreover
+$u\to\1_V$ in $L^1$ as $s,t\to0$, and if $\Psi$ is Lipschitz on $[0,1]$ with $\Psi(0)=0$ then
+$\Phi(s,t)\to\Psi(1)|V|$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-semigroup}
+$0\le\Phi\le\Psi(M)|V|/M$ with $M=(4\pi s)^{-1/2}(4\pi t)^{-1/2}|V|$. For the $L^1$ limit,
+$u-\1_V=\int K(z)(\1_V(\cdot-z)-\1_V)\,dz$; approximate $\1_V$ in $L^1$ by a continuous
+compactly supported function, use uniform continuity for $|z|<\delta$ and the Gaussian tail
+$\int_{|z|\ge\delta}h_s\le\sqrt2e^{-\delta^2/8s}$ for the rest.
+\end{proof}
+
+\begin{lemma}[\paperref{Lemma 6.1} for indicators, and \paperref{(6.2)}]
+\label{lem:heat-energy}
+\lean{SFBelow.Heat.energy_eq, SFBelow.Heat.lintegral_areaFunSq, SFBelow.Heat.setLIntegral_areaFunSq}
+\leanok
+\uses{lem:heat-mixed, lem:heat-limits}
+$\int_0^\infty\!\int_0^\infty\!\int Q^2\,dx\,dt\,ds=\tfrac14|V|$, $\int(A\1_V)^2=|V|$, and
+$\int_V(A\1_V)^2=4\int\!\!\int\!\!\int uQ^2$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-mixed, lem:heat-limits}
+Not by Fourier analysis: apply Lemma~\ref{lem:heat-mixed} with $\Psi(y)=y^2$, for which
+$\Phi_{st}=4\int Q^2$, and pass to the limit with Lemma~\ref{lem:heat-limits}, first $b,d\to\infty$
+with $a,c$ fixed and then $a,c\to0$ (monotone convergence over boxes). The two statements about
+$A$ are Tonelli, using the symmetry of the kernel and $\int_Vh_s(x_1-y_1)h_t(x_2-y_2)\,dx=u(y)$.
+\end{proof}
+
+\section{The theorem}
+
+\begin{theorem}[\paperref{Theorem 6.3}, on $\R\times\R$]
+\label{thm:heat}
+\lean{SFBelow.Heat.sqrt_energy_bound, SFBelow.Heat.lower_bound}
+\leanok
+\uses{lem:heat-mixed, lem:heat-psi, lem:heat-limits, lem:heat-energy}
+$\int_0^\infty\!\int_0^\infty\!\int\sqrt u\,Q^2\ge\tfrac2{45}|V|$, and
+$\int_V(A\1_V)^2\ge\tfrac{64}{2025}|V|$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+\uses{lem:heat-mixed, lem:heat-psi, lem:heat-limits, lem:heat-energy}
+For $\varepsilon>0$, Lemmas~\ref{lem:heat-mixed} and~\ref{lem:heat-psi} give
+$\Phi_\varepsilon(a,c)-\Phi_\varepsilon(a,d)-\Phi_\varepsilon(b,c)+\Phi_\varepsilon(b,d)\le\frac{45}2\Gamma_\varepsilon$,
+$\Gamma_\varepsilon=\int\!\!\int\!\!\int\sqrt{u+\varepsilon}\,Q^2\le\sqrt{1+\varepsilon}\,|V|/4$. Drop
+$\Phi_\varepsilon(b,d)\ge0$, let $b,d\to\infty$ and then $a,c\to0$ (Lemma~\ref{lem:heat-limits}):
+$\Psi_\varepsilon(1)|V|\le\frac{45}2\Gamma_\varepsilon$. Let $\varepsilon\to0$ by dominated convergence.
+Then (6.5) follows from (6.2) and Cauchy--Schwarz (Lemma~\ref{lem:A2-transfer-dyadic}'s
+\lname{lintegral\_mul\_sq\_le}) with Lemma~\ref{lem:heat-energy}.
+\leannotes Interval integrability of $\Phi_{st}$ is never proved: a Bochner integral of a
+non-integrable function is $0$, and all the inequalities used have a nonnegative right side, so
+a case split suffices.
+\end{proof}
+
+\begin{remark}
+Not formalized from \paperref{Section 6}: the one-parameter identity (Lemma 6.6), the value
+$1/9$ for product sets, the determinant identity (Proposition 6.10), and Section~6.6 on the
+pointwise square function. They are listed in Chapter~\ref{ch:not-targeted}.
+\end{remark}
+
+% =====================================================================
 \chapter{Material not targeted}
 \label{ch:not-targeted}
 
 The following parts of the paper are not part of the dependency graph.
 \begin{itemize}
-\item \paperref{Section 6}: the continuous two-parameter square function. The telescoping
-  argument of Chapter~\ref{ch:two-parameter} is carried over to the product area function of
-  the continuous wavelet transform with a Gaussian-derivative wavelet, that is, to the heat
-  semigroup $u=e^{s\Delta_1}e^{t\Delta_2}\1_V$ on $\R^{n_1}\times\R^{n_2}$, with the same
-  constants $64/2025$ and $1/9$ (\paperref{Theorem 6.3}) and a continuous determinant identity
-  (\paperref{Proposition 6.10}). A formalization would need the heat semigroup on $\R^n$
-  (Mathlib has the Gaussian and its Fourier transform, but no semigroup API), differentiation
-  under the integral sign in the heat times, and integration by parts on $\R^n$ for functions
-  in $W^{1,1}$; it is a natural next target. \paperref{Section 6.6} concerns the pointwise
-  square function $G$ (no Gaussian window): $G\le2A$ pointwise, a closed form for the
-  one-parameter square function of a finite union of intervals, and the product-set reduction.
-  The localized lower bound for $G$ is stated as an open question, so it is not a target.
+\item From \paperref{Section 6} (Chapter~\ref{ch:continuous} formalizes Theorem 6.3 on
+  $\R\times\R$): the case $\R^{n_1}\times\R^{n_2}$ with $n_1+n_2>2$, the one-parameter identity
+  (Lemma 6.6) and the value $1/9$ for product sets, the determinant identity (Proposition 6.10),
+  and \paperref{Section 6.6} on the pointwise square function $G$ ($G\le2A$, the closed form in
+  one parameter, the product-set reduction; the localized bound for $G$ is an open question).
 \item \paperref{Section 7}: the history of the Stein--Weiss distribution identity, the
   open questions (the sharp two-parameter constant, $d\ge3$ parameters, the Haar shift
   bounds, the two-parameter analogue of \paperref{Theorem 4.2} for tensor products of smooth
@@ -1032,6 +1224,7 @@ File & Contents \\
 \texttt{SFBelow/Wavelet/LowerBound.lean} & Lemma 4.12, master inequality, Theorem 4.2 \\
 \texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.18 \\
 \texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.19, Theorem 4.15 \\
+\texttt{SFBelow/Heat.lean}, \texttt{SFBelow/Heat/*.lean} & Chapter~\ref{ch:continuous} (Section 6 on $\R\times\R$) \\
 \texttt{SFBelow/TwoParameter/Basic.lean} & Sections~6.1--6.2 (rectangles, densities) \\
 \texttt{SFBelow/TwoParameter/LocalInequality.lean} & Section~6.3 (Lemma 5.8) \\
 \texttt{SFBelow/TwoParameter/Telescope.lean} & Section~6.2 (Lemma 5.6, general profiles) \\
