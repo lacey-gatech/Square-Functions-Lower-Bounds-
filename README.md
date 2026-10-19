@@ -229,7 +229,9 @@ theorem bestConstant_bounds :
   general forms of parts (b) and (c) are not stated.
 - **Not formalized**: Section 6 (the continuous two-parameter square function: Theorem 6.3,
   Proposition 6.10, and the lemmas of Section 6.6 on the pointwise square function, whose
-  localized bound the paper leaves open), Section 7 (history and open questions), the exponent
+  localized bound the paper leaves open), Section 7 (history and open questions, including the
+  open two-parameter analogue of Theorem 4.2 for tensor products of smooth orthonormal wavelets),
+  the exponent
   variant $x^{2+\gamma}$,
   and the $A_\infty$ generalization remarked after Theorem 4.15. None of the formalized theorems
   depends on them.
