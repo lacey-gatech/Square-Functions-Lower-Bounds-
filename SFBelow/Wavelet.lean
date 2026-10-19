@@ -5,7 +5,7 @@ import SFBelow.CalderonZygmund
 
 Setting, definitions and basic lemmas.  The main results are proved in the modules
 `SFBelow.Wavelet.Kernel`, `.Projection`, `.Triple`, `.Cubic`, `.LowerBound` (Theorem 4.2),
-`.Pointwise` and `.Weighted` (Theorem 4.16).  The Calderón–Zygmund theorem
+`.Pointwise` and `.Weighted` (Theorem 4.15).  The Calderón–Zygmund theorem
 `calderonZygmund_L4` is proved in `SFBelow.CalderonZygmund`.
 -/
 
@@ -323,7 +323,7 @@ theorem choose_constants (n : ℕ) {B C : ℝ} (hB : 0 < B) (hC : 0 < C) :
       _ = 1 / 4 := by field_simp
   linarith
 
-/-- Step 1 of Lemma 4.20: a layer with little mass. -/
+/-- Step 1 of Lemma 4.19: a layer with little mass. -/
 theorem exists_thin_layer {n : ℕ} (V : Set (Fin n → ℝ)) (c : Fin n → ℝ) {ℓ θ : ℝ} (hℓ : 0 < ℓ)
     (hθ : 0 < θ) (hθ' : θ ≤ 1 / 4) :
     ∃ lam : ℝ, 2 + 2 * θ ≤ lam ∧ lam ≤ 3 ∧

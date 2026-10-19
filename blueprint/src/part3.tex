@@ -49,7 +49,7 @@ assume $n\ge1$ whenever convenient (\texttt{SFBelow.WaveletSystem.n\_pos}).
   $\norm{w_I}_\infty=|I|^{-1/2}\norm{\psi^\lambda}_\infty$, and $\norm{w_I}_1=|I|^{1/2}\norm{\psi^\lambda}_1$.
 \item For every $N$, $|w_I(y)|\le C_N|I|^{-1/2}(1+\norm{y-c_I}/\ell(I))^{-N}$.
 \item For $N>n$, $\sum_{\ell(I)=s}(1+\norm{x-c_I}/s)^{-N}\le C_N$ uniformly in $x$ and $s$
-  \paperref{(4.18)}.
+  \paperref{(4.17)}.
 \end{enumerate}
 \end{lemma}
 
@@ -794,7 +794,7 @@ Note that necessarily $\eta_w\le1$, by Lemma~\ref{lem:parseval-sf} applied to an
 $0<|V|<\infty$.
 \end{proof}
 
-\section{The weighted version (paper, Theorem 4.16)}
+\section{The weighted version (paper, Theorem 4.15)}
 
 \begin{lemma}[Splitting and triangle inequality]
 \label{lem:sf-split}
@@ -822,7 +822,7 @@ inequality in $\ell^2(\cI)$ pointwise in $x$. Its version for $\ennr$-valued ser
 Minkowski's inequality for finite $\ell^p$ sums in $\ennr$.
 \end{theorem}
 
-\begin{lemma}[\paperref{Lemma 4.19}]
+\begin{lemma}[\paperref{Lemma 4.18}]
 \label{lem:wavelet-pointwise}
 \lean{SFBelow.WaveletSystem.pointwise_coarse, SFBelow.WaveletSystem.pointwise_fine}
 \leanok
@@ -873,7 +873,7 @@ since $\kappa\le1$ and $n\ge1$. In Lean the constants are chosen inside the proo
 \texttt{local\_lemma}, with $U$ replaced by $\max(U,1)$.
 \end{proof}
 
-\begin{lemma}[Thin layer; Step 1 of \paperref{Lemma 4.20}]
+\begin{lemma}[Thin layer; Step 1 of \paperref{Lemma 4.19}]
 \label{lem:thin-layer}
 \lean{SFBelow.exists_thin_layer}
 \leanok
@@ -892,12 +892,12 @@ that a minimum is at most the average. The distance claim holds because the half
 differ by $\theta\ell$, in the sup norm.
 \end{proof}
 
-\begin{lemma}[Step 2 of \paperref{Lemma 4.20}]
+\begin{lemma}[Step 2 of \paperref{Lemma 4.19}]
 \label{lem:local-step2}
 \lean{SFBelow.WaveletSystem.g6a_cs, SFBelow.WaveletSystem.g6a_step2}
 \leanok
 \uses{thm:wave, lem:infinite-projection, lem:thin-layer, lem:weighted-constants}
-Assume the density window \paperref{(4.21)}:
+Assume the density window \paperref{(4.20)}:
 $|V\cap P|>\tau|P|$ and $|V\cap3P|\le9^n\tau|P|$, with $\tau\le\tau_0$. With $\lambda$ and $L$
 from Lemma~\ref{lem:thin-layer}, let $W=V\cap\lambda P$ and
 $F=\{x\in W\setminus L:(S_w\1_W)^2(x)\ge\eta/4\}$. Then $|F|\ge(\eta/2U^2)^2|W|\ge c_1\tau|P|$.
@@ -919,7 +919,7 @@ $F=\{x\in W\setminus L:(S_w\1_W)^2(x)\ge\eta/4\}$. Then $|F|\ge(\eta/2U^2)^2|W|\
 \end{enumerate}
 \end{proof}
 
-\begin{lemma}[Step 3 of \paperref{Lemma 4.20}: localization]
+\begin{lemma}[Step 3 of \paperref{Lemma 4.19}: localization]
 \label{lem:local-step3}
 \lean{SFBelow.WaveletSystem.g6a_point, SFBelow.WaveletSystem.g6a_arith}
 \leanok
@@ -947,14 +947,14 @@ So $(S_w\1_V(x))^2\ge b\ge\eta/11$. The wider margins make the paper's computati
 constant $\frac{13-4\sqrt3}{64}$ unnecessary.
 \end{proof}
 
-\begin{lemma}[\paperref{Lemma 4.20}]
+\begin{lemma}[\paperref{Lemma 4.19}]
 \label{lem:wavelet-local}
 \lean{SFBelow.WaveletSystem.local_lemma}
 \leanok
 \uses{lem:local-step2, lem:local-step3, lem:weighted-constants, lem:thin-layer}
 There are $\tau_0\in(0,1]$ with $\tau_0<3^{-n}$, and $c_1>0$, depending only on $n$ and the
 wavelet system, with the following property. Let $0<\tau\le\tau_0$, let $V$ be measurable with
-$|V|<\infty$, and let $P$ be a cube satisfying the density window \paperref{(4.21)}. Then there
+$|V|<\infty$, and let $P$ be a cube satisfying the density window \paperref{(4.20)}. Then there
 is a measurable $F\subseteq V\cap3P$ with $|F|\ge c_1\tau|P|$ and
 $(S_w\1_V)^2\ge\eta/11$ on $F$.
 \end{lemma}
@@ -1023,7 +1023,7 @@ Theorem~\ref{thm:mathlib-vitali} with $\tau=5$, noting that
 $\bar B(c_{Q'},5\cdot\tfrac92\ell(Q'))=45Q'$.
 \end{proof}
 
-\begin{theorem}[\paperref{Theorem 4.16}]
+\begin{theorem}[\paperref{Theorem 4.15}]
 \label{thm:wave-weighted}
 \lean{SFBelow.WaveletSystem.weighted_lower_bound}
 \leanok

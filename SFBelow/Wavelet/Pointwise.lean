@@ -1,7 +1,7 @@
 import SFBelow.Wavelet
 
 /-!
-# Pointwise bounds for truncated square functions (paper, Lemma 4.19)
+# Pointwise bounds for truncated square functions (paper, Lemma 4.18)
 -/
 
 open MeasureTheory Filter Topology Set
@@ -361,7 +361,7 @@ theorem g5_coarse_term {C₀ C₁ : ℝ} (hC₀ : ∀ (I : DyadicCube n × Λ) x
     _ = _ := by
         rw [hσ2, hρ2, ← pow_mul]
 
-/-- Lemma 4.19 (i): coarse scales of an indicator. -/
+/-- Lemma 4.18 (i): coarse scales of an indicator. -/
 theorem pointwise_coarse : ∃ C' > 0, ∀ s₀ : ℝ, 0 < s₀ → ∀ E : Set (Fin n → ℝ),
     MeasurableSet E → volume E ≠ ∞ → ∀ x, W.sqFunSqGT s₀ (E.indicator 1) x ≤
       ENNReal.ofReal ((C' * (volume E).toReal * s₀ ^ (-(n : ℝ))) ^ 2) := by
@@ -607,7 +607,7 @@ theorem g5_fine_term {C₁ C₂ : ℝ} (hC₁0 : 0 ≤ C₁) (hC₁ : ∀ (I : D
           apply mul_le_mul_of_nonneg_right _ hb0
           exact mul_le_mul_of_nonneg_left hbq (by positivity)
 
-/-- Lemma 4.19 (ii): fine scales of a function vanishing near `x`. -/
+/-- Lemma 4.18 (ii): fine scales of a function vanishing near `x`. -/
 theorem pointwise_fine : ∃ C' > 0, ∀ g : (Fin n → ℝ) → ℝ, Measurable g →
     (∀ y, |g y| ≤ 1) → ∀ (x : Fin n → ℝ) (d s₀ : ℝ), 0 < s₀ → s₀ ≤ d →
       (∀ y, dist y x < d → g y = 0) →

@@ -241,7 +241,7 @@ Result & Paper & Blueprint & External input \\
 Martingale identity, constant $1/3$ & Thm.~2.1 & Thm.~\ref{thm:mart}, \ref{thm:mart-sharp} & none \\
 Weighted dyadic bound, $c=1/(32\cdot 384^2)$ & Thm.~3.1 & Thm.~\ref{thm:weighted-dyadic} & none \\
 Wavelet lower bound & Thm.~4.2 & Thm.~\ref{thm:wave} & Calder\'on--Zygmund (Thm.~\ref{thm:CZ}, proved here) \\
-Weighted wavelet lower bound & Thm.~4.16 & Thm.~\ref{thm:wave-weighted} & via Thm.~\ref{thm:wave} \\
+Weighted wavelet lower bound & Thm.~4.15 & Thm.~\ref{thm:wave-weighted} & via Thm.~\ref{thm:wave} \\
 Two-parameter bound, $64/2025$ & Thm.~5.1 & Prop.~\ref{prop:sqrt-density}, Thm.~\ref{thm:S} & none \\
 Product sets give $1/9$ & Prop.~5.15 & Prop.~\ref{prop:products} & none \\
 Paraproduct and determinant identities & Prop.~5.16 & Prop.~\ref{prop:paraproduct-a}, \ref{prop:paraproduct}, Thm.~\ref{thm:det-finite} & none \\
@@ -250,9 +250,9 @@ Upper bound $41/384$ for the best constant & Ex.~5.19 & Ex.~\ref{ex:below}, Cor.
 \end{tabular}
 \end{center}
 
-Section~6 of the paper (history, Haar shift, open questions) contains no
-results that the theorems above depend on. It is not targeted; see
-Chapter~\ref{ch:not-targeted}.
+Section~6 of the paper (the continuous two-parameter square function) and Section~7
+(history, Haar shift, open questions) are not targeted; see Chapter~\ref{ch:not-targeted}.
+No theorem above depends on them.
 
 \section{Dependency structure}
 
@@ -374,7 +374,7 @@ Nodes whose statement and proof are formalized carry the tag \leanok. At present
   \emph{Theorem 4.2} (Theorem~\ref{thm:wave}), the pointwise and localization lemmas
   (Lemmas~\ref{lem:sf-split}, \ref{lem:wavelet-pointwise}, \ref{lem:wavelet-local}), the
   stopping cubes and Vitali selection (Lemmas~\ref{lem:wstopping}, \ref{lem:vitali-selection}),
-  and \emph{Theorem 4.16} (Theorem~\ref{thm:wave-weighted}). The Lean files are
+  and \emph{Theorem 4.15} (Theorem~\ref{thm:wave-weighted}). The Lean files are
   \texttt{SFBelow/Wavelet.lean} and the modules in \texttt{SFBelow/Wavelet/}.
 \item \emph{Lemma 5.8} (Lemma~\ref{lem:local}) and every lemma it depends on
   (Lemmas~\ref{lem:Psi-calculus}, \ref{lem:Delta-Gamma}, \ref{lem:sym-taylor}, \ref{lem:psd},
@@ -428,7 +428,7 @@ Mathlib better; none of these changes the mathematics.
   integrated form (Lemma~\ref{lem:cond-orthogonality}), without conditional
   expectations of sums.
 \item The paper invokes the Lebesgue differentiation theorem to show that the
-  stopping cubes of \paperref{Theorem 4.16} cover $V$. Doing this with dyadic
+  stopping cubes of \paperref{Theorem 4.15} cover $V$. Doing this with dyadic
   cubes needs $\tau<3^{-n}$. This holds for the paper's choice of $\tau_0$, and it is
   recorded explicitly (Lemma~\ref{lem:wavelet-local}).
 \item In Chapter~\ref{ch:martingales} the bounded test functions $g$ of the pull-out and
@@ -468,11 +468,11 @@ Mathlib better; none of these changes the mathematics.
   (Lemma~\ref{lem:marcinkiewicz}).
 \item Wavelet systems force $n\ge1$ (\lname{WaveletSystem.n_pos}); the covering lemma for
   wavelet stopping cubes is stated under \texttt{[NeZero n]} (Lemma~\ref{lem:wstopping}).
-\item In \paperref{Lemma 4.20} the constants are chosen with wider margins
+\item In \paperref{Lemma 4.19} the constants are chosen with wider margins
   (Lemma~\ref{lem:weighted-constants}): both error terms are at most $\eta/100$, and the final
   step uses $a\le2(b+e)$ instead of the exact constant $\frac{13-4\sqrt3}{64}$
   (Lemma~\ref{lem:local-step3}).
-\item In \paperref{Lemma 4.19(ii)} the coefficient bound uses decay of order $3n+1$ and the
+\item In \paperref{Lemma 4.18(ii)} the coefficient bound uses decay of order $3n+1$ and the
   vanishing of $g$ near $x$ directly, without a tail integral
   (Lemma~\ref{lem:wavelet-pointwise}).
 \item Example 5.19 is derived from Theorem~\ref{thm:det-finite} instead of by summing $a_R^2q_R$
@@ -873,7 +873,7 @@ $[w]_{A_2}$), and let $E\subseteq B$ be measurable. Then
 |E|^2\,w(B)\le[w]\,|B|^2\,w(E)\qquad\text{in }\ennr.
 \]
 In particular, if $|E|>0$ then $w(E)\ge[w]^{-1}(|E|/|B|)^2\,w(B)$, which is
-\paperref{(4.15)} and the corresponding display in the proof of \paperref{Theorem 3.1}.
+\paperref{(4.14)} and the corresponding display in the proof of \paperref{Theorem 3.1}.
 \end{lemma}
 
 \begin{proof}
@@ -1732,7 +1732,7 @@ assume $n\ge1$ whenever convenient (\lname{SFBelow.WaveletSystem.n_pos}).
   $\norm{w_I}_\infty=|I|^{-1/2}\norm{\psi^\lambda}_\infty$, and $\norm{w_I}_1=|I|^{1/2}\norm{\psi^\lambda}_1$.
 \item For every $N$, $|w_I(y)|\le C_N|I|^{-1/2}(1+\norm{y-c_I}/\ell(I))^{-N}$.
 \item For $N>n$, $\sum_{\ell(I)=s}(1+\norm{x-c_I}/s)^{-N}\le C_N$ uniformly in $x$ and $s$
-  \paperref{(4.18)}.
+  \paperref{(4.17)}.
 \end{enumerate}
 \end{lemma}
 
@@ -2477,7 +2477,7 @@ Note that necessarily $\eta_w\le1$, by Lemma~\ref{lem:parseval-sf} applied to an
 $0<|V|<\infty$.
 \end{proof}
 
-\section{The weighted version (paper, Theorem 4.16)}
+\section{The weighted version (paper, Theorem 4.15)}
 
 \begin{lemma}[Splitting and triangle inequality]
 \label{lem:sf-split}
@@ -2505,7 +2505,7 @@ inequality in $\ell^2(\cI)$ pointwise in $x$. Its version for $\ennr$-valued ser
 Minkowski's inequality for finite $\ell^p$ sums in $\ennr$.
 \end{theorem}
 
-\begin{lemma}[\paperref{Lemma 4.19}]
+\begin{lemma}[\paperref{Lemma 4.18}]
 \label{lem:wavelet-pointwise}
 \lean{SFBelow.WaveletSystem.pointwise_coarse, SFBelow.WaveletSystem.pointwise_fine}
 \leanok
@@ -2556,7 +2556,7 @@ since $\kappa\le1$ and $n\ge1$. In Lean the constants are chosen inside the proo
 \lname{local_lemma}, with $U$ replaced by $\max(U,1)$.
 \end{proof}
 
-\begin{lemma}[Thin layer; Step 1 of \paperref{Lemma 4.20}]
+\begin{lemma}[Thin layer; Step 1 of \paperref{Lemma 4.19}]
 \label{lem:thin-layer}
 \lean{SFBelow.exists_thin_layer}
 \leanok
@@ -2575,12 +2575,12 @@ that a minimum is at most the average. The distance claim holds because the half
 differ by $\theta\ell$, in the sup norm.
 \end{proof}
 
-\begin{lemma}[Step 2 of \paperref{Lemma 4.20}]
+\begin{lemma}[Step 2 of \paperref{Lemma 4.19}]
 \label{lem:local-step2}
 \lean{SFBelow.WaveletSystem.g6a_cs, SFBelow.WaveletSystem.g6a_step2}
 \leanok
 \uses{thm:wave, lem:infinite-projection, lem:thin-layer, lem:weighted-constants}
-Assume the density window \paperref{(4.21)}:
+Assume the density window \paperref{(4.20)}:
 $|V\cap P|>\tau|P|$ and $|V\cap3P|\le9^n\tau|P|$, with $\tau\le\tau_0$. With $\lambda$ and $L$
 from Lemma~\ref{lem:thin-layer}, let $W=V\cap\lambda P$ and
 $F=\{x\in W\setminus L:(S_w\1_W)^2(x)\ge\eta/4\}$. Then $|F|\ge(\eta/2U^2)^2|W|\ge c_1\tau|P|$.
@@ -2602,7 +2602,7 @@ $F=\{x\in W\setminus L:(S_w\1_W)^2(x)\ge\eta/4\}$. Then $|F|\ge(\eta/2U^2)^2|W|\
 \end{enumerate}
 \end{proof}
 
-\begin{lemma}[Step 3 of \paperref{Lemma 4.20}: localization]
+\begin{lemma}[Step 3 of \paperref{Lemma 4.19}: localization]
 \label{lem:local-step3}
 \lean{SFBelow.WaveletSystem.g6a_point, SFBelow.WaveletSystem.g6a_arith}
 \leanok
@@ -2630,14 +2630,14 @@ So $(S_w\1_V(x))^2\ge b\ge\eta/11$. The wider margins make the paper's computati
 constant $\frac{13-4\sqrt3}{64}$ unnecessary.
 \end{proof}
 
-\begin{lemma}[\paperref{Lemma 4.20}]
+\begin{lemma}[\paperref{Lemma 4.19}]
 \label{lem:wavelet-local}
 \lean{SFBelow.WaveletSystem.local_lemma}
 \leanok
 \uses{lem:local-step2, lem:local-step3, lem:weighted-constants, lem:thin-layer}
 There are $\tau_0\in(0,1]$ with $\tau_0<3^{-n}$, and $c_1>0$, depending only on $n$ and the
 wavelet system, with the following property. Let $0<\tau\le\tau_0$, let $V$ be measurable with
-$|V|<\infty$, and let $P$ be a cube satisfying the density window \paperref{(4.21)}. Then there
+$|V|<\infty$, and let $P$ be a cube satisfying the density window \paperref{(4.20)}. Then there
 is a measurable $F\subseteq V\cap3P$ with $|F|\ge c_1\tau|P|$ and
 $(S_w\1_V)^2\ge\eta/11$ on $F$.
 \end{lemma}
@@ -2706,7 +2706,7 @@ Theorem~\ref{thm:mathlib-vitali} with $\tau=5$, noting that
 $\bar B(c_{Q'},5\cdot\tfrac92\ell(Q'))=45Q'$.
 \end{proof}
 
-\begin{theorem}[\paperref{Theorem 4.16}]
+\begin{theorem}[\paperref{Theorem 4.15}]
 \label{thm:wave-weighted}
 \lean{SFBelow.WaveletSystem.weighted_lower_bound}
 \leanok
@@ -3725,15 +3725,23 @@ $\tfrac{41}{32}/12=\tfrac{41}{384}$.
 
 The following parts of the paper are not part of the dependency graph.
 \begin{itemize}
-\item \paperref{Section 6}: the history of the Stein--Weiss distribution identity, the
+\item \paperref{Section 6}: the continuous two-parameter square function. The telescoping
+  argument of Chapter~\ref{ch:two-parameter} is carried over to the product area function of
+  the continuous wavelet transform with a Gaussian-derivative wavelet, that is, to the heat
+  semigroup $u=e^{s\Delta_1}e^{t\Delta_2}\1_V$ on $\R^{n_1}\times\R^{n_2}$, with the same
+  constants $64/2025$ and $1/9$ (\paperref{Theorem 6.3}) and a continuous determinant identity
+  (\paperref{Proposition 6.10}). A formalization would need the heat semigroup on $\R^n$
+  (Mathlib has the Gaussian and its Fourier transform, but no semigroup API), differentiation
+  under the integral sign in the heat times, and integration by parts on $\R^n$ for functions
+  in $W^{1,1}$; it is a natural next target.
+\item \paperref{Section 7}: the history of the Stein--Weiss distribution identity, the
   open questions (the sharp two-parameter constant, $d\ge3$ parameters, the Haar shift
   bounds), and the basic properties of the Haar shift $T$: $T^*=-T$, $T^2=-I$,
   $\ip{T\1_V}{\1_V}=0$, and $(T\1_I)\1_I=0$. These properties could be formalized as warm-up
   exercises. Saying that $T$ extends to an isometry of $L^2(\R)$ requires completeness of the
   Haar system in $L^2(\R)$, which is not in Mathlib.
-\item The numerical observations in the remark at the end of \paperref{Section 5}.
 \item The exponent variant $x^{2+\gamma}$ in the remark after \paperref{Section 5.4}.
-\item The $A_\infty$ generalization in the remark after \paperref{Theorem 4.16}.
+\item The $A_\infty$ generalization in the remark after \paperref{Theorem 4.15}.
 \end{itemize}
 
 % =====================================================================
@@ -3764,8 +3772,8 @@ File & Contents \\
 \texttt{SFBelow/Wavelet/Triple.lean} & triple integrals (proof of Lemma 4.8) \\
 \texttt{SFBelow/Wavelet/Cubic.lean} & cubic estimate (Lemma 4.8) \\
 \texttt{SFBelow/Wavelet/LowerBound.lean} & Lemma 4.12, master inequality, Theorem 4.2 \\
-\texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.19 \\
-\texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.20, Theorem 4.16 \\
+\texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.18 \\
+\texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.19, Theorem 4.15 \\
 \texttt{SFBelow/TwoParameter/Basic.lean} & Sections~6.1--6.2 (rectangles, densities) \\
 \texttt{SFBelow/TwoParameter/LocalInequality.lean} & Section~6.3 (Lemma 5.8) \\
 \texttt{SFBelow/TwoParameter/Telescope.lean} & Section~6.2 (Lemma 5.6, general profiles) \\
@@ -7823,7 +7831,7 @@ import SFBelow.CalderonZygmund
 
 Setting, definitions and basic lemmas.  The main results are proved in the modules
 `SFBelow.Wavelet.Kernel`, `.Projection`, `.Triple`, `.Cubic`, `.LowerBound` (Theorem 4.2),
-`.Pointwise` and `.Weighted` (Theorem 4.16).  The Calderón–Zygmund theorem
+`.Pointwise` and `.Weighted` (Theorem 4.15).  The Calderón–Zygmund theorem
 `calderonZygmund_L4` is proved in `SFBelow.CalderonZygmund`.
 -/
 
@@ -8141,7 +8149,7 @@ theorem choose_constants (n : ℕ) {B C : ℝ} (hB : 0 < B) (hC : 0 < C) :
       _ = 1 / 4 := by field_simp
   linarith
 
-/-- Step 1 of Lemma 4.20: a layer with little mass. -/
+/-- Step 1 of Lemma 4.19: a layer with little mass. -/
 theorem exists_thin_layer {n : ℕ} (V : Set (Fin n → ℝ)) (c : Fin n → ℝ) {ℓ θ : ℝ} (hℓ : 0 < ℓ)
     (hθ : 0 < θ) (hθ' : θ ≤ 1 / 4) :
     ∃ lam : ℝ, 2 + 2 * θ ≤ lam ∧ lam ≤ 3 ∧
@@ -11376,7 +11384,7 @@ end SFBelow
 import SFBelow.Wavelet
 
 /-!
-# Pointwise bounds for truncated square functions (paper, Lemma 4.19)
+# Pointwise bounds for truncated square functions (paper, Lemma 4.18)
 -/
 
 open MeasureTheory Filter Topology Set
@@ -11736,7 +11744,7 @@ theorem g5_coarse_term {C₀ C₁ : ℝ} (hC₀ : ∀ (I : DyadicCube n × Λ) x
     _ = _ := by
         rw [hσ2, hρ2, ← pow_mul]
 
-/-- Lemma 4.19 (i): coarse scales of an indicator. -/
+/-- Lemma 4.18 (i): coarse scales of an indicator. -/
 theorem pointwise_coarse : ∃ C' > 0, ∀ s₀ : ℝ, 0 < s₀ → ∀ E : Set (Fin n → ℝ),
     MeasurableSet E → volume E ≠ ∞ → ∀ x, W.sqFunSqGT s₀ (E.indicator 1) x ≤
       ENNReal.ofReal ((C' * (volume E).toReal * s₀ ^ (-(n : ℝ))) ^ 2) := by
@@ -11982,7 +11990,7 @@ theorem g5_fine_term {C₁ C₂ : ℝ} (hC₁0 : 0 ≤ C₁) (hC₁ : ∀ (I : D
           apply mul_le_mul_of_nonneg_right _ hb0
           exact mul_le_mul_of_nonneg_left hbq (by positivity)
 
-/-- Lemma 4.19 (ii): fine scales of a function vanishing near `x`. -/
+/-- Lemma 4.18 (ii): fine scales of a function vanishing near `x`. -/
 theorem pointwise_fine : ∃ C' > 0, ∀ g : (Fin n → ℝ) → ℝ, Measurable g →
     (∀ y, |g y| ≤ 1) → ∀ (x : Fin n → ℝ) (d s₀ : ℝ), 0 < s₀ → s₀ ≤ d →
       (∀ y, dist y x < d → g y = 0) →
@@ -12063,7 +12071,7 @@ import SFBelow.Wavelet.LowerBound
 import SFBelow.Wavelet.Pointwise
 
 /-!
-# The weighted version (paper, Section 4.4: Lemma 4.20 and Theorem 4.16)
+# The weighted version (paper, Section 4.4: Lemma 4.19 and Theorem 4.15)
 -/
 
 open MeasureTheory Filter Topology Set
@@ -12330,7 +12338,7 @@ theorem g6a_point {η s₀ : ℝ} (hη : 0 < η) {V Vl : Set (Fin n → ℝ)} (h
   have hb := g6a_arith hη hx hg he (W.sqrt_sqFunSqLE_le hVl hV hsub hVf x)
   exact hb.trans le_self_add
 
-/-- Lemma 4.20 (localization at small density). -/
+/-- Lemma 4.19 (localization at small density). -/
 theorem local_lemma {U η : ℝ} (hU : W.UniformL4Bound U) (hη : 0 < η)
     (hlow : ∀ V : Set (Fin n → ℝ), MeasurableSet V → volume V ≠ ∞ →
       ENNReal.ofReal η * volume V ≤ ∫⁻ x in V, W.sqFunSq (V.indicator 1) x) :
@@ -12529,7 +12537,7 @@ theorem g6b_scale_bound (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ) {V : Set (Fin n �
     (h3.trans_le h4).le.trans (h2'.le.trans (Int.le_ceil _))
   exact_mod_cast h5
 
-/-- Theorem 4.16 (weighted version). -/
+/-- Theorem 4.15 (weighted version). -/
 theorem weighted_lower_bound :
     ∃ c > 0, ∀ ω : (Fin n → ℝ) → ℝ≥0∞, Measurable ω → (∀ᵐ x, ω x ≠ 0) → (∀ᵐ x, ω x ≠ ∞) →
       A2 ω ≠ ∞ → ∀ V : Set (Fin n → ℝ), MeasurableSet V → volume V ≠ ∞ →

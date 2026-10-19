@@ -979,15 +979,23 @@ $\tfrac{41}{32}/12=\tfrac{41}{384}$.
 
 The following parts of the paper are not part of the dependency graph.
 \begin{itemize}
-\item \paperref{Section 6}: the history of the Stein--Weiss distribution identity, the
+\item \paperref{Section 6}: the continuous two-parameter square function. The telescoping
+  argument of Chapter~\ref{ch:two-parameter} is carried over to the product area function of
+  the continuous wavelet transform with a Gaussian-derivative wavelet, that is, to the heat
+  semigroup $u=e^{s\Delta_1}e^{t\Delta_2}\1_V$ on $\R^{n_1}\times\R^{n_2}$, with the same
+  constants $64/2025$ and $1/9$ (\paperref{Theorem 6.3}) and a continuous determinant identity
+  (\paperref{Proposition 6.10}). A formalization would need the heat semigroup on $\R^n$
+  (Mathlib has the Gaussian and its Fourier transform, but no semigroup API), differentiation
+  under the integral sign in the heat times, and integration by parts on $\R^n$ for functions
+  in $W^{1,1}$; it is a natural next target.
+\item \paperref{Section 7}: the history of the Stein--Weiss distribution identity, the
   open questions (the sharp two-parameter constant, $d\ge3$ parameters, the Haar shift
   bounds), and the basic properties of the Haar shift $T$: $T^*=-T$, $T^2=-I$,
   $\ip{T\1_V}{\1_V}=0$, and $(T\1_I)\1_I=0$. These properties could be formalized as warm-up
   exercises. Saying that $T$ extends to an isometry of $L^2(\R)$ requires completeness of the
   Haar system in $L^2(\R)$, which is not in Mathlib.
-\item The numerical observations in the remark at the end of \paperref{Section 5}.
 \item The exponent variant $x^{2+\gamma}$ in the remark after \paperref{Section 5.4}.
-\item The $A_\infty$ generalization in the remark after \paperref{Theorem 4.16}.
+\item The $A_\infty$ generalization in the remark after \paperref{Theorem 4.15}.
 \end{itemize}
 
 % =====================================================================
@@ -1018,8 +1026,8 @@ File & Contents \\
 \texttt{SFBelow/Wavelet/Triple.lean} & triple integrals (proof of Lemma 4.8) \\
 \texttt{SFBelow/Wavelet/Cubic.lean} & cubic estimate (Lemma 4.8) \\
 \texttt{SFBelow/Wavelet/LowerBound.lean} & Lemma 4.12, master inequality, Theorem 4.2 \\
-\texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.19 \\
-\texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.20, Theorem 4.16 \\
+\texttt{SFBelow/Wavelet/Pointwise.lean} & Lemma 4.18 \\
+\texttt{SFBelow/Wavelet/Weighted.lean} & Lemma 4.19, Theorem 4.15 \\
 \texttt{SFBelow/TwoParameter/Basic.lean} & Sections~6.1--6.2 (rectangles, densities) \\
 \texttt{SFBelow/TwoParameter/LocalInequality.lean} & Section~6.3 (Lemma 5.8) \\
 \texttt{SFBelow/TwoParameter/Telescope.lean} & Section~6.2 (Lemma 5.6, general profiles) \\

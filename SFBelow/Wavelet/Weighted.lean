@@ -2,7 +2,7 @@ import SFBelow.Wavelet.LowerBound
 import SFBelow.Wavelet.Pointwise
 
 /-!
-# The weighted version (paper, Section 4.4: Lemma 4.20 and Theorem 4.16)
+# The weighted version (paper, Section 4.4: Lemma 4.19 and Theorem 4.15)
 -/
 
 open MeasureTheory Filter Topology Set
@@ -269,7 +269,7 @@ theorem g6a_point {η s₀ : ℝ} (hη : 0 < η) {V Vl : Set (Fin n → ℝ)} (h
   have hb := g6a_arith hη hx hg he (W.sqrt_sqFunSqLE_le hVl hV hsub hVf x)
   exact hb.trans le_self_add
 
-/-- Lemma 4.20 (localization at small density). -/
+/-- Lemma 4.19 (localization at small density). -/
 theorem local_lemma {U η : ℝ} (hU : W.UniformL4Bound U) (hη : 0 < η)
     (hlow : ∀ V : Set (Fin n → ℝ), MeasurableSet V → volume V ≠ ∞ →
       ENNReal.ofReal η * volume V ≤ ∫⁻ x in V, W.sqFunSq (V.indicator 1) x) :
@@ -468,7 +468,7 @@ theorem g6b_scale_bound (hn : 0 < n) {τ : ℝ} (hτ : 0 < τ) {V : Set (Fin n �
     (h3.trans_le h4).le.trans (h2'.le.trans (Int.le_ceil _))
   exact_mod_cast h5
 
-/-- Theorem 4.16 (weighted version). -/
+/-- Theorem 4.15 (weighted version). -/
 theorem weighted_lower_bound :
     ∃ c > 0, ∀ ω : (Fin n → ℝ) → ℝ≥0∞, Measurable ω → (∀ᵐ x, ω x ≠ 0) → (∀ᵐ x, ω x ≠ ∞) →
       A2 ω ≠ ∞ → ∀ V : Set (Fin n → ℝ), MeasurableSet V → volume V ≠ ∞ →
